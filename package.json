@@ -1,0 +1,12 @@
+{
+  "name": "professor-ia",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k -n back,front -c blue,magenta \"npm:dev:back\" \"npm:dev:front\"",
+    "dev:back": "cd backend && .venv\\Scripts\\python -m uvicorn app.main:app --reload",
+    "dev:front": "npm --prefix frontend run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
