@@ -27,6 +27,7 @@ O projeto começou a partir de matérias com alto índice de reprovação, como 
 - [Autenticação](#autenticação)
 - [Pipeline de RAG](#pipeline-de-rag)
 - [Identidade visual](#identidade-visual)
+- [App instalável (PWA)](#app-instalável-pwa)
 - [Deploy](#deploy)
 - [Roadmap](#roadmap)
 - [Autor](#autor)
@@ -228,6 +229,15 @@ A interface usa a marca **aivo** ("Aprenda. Evolua."). Paleta, tipografia, compo
 - Cores e fontes como variáveis CSS: `frontend/src/lib/styles/tokens.css`
 - Símbolo vetorial: `frontend/src/lib/assets/brand/aivo-simbolo.svg`
 
+## App instalável (PWA)
+
+O front-end já é um **PWA**: pode ser instalado no celular ou no computador direto pelo navegador.
+
+- `frontend/static/manifest.webmanifest`: nome, cores e ícones do app.
+- `frontend/src/service-worker/`: guarda em cache só os arquivos estáticos do build. Páginas, chamadas de `/api/` e streaming sempre vão para a rede. Sem conexão, aparece `offline.html`.
+
+Para testar: `npm run build && npm run preview` dentro de `frontend/` e abra no Chrome ou no Edge. O ícone de instalar aparece na barra de endereço.
+
 ## Deploy
 
 | Serviço | Plataforma | Observações |
@@ -254,6 +264,8 @@ A interface usa a marca **aivo** ("Aprenda. Evolua."). Paleta, tipografia, compo
 - [ ] Técnicas avançadas de RAG (busca híbrida, reescrita, reranking)
 - [ ] Avaliação de qualidade (Ragas / Langfuse)
 - [ ] Login com conta institucional (Google)
+- [x] App instalável (PWA)
+- [ ] App nas lojas (Capacitor), se o PWA não bastar
 
 ## Autor
 
@@ -286,6 +298,7 @@ The project started from courses with high failure rates, such as **Programming 
 - [Authentication](#authentication)
 - [RAG pipeline](#rag-pipeline)
 - [Visual identity](#visual-identity)
+- [Installable app (PWA)](#installable-app-pwa)
 - [Deployment](#deployment)
 - [Roadmap](#roadmap-1)
 - [Author](#author)
@@ -487,6 +500,15 @@ The interface uses the **aivo** brand ("Aprenda. Evolua."). Palette, typography,
 - Colors and fonts as CSS variables: `frontend/src/lib/styles/tokens.css`
 - Vector mark: `frontend/src/lib/assets/brand/aivo-simbolo.svg`
 
+## Installable app (PWA)
+
+The front end is already a **PWA**: it can be installed on phones and desktops straight from the browser.
+
+- `frontend/static/manifest.webmanifest`: app name, colors and icons.
+- `frontend/src/service-worker/`: caches only the static build files. Pages, `/api/` calls and streaming always go to the network. When offline, `offline.html` is shown.
+
+To try it: run `npm run build && npm run preview` inside `frontend/` and open it in Chrome or Edge. The install icon shows up in the address bar.
+
 ## Deployment
 
 | Service | Platform | Notes |
@@ -513,6 +535,8 @@ The interface uses the **aivo** brand ("Aprenda. Evolua."). Palette, typography,
 - [ ] Advanced RAG techniques (hybrid search, query rewriting, reranking)
 - [ ] Quality evaluation (Ragas / Langfuse)
 - [ ] Sign-in with institutional account (Google)
+- [x] Installable app (PWA)
+- [ ] Store app (Capacitor), if the PWA is not enough
 
 ## Author
 

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#171322" />
+		<title>Sem conexão · aivo</title>
+		<style>
+			:root {
+				color-scheme: dark;
+				font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+				background: #0b0b29;
+				color: #fff;
+			}
+			body {
+				margin: 0;
+				min-height: 100dvh;
+				display: grid;
+				place-items: center;
+				padding: 1.5rem;
+				box-sizing: border-box;
+				text-align: center;
+				background: radial-gradient(ellipse at 50% 30%, #241d52 0%, transparent 60%);
+			}
+			main {
+				max-width: 26rem;
+			}
+			img {
+				width: 88px;
+				height: 88px;
+				border-radius: 20px;
+			}
+			h1 {
+				font-size: 1.5rem;
+				margin: 1.25rem 0 0.5rem;
+			}
+			p {
+				margin: 0 0 1.75rem;
+				color: rgb(255 255 255 / 0.68);
+				line-height: 1.5;
+			}
+			button {
+				font: inherit;
+				font-weight: 600;
+				padding: 0.75rem 1.5rem;
+				border: 0;
+				border-radius: 999px;
+				background: #b6bd00;
+				color: #171322;
+				cursor: pointer;
+			}
+			button:focus-visible {
+				outline: 2px solid #c3b5ff;
+				outline-offset: 2px;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<img src="/icons/icon-192.png" alt="aivo" />
+			<h1>Você está sem conexão</h1>
+			<p>
+				O aivo precisa de internet para responder suas dúvidas. Verifique sua conexão e tente de
+				novo.
+			</p>
+			<button type="button" onclick="location.reload()">Tentar de novo →</button>
+		</main>
+	</body>
+</html>
