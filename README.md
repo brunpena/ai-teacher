@@ -26,6 +26,7 @@ O projeto começou a partir de matérias com alto índice de reprovação, como 
 - [Variáveis de ambiente](#variáveis-de-ambiente)
 - [Autenticação](#autenticação)
 - [Pipeline de RAG](#pipeline-de-rag)
+- [Identidade visual](#identidade-visual)
 - [Deploy](#deploy)
 - [Roadmap](#roadmap)
 - [Autor](#autor)
@@ -220,6 +221,13 @@ A primeira versão usa **RAG simples**, implementado sem frameworks, com o códi
 - Reranking dos trechos encontrados
 - Avaliação contínua da qualidade das respostas
 
+## Identidade visual
+
+A interface usa a marca **aivo** ("Aprenda. Evolua."). Paleta, tipografia, componentes e a origem de cada arquivo estão em [docs/identidade-visual](docs/identidade-visual/README.md).
+
+- Cores e fontes como variáveis CSS: `frontend/src/lib/styles/tokens.css`
+- Símbolo vetorial: `frontend/src/lib/assets/brand/aivo-simbolo.svg`
+
 ## Deploy
 
 | Serviço | Plataforma | Observações |
@@ -277,6 +285,7 @@ The project started from courses with high failure rates, such as **Programming 
 - [Environment variables](#environment-variables)
 - [Authentication](#authentication)
 - [RAG pipeline](#rag-pipeline)
+- [Visual identity](#visual-identity)
 - [Deployment](#deployment)
 - [Roadmap](#roadmap-1)
 - [Author](#author)
@@ -470,6 +479,13 @@ The first version uses **naive RAG**, implemented without frameworks, with code 
 - Query rewriting before retrieval
 - Reranking of retrieved chunks
 - Continuous evaluation of answer quality
+
+## Visual identity
+
+The interface uses the **aivo** brand ("Aprenda. Evolua."). Palette, typography, components and where each file comes from are documented in [docs/identidade-visual](docs/identidade-visual/README.md) (in Portuguese).
+
+- Colors and fonts as CSS variables: `frontend/src/lib/styles/tokens.css`
+- Vector mark: `frontend/src/lib/assets/brand/aivo-simbolo.svg`
 
 ## Deployment
 

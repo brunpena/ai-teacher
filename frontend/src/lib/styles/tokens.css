@@ -1,0 +1,63 @@
+/*
+ * Design tokens da marca aivo.
+ * Referência: docs/identidade-visual/README.md
+ */
+:root {
+	/* Paleta da marca */
+	--aivo-electric-blue: #2929ff;
+	--aivo-violet: #615cff;
+	--aivo-lavender: #c3b5ff;
+	--aivo-lime: #b6bd00;
+	--aivo-deep-plum: #171322;
+	--aivo-white: #ffffff;
+
+	/* Cores de uso (tema escuro, o padrão da marca) */
+	--color-bg: #0b0b29;
+	--color-surface: var(--aivo-deep-plum);
+	--color-surface-raised: #1f1a33;
+	--color-border: rgb(195 181 255 / 0.16);
+	--color-text: var(--aivo-white);
+	--color-text-muted: rgb(255 255 255 / 0.68);
+	--color-accent: var(--aivo-violet);
+	--color-highlight: var(--aivo-lime);
+
+	--color-primary: var(--aivo-lime);
+	--color-on-primary: var(--aivo-deep-plum);
+	--color-focus: var(--aivo-lavender);
+
+	--gradient-brand: linear-gradient(
+		135deg,
+		var(--aivo-electric-blue) 0%,
+		var(--aivo-violet) 50%,
+		var(--aivo-lavender) 100%
+	);
+
+	/* Tipografia
+	 * A fonte da marca é a Montreal Serial Bold. Enquanto ela não for carregada no projeto,
+	 * as fontes do sistema assumem. */
+	--font-display: 'Montreal Serial', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+	/* Formas */
+	--radius-sm: 0.5rem;
+	--radius-md: 1rem;
+	--radius-lg: 1.5rem;
+	--radius-pill: 999px;
+
+	color-scheme: dark;
+}
+
+html {
+	background: var(--color-bg);
+	color: var(--color-text);
+	font-family: var(--font-body);
+}
+
+body {
+	margin: 0;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-focus);
+	outline-offset: 2px;
+}
