@@ -94,7 +94,7 @@ Oferecer aos alunos um apoio disponível a qualquer hora, fiel ao conteúdo e à
 | E-mails | Resend |
 | Leitura de documentos | PyMuPDF / Docling |
 | Embeddings | Modelo multilíngue (ex.: BGE-M3 ou text-embedding-3-small) |
-| LLM | API de LLM (configurável) |
+| LLM | Qualquer API compatível com OpenAI (Ollama local, OpenAI, OpenRouter...) via SDK `openai` |
 | Streaming | Server-Sent Events (SSE) |
 | Avaliação (futuro) | Ragas, Langfuse |
 | Deploy | Vercel (front), Render (back) |
@@ -115,7 +115,9 @@ professor-ia/
 │   │   └── rag/
 │   │       ├── ingestion/     # Leitura, chunking e embeddings dos materiais
 │   │       ├── retrieval/     # Busca vetorial (e híbrida, futuramente)
-│   │       └── generation/    # Prompts e chamada ao LLM
+│   │       ├── generation/    # Prompts e chamada ao LLM
+│   │       ├── clients.py     # Clientes das APIs de LLM e embeddings
+│   │       └── embeddings.py  # Geração de embeddings
 │   ├── alembic/               # Migrations
 │   ├── tests/
 │   ├── requirements.txt
@@ -180,10 +182,12 @@ O front sobe em `http://localhost:5173`.
 | `JWT_SECRET` | Segredo para assinar os tokens |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Validade do access token (ex.: `15`) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | Validade do refresh token (ex.: `7`) |
-| `LLM_API_KEY` | Chave da API do LLM |
-| `LLM_MODEL` | Modelo usado na geração das respostas |
-| `EMBEDDING_API_KEY` | Chave da API de embeddings (se usar modelo via API) |
-| `EMBEDDING_MODEL` | Modelo de embeddings |
+| `LLM_BASE_URL` | URL da API compatível com OpenAI (ex.: `http://localhost:11434/v1` para o Ollama) |
+| `LLM_API_KEY` | Chave da API do LLM (no Ollama, qualquer valor, ex.: `ollama`) |
+| `LLM_MODEL` | Modelo usado na geração das respostas (ex.: `qwen3.5:4b`) |
+| `EMBEDDING_BASE_URL` | URL da API de embeddings (vazio = usa `LLM_BASE_URL`) |
+| `EMBEDDING_API_KEY` | Chave da API de embeddings (vazio = usa `LLM_API_KEY`) |
+| `EMBEDDING_MODEL` | Modelo de embeddings (ex.: `bge-m3`) |
 | `RESEND_API_KEY` | Chave do Resend para envio de e-mails |
 | `FRONTEND_URL` | URL do front (CORS e links nos e-mails) |
 
@@ -365,7 +369,7 @@ Give students support available at any time, faithful to the teacher's content a
 | Email | Resend |
 | Document parsing | PyMuPDF / Docling |
 | Embeddings | Multilingual model (e.g. BGE-M3 or text-embedding-3-small) |
-| LLM | LLM API (configurable) |
+| LLM | Any OpenAI-compatible API (local Ollama, OpenAI, OpenRouter...) via the `openai` SDK |
 | Streaming | Server-Sent Events (SSE) |
 | Evaluation (future) | Ragas, Langfuse |
 | Deployment | Vercel (front end), Render (back end) |
@@ -386,7 +390,9 @@ professor-ia/
 │   │   └── rag/
 │   │       ├── ingestion/     # Parsing, chunking and embedding materials
 │   │       ├── retrieval/     # Vector search (hybrid search later)
-│   │       └── generation/    # Prompts and LLM calls
+│   │       ├── generation/    # Prompts and LLM calls
+│   │       ├── clients.py     # LLM and embeddings API clients
+│   │       └── embeddings.py  # Embedding generation
 │   ├── alembic/               # Migrations
 │   ├── tests/
 │   ├── requirements.txt
@@ -451,10 +457,12 @@ The front end runs at `http://localhost:5173`.
 | `JWT_SECRET` | Secret used to sign tokens |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Access token lifetime (e.g. `15`) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | Refresh token lifetime (e.g. `7`) |
-| `LLM_API_KEY` | LLM API key |
-| `LLM_MODEL` | Model used to generate answers |
-| `EMBEDDING_API_KEY` | Embeddings API key (if using an API-hosted model) |
-| `EMBEDDING_MODEL` | Embeddings model |
+| `LLM_BASE_URL` | OpenAI-compatible API URL (e.g. `http://localhost:11434/v1` for Ollama) |
+| `LLM_API_KEY` | LLM API key (any value for Ollama, e.g. `ollama`) |
+| `LLM_MODEL` | Model used to generate answers (e.g. `qwen3.5:4b`) |
+| `EMBEDDING_BASE_URL` | Embeddings API URL (empty = uses `LLM_BASE_URL`) |
+| `EMBEDDING_API_KEY` | Embeddings API key (empty = uses `LLM_API_KEY`) |
+| `EMBEDDING_MODEL` | Embeddings model (e.g. `bge-m3`) |
 | `RESEND_API_KEY` | Resend key for sending emails |
 | `FRONTEND_URL` | Front-end URL (CORS and email links) |
 
