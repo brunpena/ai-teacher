@@ -1,0 +1,125 @@
+# Ambiente local completo: Nginx (load balancer) -> 2 réplicas da API, worker,
+# Redis, Postgres + pgvector e storage S3 (RustFS). O SvelteKit roda fora, com `npm run dev`.
+#
+#   docker compose -f infra/docker-compose.yml up --build
+#
+# API em http://localhost:8000 | painel do storage em http://localhost:9001 (aivo / aivo12345)
+
+name: ai-teacher
+
+x-backend: &backend
+  build: ../backend
+  env_file:
+    - path: ../backend/.env
+      required: false
+  environment:
+    DATABASE_URL: postgresql+psycopg://ai_teacher_api:troque-esta-senha@postgres:5432/ai_teacher
+    MIGRATIONS_DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/ai_teacher
+    API_DB_PASSWORD: troque-esta-senha
+    REDIS_URL: redis://redis:6379/0
+    S3_ENDPOINT_URL: http://storage:9000
+    S3_PUBLIC_URL: http://localhost:9000
+    S3_BUCKET: materiais
+    S3_ACCESS_KEY: aivo
+    S3_SECRET_KEY: aivo12345
+    S3_REGION: us-east-1
+    # Ollama rodando no Windows/Mac, fora do Docker
+    LLM_BASE_URL: http://host.docker.internal:11434/v1
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+
+services:
+  lb:
+    image: nginx:1.27-alpine
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api
+
+  api:
+    <<: *backend
+    deploy:
+      replicas: 2
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *backend
+    command: arq app.worker.WorkerSettings
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  migrate:
+    <<: *backend
+    command: alembic upgrade head
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ai_teacher
+    ports:
+      - "5433:5432" # 5433 no host: não conflita com um Postgres instalado no Windows
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ai_teacher"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  # Storage compatível com S3 (RustFS). Em produção, Cloudflare R2.
+  storage:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: aivo
+      RUSTFS_SECRET_KEY: aivo12345
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+    ports:
+      - "9000:9000" # API S3
+      - "9001:9001" # painel web
+    volumes:
+      - storagedata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000"]
+      interval: 5s
+      retries: 20
+
+  # Cria o bucket e libera o CORS para o upload direto do navegador
+  storage-setup:
+    <<: *backend
+    command: python -c "from app.core.storage import garantir_bucket; garantir_bucket()"
+    restart: "no"
+    depends_on:
+      storage:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
+  storagedata:
