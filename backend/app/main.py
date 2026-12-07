@@ -1,6 +1,33 @@
-﻿from fastapi import FastAPI
+from contextlib import asynccontextmanager
 
-app = FastAPI(title="Professor IA")
+from fastapi import FastAPI
+
+from app.core.exceptions import register_exception_handlers
+from app.core.observability import configurar_logs, configurar_middlewares, configurar_sentry
+from app.core.rate_limit import configurar_rate_limit
+from app.core.redis import fechar_conexoes
+
+configurar_logs()
+configurar_sentry()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    await fechar_conexoes()
+
+
+app = FastAPI(title="Professor IA", lifespan=lifespan)
+
+register_exception_handlers(app)
+configurar_rate_limit(app)
+configurar_middlewares(app)
+
+# Routers dos módulos (app/modules/<modulo>/controller.py).
+# Ao criar um módulo, registre aqui:
+#   from app.modules.disciplinas.controller import router as disciplinas_router
+#   app.include_router(disciplinas_router)
+# Padrão completo em docs/arquitetura/backend.md
 
 
 @app.get("/health")

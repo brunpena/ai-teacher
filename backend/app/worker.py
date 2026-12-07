@@ -1,0 +1,34 @@
+"""Worker do arq: o mesmo código da API rodando como outro processo.
+
+    arq app.worker.WorkerSettings
+
+As tarefas ficam no `tasks.py` de cada módulo (ex.: app/modules/materiais/tasks.py)
+e são registradas em `functions`. A API enfileira com `core.redis.enfileirar("nome")`.
+"""
+
+import logging
+from typing import Any
+
+from app.core.observability import configurar_logs, configurar_sentry
+from app.core.redis import redis_settings
+
+
+async def ping(_ctx: dict[str, Any]) -> str:
+    """Tarefa de diagnóstico: confirma que API, Redis e worker estão conectados."""
+    return "pong"
+
+
+async def startup(_ctx: dict[str, Any]) -> None:
+    configurar_logs()
+    # O arq já tem o próprio handler; sem isso cada linha sairia duplicada
+    logging.getLogger("arq").propagate = False
+    configurar_sentry()
+
+
+class WorkerSettings:
+    functions = [ping]
+    on_startup = startup
+    redis_settings = redis_settings()
+    max_jobs = 4
+    job_timeout = 15 * 60  # um material grande pode levar minutos
+    max_tries = 3
