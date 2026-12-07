@@ -5,7 +5,11 @@
 	"type": "module",
 	"imports": {
 		"#lib": "./src/lib/index.js",
-		"#lib/*": "./src/lib/*"
+		"#lib/*": "./src/lib/*",
+		"#componentes/*": "./src/componentes/*",
+		"#hooks/*": "./src/hooks/*",
+		"#store/*": "./src/store/*",
+		"#tipos/*": "./src/tipos/*"
 	},
 	"scripts": {
 		"dev": "vite dev",

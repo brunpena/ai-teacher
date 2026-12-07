@@ -3,7 +3,10 @@
 declare global {
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			/** Escola ativa, descoberta pelo subdomínio em hooks.server.ts. */
+			escolaSlug: string | null;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}
