@@ -80,6 +80,7 @@ Oferecer aos alunos um apoio disponível a qualquer hora, fiel ao conteúdo e à
 - O **navegador fala apenas com o SvelteKit**. As rotas de servidor do SvelteKit repassam as chamadas para o FastAPI, mantendo os cookies de sessão no mesmo domínio do front.
 - O **FastAPI** concentra a autenticação, as regras de negócio, a ingestão de materiais e o pipeline de RAG.
 - O **Supabase** é usado apenas como banco de dados (Postgres + pgvector). Autenticação e storage não dependem dele.
+- **Várias escolas** usam o mesmo sistema, cada uma no seu subdomínio (`utfpr.aivo.app`), com os dados separados por Row Level Security no Postgres. A arquitetura completa (load balancer, réplicas da API, worker, Redis, storage S3) está em [docs/arquitetura/multi-escola.md](docs/arquitetura/multi-escola.md).
 
 ## Stack
 
@@ -88,7 +89,10 @@ Oferecer aos alunos um apoio disponível a qualquer hora, fiel ao conteúdo e à
 | Front-end | SvelteKit, TypeScript |
 | Back-end | Python, FastAPI, Uvicorn, Pydantic |
 | Banco de dados | PostgreSQL + pgvector (Supabase) |
-| ORM e migrations | SQLAlchemy / SQLModel, Alembic |
+| ORM e migrations | SQLAlchemy 2 (async, psycopg 3), Alembic |
+| Fila, cache e rate limit | Redis, arq, slowapi |
+| Arquivos | Storage compatível com S3 (RustFS local, Cloudflare R2 em produção) |
+| Observabilidade | Sentry, Langfuse, logs JSON |
 | Autenticação | Própria: Argon2, PyJWT, cookies httpOnly |
 | Rate limiting | slowapi |
 | E-mails | Resend |
@@ -97,7 +101,8 @@ Oferecer aos alunos um apoio disponível a qualquer hora, fiel ao conteúdo e à
 | LLM | Qualquer API compatível com OpenAI (Ollama local, OpenAI, OpenRouter...) via SDK `openai` |
 | Streaming | Server-Sent Events (SSE) |
 | Avaliação (futuro) | Ragas, Langfuse |
-| Deploy | Vercel (front), Render (back) |
+| Deploy | Vercel (front), Render (API, worker, Redis) |
+| Ambiente local | Docker Compose com Nginx como load balancer |
 
 ## Estrutura do repositório
 
@@ -105,19 +110,13 @@ Oferecer aos alunos um apoio disponível a qualquer hora, fiel ao conteúdo e à
 professor-ia/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py            # Inicialização do FastAPI
-│   │   ├── core/              # Configurações, segurança, dependências
-│   │   ├── auth/              # Registro, login, tokens, papéis
-│   │   ├── models/            # Tabelas (SQLAlchemy/SQLModel)
-│   │   ├── schemas/           # Schemas Pydantic
-│   │   ├── routers/           # Rotas da API
-│   │   ├── services/          # Regras de negócio
-│   │   └── rag/
-│   │       ├── ingestion/     # Leitura, chunking e embeddings dos materiais
-│   │       ├── retrieval/     # Busca vetorial (e híbrida, futuramente)
-│   │       ├── generation/    # Prompts e chamada ao LLM
-│   │       ├── clients.py     # Clientes das APIs de LLM e embeddings
-│   │       └── embeddings.py  # Geração de embeddings
+│   │   ├── main.py            # Inicialização do FastAPI e registro dos routers
+│   │   ├── worker.py          # Worker do arq (tarefas em segundo plano)
+│   │   ├── modules/           # Um módulo por domínio (auth, users, courses, materials, chat...)
+│   │   │   └── <modulo>/      # controller, service, repository, schemas, policies, models
+│   │   ├── core/              # Erros, segurança e clientes de IA (core/ai)
+│   │   ├── config/            # Configurações lidas do .env
+│   │   └── database/          # Engine, sessão e Base dos models
 │   ├── alembic/               # Migrations
 │   ├── tests/
 │   ├── requirements.txt
@@ -125,77 +124,98 @@ professor-ia/
 ├── frontend/
 │   ├── src/
 │   │   ├── routes/            # Páginas e rotas de servidor (proxy da API)
-│   │   ├── lib/               # Componentes e utilitários
+│   │   ├── componentes/       # ui/ (base) e um diretório por funcionalidade
+│   │   ├── hooks/             # Lógica reativa reaproveitável (use-*.svelte.ts)
+│   │   ├── store/             # Estado global de UI
+│   │   ├── tipos/             # Tipos de domínio
+│   │   ├── lib/               # Conectores da API (lib/api), utilitários, estilos
 │   │   └── hooks.server.ts    # Sessão e repasse de cookies
 │   ├── package.json
 │   └── .env.example
+├── infra/                     # docker-compose, Nginx (load balancer) e blueprint do Render
+├── docs/                      # Arquitetura, IA, identidade visual e registro dos commits
 └── README.md
 ```
+
+Detalhes e modelos de código: [backend](docs/arquitetura/backend.md) e [frontend](docs/arquitetura/frontend.md).
 
 ## Como rodar localmente
 
 ### Pré-requisitos
-- Python 3.11+
-- Node.js 20+
-- Um banco Postgres com a extensão `pgvector` (ex.: projeto no Supabase)
+- Docker (Docker Desktop no Windows/Mac)
+- Python 3.12+ e Node.js 20+
+- Ollama com os modelos (ver [docs/ia](docs/ia/README.md)), ou um provedor na nuvem no `.env`
 
-### 1. Banco de dados
-
-No SQL Editor do Supabase (ou no seu Postgres), ative a extensão:
-
-```sql
-create extension if not exists vector;
-```
-
-### 2. Back-end
+### 1. Infraestrutura (Docker)
 
 ```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env             # preencha as variáveis
-alembic upgrade head
-uvicorn app.main:app --reload
+docker compose -f infra/docker-compose.yml up -d --build
 ```
 
-A API sobe em `http://localhost:8000` e a documentação interativa em `http://localhost:8000/docs`.
+Sobe Postgres + pgvector (porta 5433), Redis, storage S3 (RustFS), roda as migrations e coloca duas réplicas da API atrás do Nginx em `http://localhost:8000`, além do worker. Detalhes em [docs/arquitetura/multi-escola.md](docs/arquitetura/multi-escola.md#ambiente-local-completo).
 
-### 3. Front-end
+### 2. Front-end
 
 ```bash
 cd frontend
 npm install
-cp .env.example .env             # preencha as variáveis
+cp .env.example .env
 npm run dev
 ```
 
-O front sobe em `http://localhost:5173`.
+O front sobe em `http://localhost:5173`. Para entrar como uma escola específica, use o subdomínio: `http://utfpr.localhost:5173`.
+
+### API fora do Docker (opcional)
+
+Para depurar a API com reload, mantenha Postgres, Redis e storage no Docker e rode:
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # Linux/Mac: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+cd .. && npm run dev:back       # ou npm run dev para back e front juntos
+```
+
+Antes, pare as réplicas do Docker para liberar a porta 8000: `docker compose -f infra/docker-compose.yml stop lb api`.
+
+### Testes
+
+```bash
+cd backend
+pytest
+```
+
+O teste de isolamento entre escolas (`tests/test_isolamento.py`) precisa do Postgres do Docker rodando.
 
 ## Variáveis de ambiente
+
+Todas estão descritas, com valores para o ambiente local, em [`backend/.env.example`](backend/.env.example) e [`frontend/.env.example`](frontend/.env.example). As principais:
 
 ### Back-end (`backend/.env`)
 
 | Variável | Descrição |
 |---|---|
-| `DATABASE_URL` | String de conexão do Postgres |
-| `JWT_SECRET` | Segredo para assinar os tokens |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Validade do access token (ex.: `15`) |
-| `REFRESH_TOKEN_EXPIRE_DAYS` | Validade do refresh token (ex.: `7`) |
-| `LLM_BASE_URL` | URL da API compatível com OpenAI (ex.: `http://localhost:11434/v1` para o Ollama) |
-| `LLM_API_KEY` | Chave da API do LLM (no Ollama, qualquer valor, ex.: `ollama`) |
-| `LLM_MODEL` | Modelo usado na geração das respostas (ex.: `qwen3.5:4b`) |
-| `EMBEDDING_BASE_URL` | URL da API de embeddings (vazio = usa `LLM_BASE_URL`) |
-| `EMBEDDING_API_KEY` | Chave da API de embeddings (vazio = usa `LLM_API_KEY`) |
-| `EMBEDDING_MODEL` | Modelo de embeddings (ex.: `bge-m3`) |
+| `DATABASE_URL` | Postgres com o usuário `ai_teacher_api`, sujeito ao RLS |
+| `MIGRATIONS_DATABASE_URL` | Postgres com o dono das tabelas, para o Alembic e o superadmin |
+| `API_DB_PASSWORD` | Senha que a migration dá ao usuário `ai_teacher_api` |
+| `REDIS_URL` | Redis da fila, do rate limit e dos contadores |
+| `JWT_SECRET` | Segredo para assinar os tokens (32+ caracteres em produção) |
+| `INTERNAL_KEY` | Header secreto que só o SvelteKit envia (obrigatório em produção) |
+| `S3_*` | Endpoint, bucket e chaves do storage |
+| `LLM_*`, `EMBEDDING_*` | API, chave e modelo do LLM e dos embeddings |
 | `RESEND_API_KEY` | Chave do Resend para envio de e-mails |
-| `FRONTEND_URL` | URL do front (CORS e links nos e-mails) |
+| `SENTRY_DSN`, `LANGFUSE_*` | Observabilidade |
 
 ### Front-end (`frontend/.env`)
 
 | Variável | Descrição |
 |---|---|
-| `API_URL` | URL do FastAPI, usada **apenas no servidor** do SvelteKit |
+| `API_URL` | URL do FastAPI (ou do Nginx), usada **apenas no servidor** do SvelteKit |
+| `INTERNAL_KEY` | Igual à do backend |
+| `DOMINIO_BASE` | Domínio das escolas (`aivo.app` em produção, `localhost` no dev) |
+| `ESCOLA_PADRAO` | Escola usada quando o endereço não tem subdomínio |
 
 > Nunca faça commit dos arquivos `.env`. Use os `.env.example` como referência.
 
@@ -247,15 +267,22 @@ Para testar: `npm run build && npm run preview` dentro de `frontend/` e abra no 
 | Serviço | Plataforma | Observações |
 |---|---|---|
 | Front-end | Vercel | SvelteKit com `@sveltejs/adapter-vercel` |
-| Back-end | Render | Web service com `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
-| Banco | Supabase | Postgres + pgvector |
+| API | Render | Web service com 2 instâncias atrás do load balancer do Render |
+| Worker | Render | Background worker com a mesma imagem (`arq app.worker.WorkerSettings`) |
+| Redis | Render | Key Value |
+| Banco | Supabase | Postgres + pgvector, pelo pooler em modo transação |
+| Arquivos | Cloudflare R2 | Storage compatível com S3 |
 
-> No plano gratuito do Render, o serviço pode hibernar após um período sem acesso, e a primeira requisição depois disso fica mais lenta.
+Blueprint em [`infra/render.yaml`](infra/render.yaml).
+
+> No plano gratuito do Render, o serviço hiberna após um período sem acesso. Para a API com várias instâncias, use um plano pago.
 
 ## Roadmap
 
-- [ ] Estrutura inicial do repositório (back-end e front-end)
-- [ ] Modelagem do banco e migrations
+- [x] Estrutura inicial do repositório (back-end e front-end)
+- [x] Modelagem do banco e migrations
+- [x] Base multi-escola: RLS por escola, escola por subdomínio, teste de isolamento
+- [x] Ambiente local com Docker: load balancer, 2 réplicas da API, worker, Redis e storage
 - [ ] Autenticação completa (registro, login, refresh, logout, papéis)
 - [ ] Verificação de e-mail e recuperação de senha
 - [ ] Cadastro de disciplinas e matrícula de alunos
@@ -355,6 +382,7 @@ Give students support available at any time, faithful to the teacher's content a
 - The **browser only talks to SvelteKit**. SvelteKit's server routes forward calls to FastAPI, keeping session cookies on the same domain as the front end.
 - **FastAPI** handles authentication, business rules, material ingestion and the RAG pipeline.
 - **Supabase** is used only as the database (Postgres + pgvector). Authentication and storage do not depend on it.
+- **Multiple schools** share the same system, each on its own subdomain (`utfpr.aivo.app`), with data separated by Row Level Security in Postgres. The full architecture (load balancer, API replicas, worker, Redis, S3 storage) is in [docs/arquitetura/multi-escola.md](docs/arquitetura/multi-escola.md) (in Portuguese).
 
 ## Stack
 
@@ -363,7 +391,10 @@ Give students support available at any time, faithful to the teacher's content a
 | Front end | SvelteKit, TypeScript |
 | Back end | Python, FastAPI, Uvicorn, Pydantic |
 | Database | PostgreSQL + pgvector (Supabase) |
-| ORM and migrations | SQLAlchemy / SQLModel, Alembic |
+| ORM and migrations | SQLAlchemy 2 (async, psycopg 3), Alembic |
+| Queue, cache and rate limiting | Redis, arq, slowapi |
+| Files | S3-compatible storage (RustFS locally, Cloudflare R2 in production) |
+| Observability | Sentry, Langfuse, JSON logs |
 | Authentication | Custom: Argon2, PyJWT, httpOnly cookies |
 | Rate limiting | slowapi |
 | Email | Resend |
@@ -372,7 +403,8 @@ Give students support available at any time, faithful to the teacher's content a
 | LLM | Any OpenAI-compatible API (local Ollama, OpenAI, OpenRouter...) via the `openai` SDK |
 | Streaming | Server-Sent Events (SSE) |
 | Evaluation (future) | Ragas, Langfuse |
-| Deployment | Vercel (front end), Render (back end) |
+| Deployment | Vercel (front end), Render (API, worker, Redis) |
+| Local environment | Docker Compose with Nginx as load balancer |
 
 ## Repository structure
 
@@ -380,19 +412,13 @@ Give students support available at any time, faithful to the teacher's content a
 professor-ia/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py            # FastAPI entry point
-│   │   ├── core/              # Settings, security, dependencies
-│   │   ├── auth/              # Sign-up, login, tokens, roles
-│   │   ├── models/            # Tables (SQLAlchemy/SQLModel)
-│   │   ├── schemas/           # Pydantic schemas
-│   │   ├── routers/           # API routes
-│   │   ├── services/          # Business logic
-│   │   └── rag/
-│   │       ├── ingestion/     # Parsing, chunking and embedding materials
-│   │       ├── retrieval/     # Vector search (hybrid search later)
-│   │       ├── generation/    # Prompts and LLM calls
-│   │       ├── clients.py     # LLM and embeddings API clients
-│   │       └── embeddings.py  # Embedding generation
+│   │   ├── main.py            # FastAPI entry point and router registration
+│   │   ├── worker.py          # arq worker (background tasks)
+│   │   ├── modules/           # One module per domain (auth, users, courses, materials, chat...)
+│   │   │   └── <module>/      # controller, service, repository, schemas, policies, models
+│   │   ├── core/              # Errors, security and AI clients (core/ai)
+│   │   ├── config/            # Settings read from .env
+│   │   └── database/          # Engine, session and models Base
 │   ├── alembic/               # Migrations
 │   ├── tests/
 │   ├── requirements.txt
@@ -400,77 +426,96 @@ professor-ia/
 ├── frontend/
 │   ├── src/
 │   │   ├── routes/            # Pages and server routes (API proxy)
-│   │   ├── lib/               # Components and utilities
+│   │   ├── componentes/       # ui/ (base) and one folder per feature
+│   │   ├── hooks/             # Reusable reactive logic (use-*.svelte.ts)
+│   │   ├── store/             # Global UI state
+│   │   ├── tipos/             # Domain types
+│   │   ├── lib/               # API connectors (lib/api), utilities, styles
 │   │   └── hooks.server.ts    # Session and cookie forwarding
 │   ├── package.json
 │   └── .env.example
+├── infra/                     # docker-compose, Nginx (load balancer) and Render blueprint
+├── docs/                      # Architecture, AI, visual identity and commit log
 └── README.md
 ```
+
+Details and code templates (in Portuguese): [backend](docs/arquitetura/backend.md) and [frontend](docs/arquitetura/frontend.md).
 
 ## Running locally
 
 ### Prerequisites
-- Python 3.11+
-- Node.js 20+
-- A Postgres database with the `pgvector` extension (e.g. a Supabase project)
+- Docker (Docker Desktop on Windows/Mac)
+- Python 3.12+ and Node.js 20+
+- Ollama with the models (see [docs/ia](docs/ia/README.md)), or a cloud provider in `.env`
 
-### 1. Database
-
-In the Supabase SQL Editor (or your Postgres), enable the extension:
-
-```sql
-create extension if not exists vector;
-```
-
-### 2. Back end
+### 1. Infrastructure (Docker)
 
 ```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env             # fill in the variables
-alembic upgrade head
-uvicorn app.main:app --reload
+docker compose -f infra/docker-compose.yml up -d --build
 ```
 
-The API runs at `http://localhost:8000`, with interactive docs at `http://localhost:8000/docs`.
+Starts Postgres + pgvector (port 5433), Redis and S3 storage (RustFS), runs the migrations and puts two API replicas behind Nginx at `http://localhost:8000`, plus the worker.
 
-### 3. Front end
+### 2. Front end
 
 ```bash
 cd frontend
 npm install
-cp .env.example .env             # fill in the variables
+cp .env.example .env
 npm run dev
 ```
 
-The front end runs at `http://localhost:5173`.
+The front end runs at `http://localhost:5173`. To act as a specific school, use its subdomain: `http://utfpr.localhost:5173`.
+
+### API outside Docker (optional)
+
+To debug the API with reload, keep Postgres, Redis and storage in Docker, stop the Docker API (`docker compose -f infra/docker-compose.yml stop lb api`) and run:
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # Linux/Mac: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env
+cd .. && npm run dev:back       # or npm run dev for back and front together
+```
+
+### Tests
+
+```bash
+cd backend
+pytest
+```
+
+The school isolation test (`tests/test_isolamento.py`) needs the Docker Postgres running.
 
 ## Environment variables
+
+All of them are described, with local values, in [`backend/.env.example`](backend/.env.example) and [`frontend/.env.example`](frontend/.env.example). The main ones:
 
 ### Back end (`backend/.env`)
 
 | Variable | Description |
 |---|---|
-| `DATABASE_URL` | Postgres connection string |
-| `JWT_SECRET` | Secret used to sign tokens |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Access token lifetime (e.g. `15`) |
-| `REFRESH_TOKEN_EXPIRE_DAYS` | Refresh token lifetime (e.g. `7`) |
-| `LLM_BASE_URL` | OpenAI-compatible API URL (e.g. `http://localhost:11434/v1` for Ollama) |
-| `LLM_API_KEY` | LLM API key (any value for Ollama, e.g. `ollama`) |
-| `LLM_MODEL` | Model used to generate answers (e.g. `qwen3.5:4b`) |
-| `EMBEDDING_BASE_URL` | Embeddings API URL (empty = uses `LLM_BASE_URL`) |
-| `EMBEDDING_API_KEY` | Embeddings API key (empty = uses `LLM_API_KEY`) |
-| `EMBEDDING_MODEL` | Embeddings model (e.g. `bge-m3`) |
+| `DATABASE_URL` | Postgres as the `ai_teacher_api` user, subject to RLS |
+| `MIGRATIONS_DATABASE_URL` | Postgres as the table owner, for Alembic and superadmin |
+| `API_DB_PASSWORD` | Password the migration gives to `ai_teacher_api` |
+| `REDIS_URL` | Redis for the queue, rate limiting and counters |
+| `JWT_SECRET` | Secret used to sign tokens (32+ characters in production) |
+| `INTERNAL_KEY` | Secret header only SvelteKit sends (required in production) |
+| `S3_*` | Storage endpoint, bucket and keys |
+| `LLM_*`, `EMBEDDING_*` | API, key and model for the LLM and embeddings |
 | `RESEND_API_KEY` | Resend key for sending emails |
-| `FRONTEND_URL` | Front-end URL (CORS and email links) |
+| `SENTRY_DSN`, `LANGFUSE_*` | Observability |
 
 ### Front end (`frontend/.env`)
 
 | Variable | Description |
 |---|---|
-| `API_URL` | FastAPI URL, used **only on the SvelteKit server** |
+| `API_URL` | FastAPI (or Nginx) URL, used **only on the SvelteKit server** |
+| `INTERNAL_KEY` | Same as the back end |
+| `DOMINIO_BASE` | Schools' domain (`aivo.app` in production, `localhost` in dev) |
+| `ESCOLA_PADRAO` | School used when the address has no subdomain |
 
 > Never commit `.env` files. Use the `.env.example` files as reference.
 
@@ -522,15 +567,22 @@ To try it: run `npm run build && npm run preview` inside `frontend/` and open it
 | Service | Platform | Notes |
 |---|---|---|
 | Front end | Vercel | SvelteKit with `@sveltejs/adapter-vercel` |
-| Back end | Render | Web service with `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
-| Database | Supabase | Postgres + pgvector |
+| API | Render | Web service with 2 instances behind Render's load balancer |
+| Worker | Render | Background worker with the same image (`arq app.worker.WorkerSettings`) |
+| Redis | Render | Key Value |
+| Database | Supabase | Postgres + pgvector, through the pooler in transaction mode |
+| Files | Cloudflare R2 | S3-compatible storage |
 
-> On Render's free plan, the service may sleep after a period of inactivity, making the first request afterwards slower.
+Blueprint in [`infra/render.yaml`](infra/render.yaml).
+
+> On Render's free plan, services sleep after a period of inactivity. For a multi-instance API, use a paid plan.
 
 ## Roadmap
 
-- [ ] Initial repository structure (back end and front end)
-- [ ] Database modeling and migrations
+- [x] Initial repository structure (back end and front end)
+- [x] Database modeling and migrations
+- [x] Multi-school foundation: per-school RLS, school by subdomain, isolation test
+- [x] Local Docker environment: load balancer, 2 API replicas, worker, Redis and storage
 - [ ] Full authentication (sign-up, login, refresh, logout, roles)
 - [ ] Email verification and password recovery
 - [ ] Course creation and student enrollment

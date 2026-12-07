@@ -1,0 +1,331 @@
+# Arquitetura do backend
+
+Estrutura **obrigatória** do backend (FastAPI). Toda funcionalidade nova entra como um **módulo** em `app/modules/`, sempre com os mesmos arquivos e as mesmas responsabilidades. O desenho do sistema (multi-escola, RLS, worker, storage) está em [multi-escola.md](multi-escola.md).
+
+## Estrutura
+
+```
+backend/
+├── app/
+│   ├── main.py                # Cria o FastAPI, middlewares, handlers de erro, routers dos módulos
+│   ├── worker.py              # WorkerSettings do arq: registra as tarefas dos módulos
+│   ├── modules/               # Um módulo por domínio
+│   │   ├── disciplinas/
+│   │   │   ├── __init__.py
+│   │   │   ├── controller.py  # Rotas HTTP (APIRouter)
+│   │   │   ├── service.py     # Regras de negócio
+│   │   │   ├── repository.py  # Acesso ao banco
+│   │   │   ├── schemas.py     # Entrada e saída da API (Pydantic)
+│   │   │   ├── policies.py    # Quem pode fazer o quê com este recurso
+│   │   │   ├── models.py      # Tabelas (SQLAlchemy)
+│   │   │   └── tasks.py       # (opcional) tarefas do worker
+│   │   ├── auth/
+│   │   └── ...
+│   ├── core/                  # Código transversal, sem regra de nenhum módulo
+│   │   ├── exceptions.py      # AppError, NotFoundError, ForbiddenError... + handler
+│   │   ├── security.py        # Argon2, JWT, tokens opacos (refresh, e-mail, convite)
+│   │   ├── tenancy.py         # get_claims, get_tenant (escola ativa), require_superadmin
+│   │   ├── permissions.py     # Mapa papel -> ações e require("acao")
+│   │   ├── rate_limit.py      # slowapi com storage no Redis
+│   │   ├── redis.py           # Cliente Redis e enfileirar() para o worker
+│   │   ├── storage.py         # S3: URLs pré-assinadas, download, bucket
+│   │   ├── observability.py   # Logs JSON, request_id, Sentry, X-Internal-Key
+│   │   └── ai/                # Clientes de LLM e embeddings (ver docs/ia)
+│   ├── config/
+│   │   └── settings.py        # Settings lidas do .env (get_settings())
+│   └── database/
+│       ├── base.py            # Base declarativa dos models
+│       └── session.py         # Engines, get_db (com RLS), get_admin_db (sem RLS), escola ativa
+├── alembic/                   # Migrations (rodam com MIGRATIONS_DATABASE_URL)
+├── tests/                     # pytest; inclui test_isolamento.py
+├── Dockerfile                 # Uma imagem para API, worker e migrations
+├── requirements.txt
+└── requirements-dev.txt
+```
+
+### O que vai em cada pasta da raiz
+
+| Pasta | Contém | Não contém |
+|---|---|---|
+| `modules/` | Tudo que é de um domínio (escolas, disciplinas, materiais, chat) | Código usado por vários módulos |
+| `core/` | Segurança, tenant, permissões, Redis, storage, IA, observabilidade | Regra de negócio de um módulo específico |
+| `config/` | Leitura de variáveis de ambiente | Lógica |
+| `database/` | Engines, sessões, escola ativa, `Base` | Models (ficam em cada módulo) |
+
+## Fluxo de uma requisição
+
+```
+HTTP ──▶ controller ──▶ service ──▶ repository ──▶ banco (RLS filtra pela escola ativa)
+            │              │
+            │              ├──▶ policies       (pode com ESTE recurso? senão ForbiddenError)
+            │              ├──▶ core/ai        (LLM, embeddings)
+            │              ├──▶ core/storage   (arquivos)
+            │              └──▶ core/redis     (enfileirar tarefa no worker)
+            │
+            ├── Depends(require("acao"))  → autentica, define a escola ativa e checa o papel
+            └── schemas                   → valida a entrada e formata a saída
+```
+
+A dependência só vai **para baixo**: o controller conhece o service, o service conhece o repository. Nunca o contrário.
+
+## Responsabilidade de cada arquivo
+
+| Arquivo | Faz | Não faz |
+|---|---|---|
+| `controller.py` | Declara rotas, recebe schemas, injeta `require(...)` e `get_db`, define status code e `response_model` | Regra de negócio, SQL |
+| `service.py` | Regras de negócio, orquestra repositories, chama policies, `core/ai`, `core/storage`, `core/redis`; controla a transação (`commit`) | Importar FastAPI, montar resposta HTTP, escrever SQL |
+| `repository.py` | Consultas e escritas nas tabelas **do próprio módulo** | Decidir regras, levantar erro de negócio |
+| `schemas.py` | Modelos Pydantic de entrada (`DisciplinaCriar`, `DisciplinaAtualizar`) e saída (`DisciplinaOut`) | Acessar banco |
+| `policies.py` | Funções puras de autorização sobre um recurso: recebem quem age (`Tenant`) e o recurso | Acessar banco, depender de request |
+| `models.py` | Classes SQLAlchemy herdando de `app.database.Base`, espelhando as tabelas da migration | Validação de API, regra de negócio |
+| `tasks.py` | Funções `async def tarefa(ctx, ...)` executadas pelo worker; abrem a própria sessão | Ser chamadas direto pela API (a API só enfileira) |
+
+## Multi-escola: regras do dia a dia
+
+1. **Rota de dados de escola sempre recebe o tenant**: `tenant: Tenant = Depends(require("acao"))` (ou `get_tenant` quando qualquer papel serve). Isso define a escola ativa na sessão do `get_db` da mesma requisição.
+2. **Toda tabela nova com dados de escola** tem `escola_id not null`, entra no RLS (policy `tenant_isolation` na migration) e ganha uma rota em `ROTAS_POR_ESCOLA` no `tests/test_isolamento.py`.
+3. **Ao inserir**, o service preenche `escola_id = tenant.escola_id`. O RLS recusa o insert de outra escola (`with check`).
+4. **`get_admin_db` (ignora o RLS)** só em rotas de superadmin (`Depends(require_superadmin)`) e em tarefas que atravessam escolas. Nunca numa rota comum.
+5. **Tarefas do worker** recebem `escola_id` como argumento e chamam `definir_escola_ativa(session, escola_id)` antes de qualquer query.
+6. **Papel x recurso**: `require("material:criar")` responde "professor pode criar material?"; a policy do módulo responde "este professor dá aula nesta disciplina?". As duas são necessárias.
+
+## Modelo de módulo
+
+Exemplo com `disciplinas`. Copie e adapte ao criar um módulo novo.
+
+### `models.py`
+
+```python
+import uuid
+from datetime import datetime
+
+from sqlalchemy import ForeignKey, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database import Base
+
+
+class Disciplina(Base):
+    __tablename__ = "disciplinas"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    escola_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("escolas.id"))
+    nome: Mapped[str]
+    codigo: Mapped[str | None]
+    periodo: Mapped[str | None]
+    descricao: Mapped[str | None]
+    arquivada: Mapped[bool] = mapped_column(server_default="false")
+    criado_por: Mapped[uuid.UUID] = mapped_column(ForeignKey("usuarios.id"))
+    criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
+```
+
+As tabelas são criadas pelas migrations; o model só as descreve para o código. Ao mudar uma tabela, crie a migration (`alembic revision --autogenerate -m "..."`, revisando o resultado) e ajuste o model.
+
+### `schemas.py`
+
+```python
+import uuid
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class DisciplinaCriar(BaseModel):
+    nome: str = Field(min_length=2, max_length=120)
+    codigo: str | None = None
+    periodo: str | None = None
+
+
+class DisciplinaAtualizar(BaseModel):
+    nome: str | None = Field(default=None, min_length=2, max_length=120)
+    descricao: str | None = None
+
+
+class DisciplinaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    nome: str
+    codigo: str | None
+    periodo: str | None
+    arquivada: bool
+```
+
+### `repository.py`
+
+```python
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.disciplinas.models import Disciplina
+
+
+class DisciplinaRepository:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def obter(self, disciplina_id: uuid.UUID) -> Disciplina | None:
+        return await self.db.get(Disciplina, disciplina_id)
+
+    async def listar_ativas(self) -> list[Disciplina]:
+        # Sem filtro de escola_id: o RLS já limita à escola ativa
+        resultado = await self.db.scalars(
+            select(Disciplina).where(Disciplina.arquivada.is_(False)).order_by(Disciplina.nome)
+        )
+        return list(resultado)
+
+    async def adicionar(self, disciplina: Disciplina) -> Disciplina:
+        self.db.add(disciplina)
+        await self.db.flush()
+        await self.db.refresh(disciplina)
+        return disciplina
+
+    async def commit(self) -> None:
+        await self.db.commit()
+```
+
+### `policies.py`
+
+```python
+from app.core.exceptions import ForbiddenError
+from app.core.tenancy import Tenant
+
+
+def pode_editar(tenant: Tenant, professores_da_disciplina: set) -> bool:
+    return tenant.papel == "admin" or tenant.usuario_id in professores_da_disciplina
+
+
+def garantir_pode_editar(tenant: Tenant, professores_da_disciplina: set) -> None:
+    if not pode_editar(tenant, professores_da_disciplina):
+        raise ForbiddenError("Você não é professor desta disciplina.", code="NAO_E_PROFESSOR")
+```
+
+### `service.py`
+
+```python
+import uuid
+
+from app.core.exceptions import NotFoundError
+from app.core.tenancy import Tenant
+from app.modules.disciplinas.models import Disciplina
+from app.modules.disciplinas.repository import DisciplinaRepository
+from app.modules.disciplinas.schemas import DisciplinaCriar
+
+
+class DisciplinaService:
+    def __init__(self, repository: DisciplinaRepository):
+        self.repository = repository
+
+    async def obter(self, disciplina_id: uuid.UUID) -> Disciplina:
+        disciplina = await self.repository.obter(disciplina_id)
+        if not disciplina:  # de outra escola também cai aqui: o RLS esconde
+            raise NotFoundError("Disciplina não encontrada.")
+        return disciplina
+
+    async def listar(self) -> list[Disciplina]:
+        return await self.repository.listar_ativas()
+
+    async def criar(self, tenant: Tenant, dados: DisciplinaCriar) -> Disciplina:
+        disciplina = await self.repository.adicionar(
+            Disciplina(**dados.model_dump(), escola_id=tenant.escola_id, criado_por=tenant.usuario_id)
+        )
+        await self.repository.commit()
+        return disciplina
+```
+
+### `controller.py`
+
+```python
+import uuid
+
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.permissions import require
+from app.core.tenancy import Tenant
+from app.database import get_db
+from app.modules.disciplinas.repository import DisciplinaRepository
+from app.modules.disciplinas.schemas import DisciplinaCriar, DisciplinaOut
+from app.modules.disciplinas.service import DisciplinaService
+
+router = APIRouter(prefix="/disciplinas", tags=["disciplinas"])
+
+
+def get_service(db: AsyncSession = Depends(get_db)) -> DisciplinaService:
+    return DisciplinaService(DisciplinaRepository(db))
+
+
+@router.get("", response_model=list[DisciplinaOut])
+async def listar(
+    _tenant: Tenant = Depends(require("disciplina:ver")),
+    service: DisciplinaService = Depends(get_service),
+):
+    return await service.listar()
+
+
+@router.post("", response_model=DisciplinaOut, status_code=status.HTTP_201_CREATED)
+async def criar(
+    dados: DisciplinaCriar,
+    tenant: Tenant = Depends(require("disciplina:criar")),
+    service: DisciplinaService = Depends(get_service),
+):
+    return await service.criar(tenant, dados)
+```
+
+`require(...)` e `get_service` dependem do mesmo `get_db`; o FastAPI entrega a mesma sessão aos dois, por isso a escola definida pelo tenant vale nas queries do service. Declare o tenant **antes** do service nos parâmetros.
+
+### `tasks.py` (opcional)
+
+```python
+from uuid import UUID
+
+from app.database.session import definir_escola_ativa, get_sessionmaker
+
+
+async def processar_material(ctx: dict, escola_id: str, material_id: str) -> None:
+    async with get_sessionmaker()() as db:
+        await definir_escola_ativa(db, UUID(escola_id))
+        ...  # baixar do storage, extrair, chunks, embeddings, marcar como pronto
+```
+
+Registre em `app/worker.py` (`functions = [ping, processar_material]`) e enfileire no service com `await enfileirar("processar_material", str(escola_id), str(material.id))`.
+
+### Registrar no `main.py`
+
+```python
+from app.modules.disciplinas.controller import router as disciplinas_router
+
+app.include_router(disciplinas_router)
+```
+
+## Regras gerais
+
+1. **Um módulo por domínio**, nome em português, no plural quando for uma coleção, igual ao nome da tabela principal (`escolas`, `disciplinas`, `materiais`). Exceções naturais: `auth`, `chat`, `superadmin`, `estatisticas`.
+2. **Sempre os arquivos base** (`controller`, `service`, `repository`, `schemas`, `policies`, `models`). Se um módulo não tiver tabela própria (ex.: `estatisticas`, que lê a view), o `models.py` pode ficar sem classes, mas a separação de camadas se mantém.
+3. **Entre módulos, um service chama o service do outro**, nunca o repository do outro. Usar o model de outro módulo em `ForeignKey`/`relationship` é permitido.
+4. **Erros de negócio** são exceções de `app/core/exceptions.py`. O service não importa `HTTPException`; o handler converte em `{"code", "message"}`.
+5. **Transação é do service**: o repository faz `flush`, o service chama `commit` quando a operação inteira deu certo.
+6. **IA só por `core/ai`**, **arquivos só por `core/storage`**, **fila só por `core/redis.enfileirar`**.
+7. **Rate limit** nas rotas sensíveis (login, envio de mensagem) com `@limiter.limit(...)` de `core/rate_limit.py`.
+8. **Nomes de domínio em português** (tabelas, colunas, módulos, classes como `Disciplina`); termos técnicos podem ficar em inglês (`controller`, `repository`, `get_db`). Comentários e mensagens ao usuário em português.
+9. **Rotas sempre `async def`**, já que banco, Redis e IA são assíncronos.
+
+## Módulos previstos
+
+| Módulo | Responsabilidade | Fase |
+|---|---|---|
+| `auth` | Cadastro, login, refresh, logout, verificação de e-mail, recuperação de senha, troca de escola ativa | 2 |
+| `escolas` | Escolas, membros e convites | 2 |
+| `superadmin` | Criação de escolas e visão global (usa `get_admin_db`) | 2 |
+| `disciplinas` | Disciplinas, professores, matrículas e configuração do tutor | 3 |
+| `materiais` | URL de upload, registro, status e a tarefa `processar_material` (extração, chunks, embeddings) | 4 |
+| `chat` | Conversas, mensagens, busca vetorial, prompt e SSE | 5 |
+| `estatisticas` | Painéis do professor e do admin | 6 |
+
+## Rodando e testando
+
+- **Tudo no Docker:** `docker compose -f infra/docker-compose.yml up -d --build` (detalhes em [multi-escola.md](multi-escola.md#ambiente-local-completo)).
+- **API fora do Docker** (com Postgres, Redis e storage no Docker): `npm run dev:back` na raiz, com o `backend/.env` copiado do `.env.example`.
+- **Testes:** `pip install -r requirements-dev.txt` e `pytest` dentro de `backend/`, com o Postgres do compose rodando. Sem banco, os testes de isolamento são pulados.
+- **Windows:** o psycopg assíncrono não funciona com o event loop padrão do Windows (Proactor). O uvicorn com `--reload` (usado no `npm run dev:back`) já usa o loop compatível; em scripts, use `asyncio.run(..., loop_factory=asyncio.SelectorEventLoop)`.

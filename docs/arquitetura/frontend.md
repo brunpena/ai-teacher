@@ -1,0 +1,198 @@
+# Arquitetura do frontend
+
+Estrutura **obrigatória** do frontend (SvelteKit + TypeScript). Segue a mesma organização do front do **LineFlow** (`lineFlow-mpdevelop-next-pwa`): pastas em português, separadas por tipo (`componentes`, `hooks`, `store`, `tipos`, `lib/api`), com o que é do Next.js trocado pelo equivalente do SvelteKit. O desenho do sistema (escola por subdomínio, BFF, proxy) está em [multi-escola.md](multi-escola.md).
+
+## Estrutura
+
+```
+frontend/src/
+├── routes/                       # Páginas e rotas de servidor (equivale a src/app do Next)
+│   ├── +layout.svelte
+│   ├── +page.svelte
+│   ├── (auth)/                   # login, cadastro, recuperar senha, aceitar convite
+│   ├── (aluno)/                  # minhas disciplinas, chat, histórico
+│   ├── (professor)/              # disciplinas, materiais, tutor, dúvidas
+│   ├── (admin)/                  # membros, disciplinas, estatísticas da escola
+│   └── api/[...caminho]/+server.ts   # Proxy genérico: navegador ──▶ SvelteKit ──▶ FastAPI (inclui SSE)
+├── componentes/
+│   ├── ui/                       # Base reutilizável: botao.svelte, campo.svelte, modal.svelte + index.ts
+│   └── <feature>/                # Por funcionalidade: auth/, chat/, disciplinas/, materiais/
+├── hooks/                        # Lógica reativa reaproveitável: use-*.svelte.ts
+├── store/                        # Estado global de UI: store-*.svelte.ts
+├── tipos/                        # Tipos de domínio: usuario.ts, disciplina.ts + index.ts
+├── lib/
+│   ├── api/                      # Conectores, um por módulo do backend: auth.ts, disciplinas.ts + index.ts
+│   ├── api-client.ts             # fetch para /api (mesmo domínio), erros normalizados em ErroApi
+│   ├── escola.ts                 # Escola a partir do host (subdomínio)
+│   ├── server/                   # Só roda no servidor
+│   │   └── api.ts                # chamarApi(): fetch ao FastAPI com escola, token, chave interna e IP
+│   ├── assets/                   # Imagens e SVGs importados pelo código
+│   ├── styles/                   # tokens.css (identidade visual)
+│   └── <utilitario>.ts           # formatadores.ts, constantes.ts, sessao.ts...
+├── hooks.server.ts               # Escola pelo subdomínio (locals.escolaSlug), sessão e refresh
+├── env.ts                        # Variáveis de ambiente (API_URL, INTERNAL_KEY, DOMINIO_BASE, ESCOLA_PADRAO)
+├── service-worker/               # PWA
+├── app.html
+└── app.d.ts
+```
+
+> `src/hooks/` (pasta, composables do app) e `src/hooks.server.ts` (arquivo especial do SvelteKit) são coisas diferentes, apesar do nome.
+
+Os grupos `(auth)`, `(aluno)`, `(professor)` e `(admin)` não aparecem na URL; servem para cada área ter o próprio `+layout` (menu, checagem de papel). A página do professor fica em `/disciplinas/...` e não em `/professor/disciplinas/...`.
+
+## Equivalência com o LineFlow
+
+| LineFlow (Next.js) | Aqui (SvelteKit) |
+|---|---|
+| `src/app/` | `src/routes/` |
+| `src/componentes/ui`, `src/componentes/<feature>` | igual |
+| `src/hooks/use-*.ts` (React + TanStack Query) | `src/hooks/use-*.svelte.ts` (runes `$state`, `$derived`) |
+| `src/store/use-store-*.ts` (Zustand) | `src/store/store-*.svelte.ts` (classe com `$state`) |
+| `src/tipos/` | igual |
+| `src/lib/api/<modulo>.ts` + `src/lib/api-client.ts` | igual |
+| `src/lib/server/` | igual (o SvelteKit impede importar no navegador) |
+| `src/providers/` (contextos React) | Sem pasta própria: contexto via `setContext` no `+layout.svelte`, com a função de criar/ler o contexto em `hooks/` |
+| `src/proxy.ts` (middleware) | `src/hooks.server.ts` |
+| `process.env.NEXT_PUBLIC_*` | `src/env.ts` (`defineEnvVars`), lido com `import { API_URL } from '$app/env/private'` |
+| Aliases `@componentes/*`, `@hooks/*`, `@store/*`, `@tipos/*`, `@lib/*` | `#componentes/*`, `#hooks/*`, `#store/*`, `#tipos/*`, `#lib/*` (em `package.json` → `imports`) |
+
+## Fluxo de dados
+
+```
+componente / página
+      │
+      ├── leitura ao abrir a página ──▶ +page.server.ts (load) ──▶ lib/server/api.ts ──▶ FastAPI
+      │
+      └── interação no cliente ──▶ hooks/use-*.svelte.ts ──▶ lib/api/<modulo>.ts ──▶ lib/api-client.ts
+                                                                                         │
+                                                                     /api/... (proxy) ◀──┘ ──▶ FastAPI
+```
+
+- O **navegador nunca fala direto com o FastAPI**. Tudo passa pelo SvelteKit, que mantém os cookies de sessão no domínio do front (ver README, seção Autenticação).
+- Componente **não chama `fetch`**: usa um hook ou um conector de `lib/api/`.
+- `API_URL` e segredos só existem em `lib/server/` e em arquivos `*.server.ts`.
+
+## Responsabilidade de cada pasta
+
+| Pasta | Faz | Não faz |
+|---|---|---|
+| `routes/` | Monta a página com componentes, carrega dados (`+page.server.ts`), define layouts | Regras de negócio grandes, componentes reutilizáveis |
+| `componentes/ui/` | Peças visuais genéricas, sem saber de domínio (botão, campo, card, modal) | Chamar API |
+| `componentes/<feature>/` | Componentes de uma funcionalidade (ex.: `chat/caixa-mensagem.svelte`) | Acessar `lib/server` |
+| `hooks/` | Estado + efeitos reaproveitáveis (ex.: `use-chat.svelte.ts` cuidando do streaming) | Markup |
+| `store/` | Estado global de UI compartilhado entre telas (toast, sidebar, tema) | Dados do servidor que pertencem a uma página |
+| `tipos/` | Interfaces e tipos de domínio, espelhando os schemas `*Out` do backend | Lógica |
+| `lib/api/` | Uma função por endpoint do módulo, tipada com `tipos/` | Estado, UI |
+| `lib/` (raiz) | Utilitários puros: formatadores, constantes, validações | Componentes |
+
+## Convenções
+
+1. **Nomes em português, arquivos em kebab-case**: `caixa-mensagem.svelte`, `use-disciplinas.svelte.ts`, `formatadores.ts`. O componente é importado em PascalCase: `import CaixaMensagem from '#componentes/chat/caixa-mensagem.svelte'`.
+2. **Barrel `index.ts`** em `componentes/ui`, `tipos` e `lib/api`, para importar de um lugar só: `import { Botao } from '#componentes/ui/index.ts'`.
+3. **Imports com `#` levam a extensão do arquivo** (`'#lib/escola.ts'`, `'#tipos/disciplina.ts'`): no SvelteKit 3 os aliases vêm do campo `imports` do `package.json`, que não adivinha extensões.
+4. **Hooks começam com `use-`** e terminam em `.svelte.ts` (necessário para usar runes fora de componentes).
+5. **Stores começam com `store-`** e exportam uma instância única.
+6. **Conector por módulo do backend**: `lib/api/disciplinas.ts` corresponde a `backend/app/modules/disciplinas`. Nomes de campos seguem o que a API devolve.
+7. **Cores e fontes só pelos tokens** de `lib/styles/tokens.css` (ver [identidade visual](../identidade-visual/README.md)).
+8. Uma página nova em `routes/` usa componentes de `componentes/`; se um trecho da página passar de ~50 linhas ou for usado em dois lugares, vira componente.
+
+## Exemplos
+
+### Tipo (`tipos/disciplina.ts`)
+
+```ts
+export interface Disciplina {
+	id: string;
+	nome: string;
+	codigo: string | null;
+	periodo: string | null;
+	arquivada: boolean;
+}
+```
+
+### Conector (`lib/api/disciplinas.ts`)
+
+```ts
+import { api } from '#lib/api-client.ts';
+import type { Disciplina } from '#tipos/disciplina.ts';
+
+// Caminhos relativos ao proxy: api.get('/disciplinas') chama /api/disciplinas
+export const disciplinasApi = {
+	listar: () => api.get<Disciplina[]>('/disciplinas'),
+	obter: (id: string) => api.get<Disciplina>(`/disciplinas/${id}`)
+};
+```
+
+### Hook (`hooks/use-disciplinas.svelte.ts`)
+
+```ts
+import { disciplinasApi } from '#lib/api/disciplinas.ts';
+import type { Disciplina } from '#tipos/disciplina.ts';
+
+export function useDisciplinas() {
+	let itens = $state<Disciplina[]>([]);
+	let carregando = $state(false);
+
+	async function carregar() {
+		carregando = true;
+		try {
+			itens = await disciplinasApi.listar();
+		} finally {
+			carregando = false;
+		}
+	}
+
+	return {
+		get itens() {
+			return itens;
+		},
+		get carregando() {
+			return carregando;
+		},
+		carregar
+	};
+}
+```
+
+### Store (`store/store-toast.svelte.ts`)
+
+```ts
+type Toast = { id: number; tipo: 'sucesso' | 'erro'; mensagem: string };
+
+class StoreToast {
+	itens = $state<Toast[]>([]);
+
+	mostrar(tipo: Toast['tipo'], mensagem: string) {
+		const id = Date.now();
+		this.itens.push({ id, tipo, mensagem });
+		setTimeout(() => this.fechar(id), 4000);
+	}
+
+	fechar(id: number) {
+		this.itens = this.itens.filter((t) => t.id !== id);
+	}
+}
+
+export const storeToast = new StoreToast();
+```
+
+## Leitura no servidor (`+page.server.ts`)
+
+```ts
+import { chamarApi } from '#lib/server/api.ts';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async (event) => {
+	const resposta = await chamarApi(event, '/disciplinas');
+	return { disciplinas: await resposta.json() };
+};
+```
+
+`chamarApi` já envia a escola do subdomínio, o access token do cookie, a chave interna e o IP do usuário.
+
+## O que já existe e o que falta
+
+- **Pronto:** `hooks.server.ts` (escola pelo subdomínio), `env.ts`, `lib/escola.ts`, `lib/server/api.ts` e o proxy `routes/api/[...caminho]/+server.ts`. Os aliases estão em `frontend/package.json`.
+- **A criar quando a primeira funcionalidade precisar:** `lib/api-client.ts` (cliente do navegador para `/api`), refresh do token no `hooks.server.ts` (fase de auth), os grupos de rotas, `hooks/` e `store/`.
+
+Para testar escolas diferentes no dev, acesse `http://utfpr.localhost:5173` ou `http://ifpr.localhost:5173` (o navegador resolve `*.localhost` sozinho). Em `http://localhost:5173` vale `ESCOLA_PADRAO`.
