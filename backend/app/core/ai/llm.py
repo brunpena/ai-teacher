@@ -3,8 +3,8 @@
 from collections.abc import AsyncIterator
 from typing import Literal, TypedDict
 
-from app.core.config import get_settings
-from app.rag.clients import get_llm_client
+from app.config.settings import get_settings
+from app.core.ai.clients import get_llm_client
 
 
 class ChatMessage(TypedDict):

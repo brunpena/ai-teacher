@@ -1,7 +1,7 @@
 """Geração de embeddings, usada na ingestão (chunks) e na busca (perguntas)."""
 
-from app.core.config import get_settings
-from app.rag.clients import get_embedding_client
+from app.config.settings import get_settings
+from app.core.ai.clients import get_embedding_client
 
 BATCH_SIZE = 64
 

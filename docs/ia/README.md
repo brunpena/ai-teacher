@@ -27,16 +27,16 @@ Trocar de provedor ou de modelo é só mudar o `backend/.env`. Nenhum código pr
                          backend/.env
                               │
                               ▼
-                    app/core/config.py  (Settings)
+                    app/config/settings.py  (Settings)
                               │
                               ▼
-                     app/rag/clients.py
+                     app/core/ai/clients.py
                  ┌────────────┴────────────┐
                  ▼                         ▼
         get_llm_client()          get_embedding_client()
                  │                         │
                  ▼                         ▼
-  app/rag/generation/llm.py      app/rag/embeddings.py
+     app/core/ai/llm.py        app/core/ai/embeddings.py
    chat() / chat_stream()      embed_texts() / embed_query()
                  │                         │
                  ▼                         ▼
@@ -48,12 +48,12 @@ Trocar de provedor ou de modelo é só mudar o `backend/.env`. Nenhum código pr
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `backend/app/core/config.py` | Lê as variáveis do `.env` (`get_settings()`) |
-| `backend/app/rag/clients.py` | Cria **um** cliente para cada API e o reaproveita em todas as chamadas |
-| `backend/app/rag/generation/llm.py` | Chamadas ao LLM: `chat()` e `chat_stream()` |
-| `backend/app/rag/embeddings.py` | Geração de vetores: `embed_texts()` e `embed_query()` |
+| `backend/app/config/settings.py` | Lê as variáveis do `.env` (`get_settings()`) |
+| `backend/app/core/ai/clients.py` | Cria **um** cliente para cada API e o reaproveita em todas as chamadas |
+| `backend/app/core/ai/llm.py` | Chamadas ao LLM: `chat()` e `chat_stream()` |
+| `backend/app/core/ai/embeddings.py` | Geração de vetores: `embed_texts()` e `embed_query()` |
 
-Rotas e serviços **não devem** criar clientes nem chamar o SDK `openai` diretamente. Sempre passe por `llm.py` e `embeddings.py`, para que configuração, timeout e uma eventual troca de provedor fiquem num lugar só.
+Controllers e services **não devem** criar clientes nem chamar o SDK `openai` diretamente. Sempre passe por `llm.py` e `embeddings.py`, para que configuração, timeout e uma eventual troca de provedor fiquem num lugar só.
 
 ## Configuração
 
@@ -68,7 +68,7 @@ Variáveis em `backend/.env` (modelo em `backend/.env.example`):
 | `EMBEDDING_API_KEY` | Chave da API de embeddings | vazio (usa `LLM_API_KEY`) |
 | `EMBEDDING_MODEL` | Modelo de embeddings | `bge-m3` |
 
-O timeout das chamadas é de 120 s (`llm_timeout_seconds` em `config.py`), pensando em modelos locais rodando em CPU.
+O timeout das chamadas é de 120 s (`llm_timeout_seconds` em `config/settings.py`), pensando em modelos locais rodando em CPU.
 
 ### Rodando localmente com Ollama
 
@@ -106,7 +106,7 @@ As duas funções recebem uma lista de mensagens no formato `{"role": ..., "cont
 **`chat()`** espera a resposta inteira. Use em tarefas internas que não aparecem para o aluno em tempo real: gerar o título de uma conversa, resumir um material, reescrever a pergunta antes da busca.
 
 ```python
-from app.rag.generation.llm import chat
+from app.core.ai.llm import chat
 
 titulo = await chat(
     [
@@ -120,7 +120,7 @@ titulo = await chat(
 **`chat_stream()`** devolve a resposta aos pedaços, à medida que o modelo gera. Use **sempre que a resposta for para o aluno**, para que o texto apareça na tela enquanto é escrito.
 
 ```python
-from app.rag.generation.llm import chat_stream
+from app.core.ai.llm import chat_stream
 
 async for pedaco in chat_stream(mensagens):
     ...  # envia o pedaço ao front
@@ -136,7 +136,7 @@ Parâmetros opcionais nas duas:
 **`embed_texts(textos)`** gera um vetor para cada texto, na mesma ordem. Envia em lotes de 64 para não sobrecarregar a API. Use na **ingestão**, depois de dividir o material em trechos (chunks).
 
 ```python
-from app.rag.embeddings import embed_texts
+from app.core.ai.embeddings import embed_texts
 
 vetores = await embed_texts([chunk.texto for chunk in chunks])
 # salvar cada vetor junto do seu chunk na coluna pgvector
@@ -145,7 +145,7 @@ vetores = await embed_texts([chunk.texto for chunk in chunks])
 **`embed_query(pergunta)`** gera o vetor de uma única pergunta. Use na **busca**, para comparar a pergunta com os chunks salvos.
 
 ```python
-from app.rag.embeddings import embed_query
+from app.core.ai.embeddings import embed_query
 
 vetor = await embed_query(pergunta)
 # buscar no Postgres os chunks mais próximos desse vetor
@@ -157,10 +157,10 @@ vetor = await embed_query(pergunta)
 
 ```
 PDF do professor ──▶ extrair texto ──▶ dividir em chunks ──▶ embed_texts() ──▶ Postgres (pgvector)
-                     (PyMuPDF)          (rag/ingestion)                          texto + vetor
+                     (PyMuPDF)          (materials)                              texto + vetor
 ```
 
-Fica em `app/rag/ingestion/`. Roda quando o professor envia um material, não quando o aluno pergunta.
+Fica no módulo `app/modules/materials/` (no `service.py`). Roda quando o professor envia um material, não quando o aluno pergunta.
 
 ### 2. Resposta ao aluno (embeddings + LLM)
 
@@ -168,14 +168,14 @@ Fica em `app/rag/ingestion/`. Roda quando o professor envia um material, não qu
 pergunta do aluno
       │
       ▼
-embed_query() ──▶ busca vetorial no Postgres ──▶ chunks mais relevantes   (rag/retrieval)
+embed_query() ──▶ busca vetorial no Postgres ──▶ chunks mais relevantes   (chat)
                                                         │
                                                         ▼
                          monta as mensagens: system (regras + chunks) + histórico + pergunta
                                                         │
                                                         ▼
                                   chat_stream() ──▶ SSE ──▶ SvelteKit ──▶ tela do aluno
-                                                                          (rag/generation)
+                                                                          (chat)
 ```
 
 Exemplo de rota com streaming via SSE:
@@ -186,7 +186,7 @@ import json
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
-from app.rag.generation.llm import chat_stream
+from app.core.ai.llm import chat_stream
 
 router = APIRouter()
 
