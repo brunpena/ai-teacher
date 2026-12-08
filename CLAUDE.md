@@ -81,3 +81,26 @@ Simples e direto, em português:
 4. Não inclua o hash do commit no arquivo (ele não existe antes do commit). O histórico do git liga o registro ao commit.
 
 Commits que só corrigem um registro de `docs/` não precisam de um registro próprio.
+
+## Front-end e Design System (OBRIGATÓRIO)
+
+Antes de criar qualquer página, componente ou alterar qualquer elemento visual (layout, cor, fonte, espaçamento, ícone, gráfico, estado de hover/foco, tema), siga estas fontes:
+
+@docs/design/DESIGN.md
+
+- Identidade visual (fonte da verdade de marca): `docs/identidade-visual/` — logos, símbolo ✦, fontes Montreal Serial e paleta aivo.
+- Referência de layout: `docs/design/reference.png` — abra a imagem antes de criar ou reestruturar uma tela. Use só estrutura, espaçamento, formas e hierarquia; NUNCA as cores dela.
+- Style guide vivo: rota `/design`. Todo componente novo ou alterado deve aparecer lá.
+
+### Regras
+1. Use apenas os tokens semânticos do DESIGN.md (`bg-card`, `text-ink`, `bg-primary`, `bg-accent`, `chart-1`…). Nenhum hex, rgb ou cor padrão do Tailwind (`blue-500`, `gray-100` etc.) solto em componentes.
+2. Reutilize os componentes de `frontend/src/componentes/ui/` e de `frontend/src/componentes/<feature>/` (ex.: `dashboard/`, `chat/`) antes de criar novos. Se precisar de um componente novo, siga os padrões da seção 7 do DESIGN.md e adicione-o à rota `/design`.
+3. Lime só como fundo, com texto Deep Plum. Lavender nunca como texto em fundo claro. Um acento forte por card.
+4. Toda tela precisa funcionar no tema claro (padrão) e no escuro, com contraste AA e foco visível.
+5. Títulos e números em Montreal Serial Bold (`font-display`), números com `tabular-nums`.
+6. Responsivo: o IconRail vira bottom bar e os cards empilham no mobile.
+
+### Antes de dar uma tarefa de front como concluída
+- Passe pelo checklist da seção 10 do DESIGN.md.
+- Rode o projeto e confira a tela nos dois temas.
+- Se algo exigir fugir do DESIGN.md, pare e pergunte antes. Se a regra mudar, atualize o DESIGN.md no mesmo commit.
