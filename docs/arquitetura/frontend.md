@@ -27,7 +27,7 @@ frontend/src/
 │   ├── server/                   # Só roda no servidor
 │   │   └── api.ts                # chamarApi(): fetch ao FastAPI com escola, token, chave interna e IP
 │   ├── assets/                   # Imagens e SVGs importados pelo código
-│   ├── styles/                   # tokens.css (identidade visual)
+│   ├── styles/                   # tokens.css (Tailwind v4 + tokens do docs/design/DESIGN.md)
 │   └── <utilitario>.ts           # formatadores.ts, constantes.ts, sessao.ts...
 ├── hooks.server.ts               # Escola pelo subdomínio (locals.escolaSlug), sessão e refresh
 ├── env.ts                        # Variáveis de ambiente (API_URL, INTERNAL_KEY, DOMINIO_BASE, ESCOLA_PADRAO)
@@ -93,7 +93,7 @@ componente / página
 4. **Hooks começam com `use-`** e terminam em `.svelte.ts` (necessário para usar runes fora de componentes).
 5. **Stores começam com `store-`** e exportam uma instância única.
 6. **Conector por módulo do backend**: `lib/api/disciplinas.ts` corresponde a `backend/app/modules/disciplinas`. Nomes de campos seguem o que a API devolve.
-7. **Cores e fontes só pelos tokens** de `lib/styles/tokens.css` (ver [identidade visual](../identidade-visual/README.md)).
+7. **Cores e fontes só pelos tokens** do [DESIGN.md](../design/DESIGN.md), definidos em `lib/styles/tokens.css` e usados como classes do Tailwind v4 (`bg-card`, `text-ink`, `bg-primary`). Nada de hex nem cores padrão do Tailwind. Tema escuro pela classe `.dark` (`store/store-tema.svelte.ts`). Componente novo entra na rota `/design`.
 8. Uma página nova em `routes/` usa componentes de `componentes/`; se um trecho da página passar de ~50 linhas ou for usado em dois lugares, vira componente.
 
 ## Exemplos

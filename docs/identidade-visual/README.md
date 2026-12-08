@@ -1,6 +1,7 @@
 # Identidade visual: aivo
 
 Referência da marca usada na interface. A fonte da verdade visual é o [styleboard](styleboard.png).
+Como a marca vira interface (tokens, temas, componentes) está em [docs/design/DESIGN.md](../design/DESIGN.md).
 
 ![Styleboard da marca aivo](styleboard.png)
 
@@ -19,7 +20,7 @@ No frontend:
 | `frontend/src/lib/assets/brand/aivo-simbolo.svg` | Símbolo para usar nas telas (`import simbolo from '#lib/assets/brand/aivo-simbolo.svg'`) |
 | `frontend/src/lib/assets/favicon.svg` | Favicon (símbolo sobre fundo Deep Plum) |
 | `frontend/static/icons/` | Ícones do PWA (192, 512, maskable e Apple) |
-| `frontend/src/lib/styles/tokens.css` | Cores, tipografia e raios como variáveis CSS |
+| `frontend/src/lib/styles/tokens.css` | Tokens semânticos do [DESIGN.md](../design/DESIGN.md) (temas claro e escuro) e Tailwind v4 |
 
 ## Paleta
 
@@ -32,13 +33,14 @@ No frontend:
 | Deep Plum | `#171322` | Superfícies e fundo do ícone |
 | White | `#FFFFFF` | Texto principal |
 
-O tema padrão é **escuro**: fundo azul-noite, cartões em Deep Plum e texto branco.
+Na interface o tema padrão é **claro** (lavanda suave e cards brancos). O tema escuro reproduz a identidade original, com fundo Deep Plum. Os componentes usam só os tokens semânticos do [DESIGN.md](../design/DESIGN.md), nunca estes hex.
 
 ## Tipografia
 
 - Fonte da marca: **Montreal Serial Bold** (títulos e logotipo).
-- Ainda não está carregada no projeto. Enquanto isso, `--font-display` cai para as fontes do sistema.
-  Para ativá-la, adicione os arquivos da fonte com a licença adequada e declare o `@font-face`.
+- Ainda não está carregada no projeto. Enquanto isso, `font-display` cai para as fontes do sistema.
+  Para ativá-la, adicione os arquivos da fonte (com a licença adequada) em `fonts/` e declare o `@font-face` como mostra a seção 9 do DESIGN.md.
+- Corpo e interface: **Inter** (`@fontsource-variable/inter`), até existir Montreal Serial Regular/Medium.
 
 ## Componentes (do styleboard)
 

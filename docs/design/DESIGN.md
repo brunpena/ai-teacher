@@ -94,8 +94,8 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
  
 ## 4. Tipografia
  
-- **Títulos, números de KPI, logo e saudação:** Montreal Serial **Bold**, da pasta de identidade, carregada via `next/font/local`.
-- **Corpo e UI:** Montreal Serial Regular/Medium, se os arquivos existirem na pasta de identidade. Se não existirem, use **Inter** (`next/font/google`) como fonte de corpo.
+- **Títulos, números de KPI, logo e saudação:** Montreal Serial **Bold**, da pasta de identidade, carregada por `@font-face` no `tokens.css` (seção 9).
+- **Corpo e UI:** Montreal Serial Regular/Medium, se os arquivos existirem na pasta de identidade. Se não existirem, use **Inter** (`@fontsource-variable/inter`) como fonte de corpo.
 - Escala:
   - Saudação da página: 30–32px, Bold, tracking -0.02em ("Olá, Bruno!")
   - Subtítulo da página: 14px, `ink-2`
@@ -188,15 +188,17 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
  
 ---
  
-## 9. Implementação (Next.js + Tailwind v4 + shadcn/ui)
+## 9. Implementação (SvelteKit + Tailwind v4)
  
 ```css
-/* app/globals.css */
+/* frontend/src/lib/styles/tokens.css (importado no routes/+layout.svelte) */
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
  
 @custom-variant dark (&:where(.dark, .dark *));
  
-:root {
+:root,
+.light {
   --canvas: #EFEEF6;
   --surface: #F7F6FB;
   --card: #FFFFFF;
@@ -321,24 +323,26 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
 }
 ```
  
-```ts
-// app/fonts.ts — ajuste os caminhos para os arquivos reais da pasta de identidade
-import localFont from "next/font/local";
-import { Inter } from "next/font/google";
- 
-export const montreal = localFont({
-  src: [{ path: "../docs/identidade-visual/fonts/MontrealSerial-Bold.woff2", weight: "700" }],
-  variable: "--font-montreal",
-  display: "swap",
-});
- 
-// Se houver Montreal Serial Regular/Medium na pasta, use-as aqui no lugar de Inter.
-export const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+```css
+/* Fontes, no mesmo tokens.css (dentro de :root) */
+--font-montreal: "Montreal Serial";  /* títulos */
+--font-body: "Inter Variable";       /* corpo, via @fontsource-variable/inter */
+
+/* Quando os arquivos da Montreal Serial chegarem em docs/identidade-visual/fonts/,
+   copie-os para frontend/src/lib/assets/fonts/ e declare: */
+@font-face {
+  font-family: "Montreal Serial";
+  src: url("../assets/fonts/MontrealSerial-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+/* Se houver Montreal Serial Regular/Medium, use-as em --font-body no lugar de Inter. */
 ```
  
-- Mapear as variáveis do shadcn (`--background`, `--foreground`, `--primary`, `--ring`, etc.) para estes tokens, para que os componentes de `components/ui/` herdem a marca.
-- Tema claro/escuro com `next-themes` (`attribute="class"`, padrão `light`).
-- Gráficos com Recharts, lendo as cores de `var(--chart-*)`.
+- Tailwind v4 entra pelo plugin `@tailwindcss/vite` em `frontend/vite.config.ts`.
+- Componentes próprios em Svelte, em `frontend/src/componentes/ui/` (base) e `frontend/src/componentes/<feature>/`, usando só as classes dos tokens (`bg-card`, `text-ink`, `rounded-card`…).
+- Tema claro/escuro pela classe `.dark` no `<html>`: `frontend/src/store/store-tema.svelte.ts` guarda a escolha (padrão claro) e um script no `app.html` aplica a classe antes da pintura. A classe `.light` força o tema claro dentro de uma página escura.
+- Gráficos em SVG próprio ou biblioteca Svelte, lendo as cores de `var(--chart-*)`.
 - Logos e símbolo em SVG, vindos da pasta de identidade (copiar para `frontend/src/lib/assets/brand/`); nunca redesenhar.
 - Rota `/design` (style guide interno) com os tokens dos dois temas, a tipografia e todos os componentes.
  

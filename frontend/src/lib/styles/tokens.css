@@ -1,63 +1,161 @@
 /*
  * Design tokens da marca aivo.
- * Referência: docs/identidade-visual/README.md
+ * Fonte: docs/design/DESIGN.md (seções 3 e 9). Não use hex fora deste arquivo.
  */
-:root {
-	/* Paleta da marca */
-	--aivo-electric-blue: #2929ff;
-	--aivo-violet: #615cff;
-	--aivo-lavender: #c3b5ff;
-	--aivo-lime: #b6bd00;
-	--aivo-deep-plum: #171322;
-	--aivo-white: #ffffff;
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
 
-	/* Cores de uso (tema escuro, o padrão da marca) */
-	--color-bg: #0b0b29;
-	--color-surface: var(--aivo-deep-plum);
-	--color-surface-raised: #1f1a33;
-	--color-border: rgb(195 181 255 / 0.16);
-	--color-text: var(--aivo-white);
-	--color-text-muted: rgb(255 255 255 / 0.68);
-	--color-accent: var(--aivo-violet);
-	--color-highlight: var(--aivo-lime);
+@custom-variant dark (&:where(.dark, .dark *));
 
-	--color-primary: var(--aivo-lime);
-	--color-on-primary: var(--aivo-deep-plum);
-	--color-focus: var(--aivo-lavender);
+:root,
+.light {
+	--canvas: #efeef6;
+	--surface: #f7f6fb;
+	--card: #ffffff;
+	--card-raised: #ffffff;
+	--line: #e6e3f0;
+	--muted: #f1eff8;
+	--ink: #171322;
+	--ink-2: #5c5870;
+	--ink-3: #9893ab;
 
-	--gradient-brand: linear-gradient(
-		135deg,
-		var(--aivo-electric-blue) 0%,
-		var(--aivo-violet) 50%,
-		var(--aivo-lavender) 100%
-	);
+	--primary: #2929ff;
+	--primary-hover: #1f1fd6;
+	--primary-soft: #ecebff;
+	--primary-soft-ink: #2121c9;
+	--accent: #b6bd00;
+	--accent-hover: #a3a900;
+	--accent-ink: #171322;
+	--accent-soft: #f4f6d6;
+	--accent-soft-ink: #5a5e00;
+	--strong: #171322;
+	--strong-ink: #ffffff;
+	--lavender-soft: #f3f0ff;
+	--danger: #e5484d;
 
-	/* Tipografia
-	 * A fonte da marca é a Montreal Serial Bold. Enquanto ela não for carregada no projeto,
-	 * as fontes do sistema assumem. */
-	--font-display: 'Montreal Serial', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-	--font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--chart-1: #2929ff;
+	--chart-2: #615cff;
+	--chart-3: #c3b5ff;
+	--chart-4: #b6bd00;
+	--chart-base: #e4e1f0;
+	--chart-grid: #eceaf4;
 
-	/* Formas */
-	--radius-sm: 0.5rem;
-	--radius-md: 1rem;
-	--radius-lg: 1.5rem;
-	--radius-pill: 999px;
+	--shadow-card: 0 1px 2px rgb(23 19 34 / 0.04), 0 8px 24px -12px rgb(23 19 34 / 0.1);
+	--shadow-card-hover: 0 2px 4px rgb(23 19 34 / 0.05), 0 16px 32px -12px rgb(23 19 34 / 0.14);
+
+	/* Montreal Serial ainda não está no repositório (docs/identidade-visual/fonts/).
+	 * Enquanto isso, os títulos caem para as fontes do sistema. */
+	--font-montreal: 'Montreal Serial';
+	--font-body: 'Inter Variable';
+
+	color-scheme: light;
+}
+
+.dark {
+	--canvas: #0d0a16;
+	--surface: #13101d;
+	--card: #1b1728;
+	--card-raised: #221d33;
+	--line: #2c2640;
+	--muted: #241f35;
+	--ink: #ffffff;
+	--ink-2: #b4afc7;
+	--ink-3: #7a7490;
+
+	--primary: #615cff;
+	--primary-hover: #7773ff;
+	--primary-soft: #26224a;
+	--primary-soft-ink: #c3b5ff;
+	--accent: #b6bd00;
+	--accent-hover: #c6cd1a;
+	--accent-ink: #171322;
+	--accent-soft: #2a2c12;
+	--accent-soft-ink: #d7dc5c;
+	--strong: #ffffff;
+	--strong-ink: #171322;
+	--lavender-soft: #2a2440;
+	--danger: #ff6369;
+
+	--chart-1: #615cff;
+	--chart-2: #8f8bff;
+	--chart-3: #c3b5ff;
+	--chart-4: #b6bd00;
+	--chart-base: #2c2640;
+	--chart-grid: #241f35;
+
+	--shadow-card: none;
+	--shadow-card-hover: none;
 
 	color-scheme: dark;
 }
 
-html {
-	background: var(--color-bg);
-	color: var(--color-text);
-	font-family: var(--font-body);
+@theme inline {
+	--color-canvas: var(--canvas);
+	--color-surface: var(--surface);
+	--color-card: var(--card);
+	--color-card-raised: var(--card-raised);
+	--color-line: var(--line);
+	--color-muted: var(--muted);
+	--color-ink: var(--ink);
+	--color-ink-2: var(--ink-2);
+	--color-ink-3: var(--ink-3);
+	--color-primary: var(--primary);
+	--color-primary-hover: var(--primary-hover);
+	--color-primary-soft: var(--primary-soft);
+	--color-primary-soft-ink: var(--primary-soft-ink);
+	--color-accent: var(--accent);
+	--color-accent-hover: var(--accent-hover);
+	--color-accent-ink: var(--accent-ink);
+	--color-accent-soft: var(--accent-soft);
+	--color-accent-soft-ink: var(--accent-soft-ink);
+	--color-strong: var(--strong);
+	--color-strong-ink: var(--strong-ink);
+	--color-lavender-soft: var(--lavender-soft);
+	--color-danger: var(--danger);
+	--color-chart-1: var(--chart-1);
+	--color-chart-2: var(--chart-2);
+	--color-chart-3: var(--chart-3);
+	--color-chart-4: var(--chart-4);
+	--color-chart-base: var(--chart-base);
+	--color-chart-grid: var(--chart-grid);
+
+	--radius-shell: 32px;
+	--radius-card: 22px;
+	--radius-tile: 12px;
+
+	--shadow-card: var(--shadow-card);
+	--shadow-card-hover: var(--shadow-card-hover);
+
+	--font-display: var(--font-montreal), ui-sans-serif, system-ui, sans-serif;
+	--font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }
 
-body {
-	margin: 0;
+@layer base {
+	html {
+		background-color: var(--canvas);
+		color: var(--ink);
+		font-family: var(--font-sans);
+	}
 }
 
-:focus-visible {
-	outline: 2px solid var(--color-focus);
-	outline-offset: 2px;
+/* utilitários de marca */
+.bg-brand-gradient {
+	background-image: linear-gradient(135deg, #2929ff 0%, #615cff 55%, #c3b5ff 100%);
+}
+.bar-hatch {
+	background-color: var(--chart-1);
+	background-image: repeating-linear-gradient(
+		135deg,
+		rgb(255 255 255 / 0.22) 0 2px,
+		transparent 2px 7px
+	);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
 }
