@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { EstadoVazio } from '#componentes/ui/index.ts';
+
 	// Mostra os tokens semânticos e a tipografia de um tema. Usado na rota /design.
 	let { titulo, escuro = false }: { titulo: string; escuro?: boolean } = $props();
 
@@ -62,6 +64,13 @@
 		<p class="font-display text-[30px] font-bold tracking-[-0.02em] tabular-nums">1.284</p>
 		<p class="text-xs text-ink-3">Meta e legenda, 12px, ink-3</p>
 	</div>
+
+	<h3 class="mt-6 mb-3 text-[15px] font-semibold">EstadoVazio</h3>
+	<EstadoVazio
+		class="min-h-56"
+		titulo="Em construção"
+		descricao="Esta área ainda está sendo preparada."
+	/>
 
 	<h3 class="mt-6 mb-3 text-[15px] font-semibold">Gradiente de marca</h3>
 	<div class="bg-brand-gradient h-16 rounded-card"></div>

@@ -192,7 +192,7 @@ export const load: PageServerLoad = async (event) => {
 
 ## O que já existe e o que falta
 
-- **Pronto:** `hooks.server.ts` (escola pelo subdomínio), `env.ts`, `lib/escola.ts`, `lib/server/api.ts` e o proxy `routes/api/[...caminho]/+server.ts`. Os aliases estão em `frontend/package.json`.
-- **A criar quando a primeira funcionalidade precisar:** `lib/api-client.ts` (cliente do navegador para `/api`), refresh do token no `hooks.server.ts` (fase de auth), os grupos de rotas, `hooks/` e `store/`.
+- **Pronto:** `hooks.server.ts` (escola pelo subdomínio), `env.ts`, `lib/escola.ts`, `lib/server/api.ts` o proxy `routes/api/[...caminho]/+server.ts`, `store/store-tema.svelte.ts` e a rota `/design`. A home (`routes/+page.server.ts`) redireciona pelo papel lido do cookie `aivo_access` (`lib/server/sessao.ts`, sem verificar a assinatura) para `/login`, `/minhas-disciplinas`, `/disciplinas` ou `/painel`, que por enquanto são placeholders. Os aliases estão em `frontend/package.json`.
+- **A criar quando a primeira funcionalidade precisar:** `lib/api-client.ts` (cliente do navegador para `/api`), login real e refresh do token no `hooks.server.ts` (fase de auth), o conteúdo das áreas `(auth)`, `(aluno)`, `(professor)` e `(admin)` e `hooks/`.
 
 Para testar escolas diferentes no dev, acesse `http://utfpr.localhost:5173` ou `http://ifpr.localhost:5173` (o navegador resolve `*.localhost` sozinho). Em `http://localhost:5173` vale `ESCOLA_PADRAO`.

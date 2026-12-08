@@ -3,67 +3,129 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="theme-color" content="#171322" />
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#efeef6" />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d0a16" />
 		<title>Sem conexão · aivo</title>
 		<style>
+			/*
+			 * Página estática servida pelo service worker sem conexão: não carrega o tokens.css.
+			 * Por isso os valores dos tokens de docs/design/DESIGN.md (seção 3) estão copiados aqui.
+			 * Se um token mudar no DESIGN.md, atualize também este arquivo.
+			 */
 			:root {
-				color-scheme: dark;
-				font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-				background: #0b0b29;
-				color: #fff;
+				color-scheme: light;
+				--canvas: #efeef6; /* canvas (claro) */
+				--card: #ffffff; /* card (claro) */
+				--line: #e6e3f0; /* line (claro) */
+				--ink: #171322; /* ink (claro) */
+				--ink-2: #5c5870; /* ink-2 (claro) */
+				--primary: #2929ff; /* primary (claro), anel de foco */
+				--accent: #b6bd00; /* accent: fundo do CTA lime */
+				--accent-hover: #a3a900; /* accent-hover (claro) */
+				--accent-ink: #171322; /* accent-ink: texto sobre lime */
+				--shadow-card:
+					0 1px 2px rgb(23 19 34 / 0.04), 0 8px 24px -12px rgb(23 19 34 / 0.1); /* shadow-card (claro) */
 			}
+
+			@media (prefers-color-scheme: dark) {
+				:root {
+					color-scheme: dark;
+					--canvas: #0d0a16; /* canvas (escuro) */
+					--card: #1b1728; /* card (escuro) */
+					--line: #2c2640; /* line (escuro) */
+					--ink: #ffffff; /* ink (escuro) */
+					--ink-2: #b4afc7; /* ink-2 (escuro) */
+					--primary: #615cff; /* primary (escuro) */
+					--accent: #b6bd00; /* accent (escuro) */
+					--accent-hover: #c6cd1a; /* accent-hover (escuro) */
+					--accent-ink: #171322; /* accent-ink (escuro) */
+					--shadow-card: none; /* sem sombra no escuro: só a borda line */
+				}
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
 			body {
 				margin: 0;
 				min-height: 100dvh;
 				display: grid;
 				place-items: center;
-				padding: 1.5rem;
-				box-sizing: border-box;
-				text-align: center;
-				background: radial-gradient(ellipse at 50% 30%, #241d52 0%, transparent 60%);
+				padding: 1rem;
+				background: var(--canvas);
+				color: var(--ink);
+				font-family: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 			}
+
 			main {
+				width: 100%;
 				max-width: 26rem;
+				padding: 2rem 1.5rem;
+				text-align: center;
+				background: var(--card);
+				border: 1px solid var(--line);
+				border-radius: 22px;
+				box-shadow: var(--shadow-card);
 			}
+
 			img {
-				width: 88px;
-				height: 88px;
-				border-radius: 20px;
+				width: 56px;
+				height: 56px;
+				border-radius: 14px;
 			}
+
 			h1 {
-				font-size: 1.5rem;
 				margin: 1.25rem 0 0.5rem;
+				font-family: 'Jost Variable', 'Jost', ui-sans-serif, system-ui, sans-serif;
+				font-size: 1.75rem;
+				font-weight: 700;
+				letter-spacing: -0.02em;
+				line-height: 1.2;
 			}
+
 			p {
 				margin: 0 0 1.75rem;
-				color: rgb(255 255 255 / 0.68);
+				font-size: 0.875rem;
 				line-height: 1.5;
+				color: var(--ink-2);
 			}
+
 			button {
 				font: inherit;
+				font-size: 0.9375rem;
 				font-weight: 600;
 				padding: 0.75rem 1.5rem;
 				border: 0;
-				border-radius: 999px;
-				background: #b6bd00;
-				color: #171322;
+				border-radius: 9999px;
+				background: var(--accent);
+				color: var(--accent-ink);
 				cursor: pointer;
+				transition: background-color 150ms ease-out;
 			}
+
+			button:hover {
+				background: var(--accent-hover);
+			}
+
 			button:focus-visible {
-				outline: 2px solid #c3b5ff;
+				outline: 2px solid var(--primary);
 				outline-offset: 2px;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				button {
+					transition: none;
+				}
 			}
 		</style>
 	</head>
 	<body>
 		<main>
 			<img src="/icons/icon-192.png" alt="aivo" />
-			<h1>Você está sem conexão</h1>
-			<p>
-				O aivo precisa de internet para responder suas dúvidas. Verifique sua conexão e tente de
-				novo.
-			</p>
-			<button type="button" onclick="location.reload()">Tentar de novo →</button>
+			<h1>Você está sem conexão.</h1>
+			<p>Assim que a internet voltar, o tutor volta a responder.</p>
+			<button type="button" onclick="location.reload()">Tentar de novo</button>
 		</main>
 	</body>
 </html>
