@@ -88,7 +88,7 @@ Antes de criar qualquer página, componente ou alterar qualquer elemento visual 
 
 @docs/design/DESIGN.md
 
-- Identidade visual (fonte da verdade de marca): `docs/identidade-visual/` — logos, símbolo ✦, fontes Montreal Serial e paleta aivo.
+- Identidade visual (fonte da verdade de marca): `docs/identidade-visual/` — logos, símbolo ✦ e paleta aivo. Fonte de títulos: Jost (substitui a Montreal Serial).
 - Referência de layout: `docs/design/reference.png` — abra a imagem antes de criar ou reestruturar uma tela. Use só estrutura, espaçamento, formas e hierarquia; NUNCA as cores dela.
 - Style guide vivo: rota `/design`. Todo componente novo ou alterado deve aparecer lá.
 
@@ -97,7 +97,7 @@ Antes de criar qualquer página, componente ou alterar qualquer elemento visual 
 2. Reutilize os componentes de `frontend/src/componentes/ui/` e de `frontend/src/componentes/<feature>/` (ex.: `dashboard/`, `chat/`) antes de criar novos. Se precisar de um componente novo, siga os padrões da seção 7 do DESIGN.md e adicione-o à rota `/design`.
 3. Lime só como fundo, com texto Deep Plum. Lavender nunca como texto em fundo claro. Um acento forte por card.
 4. Toda tela precisa funcionar no tema claro (padrão) e no escuro, com contraste AA e foco visível.
-5. Títulos e números em Montreal Serial Bold (`font-display`), números com `tabular-nums`.
+5. Títulos e números em Jost Bold (`font-display`), números com `tabular-nums`.
 6. Responsivo: o IconRail vira bottom bar e os cards empilham no mobile.
 
 ### Antes de dar uma tarefa de front como concluída

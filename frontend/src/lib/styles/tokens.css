@@ -43,9 +43,7 @@
 	--shadow-card: 0 1px 2px rgb(23 19 34 / 0.04), 0 8px 24px -12px rgb(23 19 34 / 0.1);
 	--shadow-card-hover: 0 2px 4px rgb(23 19 34 / 0.05), 0 16px 32px -12px rgb(23 19 34 / 0.14);
 
-	/* Montreal Serial ainda não está no repositório (docs/identidade-visual/fonts/).
-	 * Enquanto isso, os títulos caem para as fontes do sistema. */
-	--font-montreal: 'Montreal Serial';
+	/* Títulos em Jost (importada no routes/+layout.svelte), corpo em Inter. */
 	--font-body: 'Inter Variable';
 
 	color-scheme: light;
@@ -126,7 +124,7 @@
 	--shadow-card: var(--shadow-card);
 	--shadow-card-hover: var(--shadow-card-hover);
 
-	--font-display: var(--font-montreal), ui-sans-serif, system-ui, sans-serif;
+	--font-display: 'Jost Variable', 'Jost', ui-sans-serif, system-ui, sans-serif;
 	--font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }
 

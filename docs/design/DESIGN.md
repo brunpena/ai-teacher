@@ -94,8 +94,9 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
  
 ## 4. Tipografia
  
-- **Títulos, números de KPI, logo e saudação:** Montreal Serial **Bold**, da pasta de identidade, carregada por `@font-face` no `tokens.css` (seção 9).
-- **Corpo e UI:** Montreal Serial Regular/Medium, se os arquivos existirem na pasta de identidade. Se não existirem, use **Inter** (`@fontsource-variable/inter`) como fonte de corpo.
+- Montreal Serial substituída por Jost (Google Fonts, licença OFL), derivada da Futura como a Montreal.
+- **Títulos, números de KPI, logo e saudação:** Jost **Bold** (`font-display`), self-hosted via `@fontsource-variable/jost`, importada no `routes/+layout.svelte` (seção 9). A Jost tem `tnum`: números com `tabular-nums`.
+- **Corpo e UI:** **Inter** (`@fontsource-variable/inter`).
 - Escala:
   - Saudação da página: 30–32px, Bold, tracking -0.02em ("Olá, Bruno!")
   - Subtítulo da página: 14px, `ink-2`
@@ -134,7 +135,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
 - No mobile vira bottom bar.
  
 **PageHeader**
-- Esquerda: saudação grande (Montreal Bold) + subtítulo.
+- Esquerda: saudação grande (Jost Bold) + subtítulo.
 - Direita: busca em pílula (`card`, borda `line`, placeholder `ink-3`) com **botão circular `primary`** e ícone de lupa branco (igual ao botão de enviar da identidade). Depois vêm os botões de ícone circulares (tema claro/escuro, notificações com ponto `danger`).
  
 **StatCard (KPI)**
@@ -307,7 +308,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
   --shadow-card: var(--shadow-card);
   --shadow-card-hover: var(--shadow-card-hover);
  
-  --font-display: var(--font-montreal), ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Jost Variable', 'Jost', ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }
  
@@ -323,20 +324,12 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
 }
 ```
  
-```css
-/* Fontes, no mesmo tokens.css (dentro de :root) */
---font-montreal: "Montreal Serial";  /* títulos */
---font-body: "Inter Variable";       /* corpo, via @fontsource-variable/inter */
-
-/* Quando os arquivos da Montreal Serial chegarem em docs/identidade-visual/fonts/,
-   copie-os para frontend/src/lib/assets/fonts/ e declare: */
-@font-face {
-  font-family: "Montreal Serial";
-  src: url("../assets/fonts/MontrealSerial-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
-/* Se houver Montreal Serial Regular/Medium, use-as em --font-body no lugar de Inter. */
+```ts
+// Fontes self-hosted (nada carrega do servidor do Google)
+// frontend/src/routes/+layout.svelte → títulos (font-display)
+import '@fontsource-variable/jost';
+// frontend/src/lib/styles/tokens.css → corpo (font-sans), com --font-body: "Inter Variable"
+@import '@fontsource-variable/inter';
 ```
  
 - Tailwind v4 entra pelo plugin `@tailwindcss/vite` em `frontend/vite.config.ts`.
@@ -354,7 +347,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
 - [ ] Nenhum hex fora dos tokens
 - [ ] Lime só como fundo, com texto Deep Plum
 - [ ] Um acento forte por card no máximo
-- [ ] Títulos e números em Montreal Serial Bold, com `tabular-nums` nos números
+- [ ] Títulos e números em Jost Bold (`font-display`), com `tabular-nums` nos números
 - [ ] Funciona e tem contraste AA no tema claro **e** no escuro
 - [ ] Gradiente de marca e ✦ só onde a seção 7 permite
 - [ ] Responsivo: rail vira bottom bar e os cards empilham no mobile

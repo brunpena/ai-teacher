@@ -37,10 +37,10 @@ Na interface o tema padrão é **claro** (lavanda suave e cards brancos). O tema
 
 ## Tipografia
 
-- Fonte da marca: **Montreal Serial Bold** (títulos e logotipo).
-- Ainda não está carregada no projeto. Enquanto isso, `font-display` cai para as fontes do sistema.
-  Para ativá-la, adicione os arquivos da fonte (com a licença adequada) em `fonts/` e declare o `@font-face` como mostra a seção 9 do DESIGN.md.
-- Corpo e interface: **Inter** (`@fontsource-variable/inter`), até existir Montreal Serial Regular/Medium.
+- Fonte da marca: **Montreal Serial Bold** (títulos e logotipo). Os arquivos não estão disponíveis,
+  então a interface usa **Jost** (Google Fonts, licença OFL), derivada da Futura como a Montreal,
+  self-hosted via `@fontsource-variable/jost`.
+- Corpo e interface: **Inter** (`@fontsource-variable/inter`).
 
 ## Componentes (do styleboard)
 
