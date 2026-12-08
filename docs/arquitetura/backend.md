@@ -32,7 +32,8 @@ backend/
 │   │   ├── observability.py   # Logs JSON, request_id, Sentry, X-Internal-Key
 │   │   └── ai/                # Clientes de LLM e embeddings (ver docs/ia)
 │   ├── config/
-│   │   └── settings.py        # Settings lidas do .env (get_settings())
+│   │   ├── settings.py        # Settings lidas do .env (get_settings())
+│   │   └── limits.py          # Limites do sistema com padrão, trocáveis por env (RNF-16)
 │   └── database/
 │       ├── base.py            # Base declarativa dos models
 │       └── session.py         # Engines, get_db (com RLS), get_admin_db (sem RLS), escola ativa

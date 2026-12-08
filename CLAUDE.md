@@ -10,6 +10,26 @@ Professor IA: tutor de IA baseado no material do professor (RAG). Visão geral, 
 - `frontend/`: SvelteKit + TypeScript
 - `npm run dev` na raiz sobe os dois juntos (via `concurrently`)
 
+## Casos de uso e requisitos (obrigatório)
+
+O escopo do produto está em [docs/UC e TR/Casos de uso e requisitos obrigatórios.md](<docs/UC e TR/Casos de uso e requisitos obrigatórios.md>): atores, casos de uso (UC), requisitos funcionais (RF), regras de negócio (RN), requisitos não funcionais (RNF), arquivo de limites e o que fica fora do MVP. Ele é a fonte da verdade do **que** o sistema faz; os documentos de arquitetura dizem **como**.
+
+Antes de implementar ou alterar uma funcionalidade:
+
+1. Leia o caso de uso e os requisitos ligados a ela no documento, incluindo os fluxos alternativos.
+2. Implemente o que está ali: fluxo principal, fluxos alternativos e regras de negócio que se aplicam. Cite os IDs (`UC-18`, `RF-29`, `RN-04`...) no registro de `docs/` do commit.
+3. Priorize os itens **Obrigatório**. Só faça **Desejável** ou **Futuro** se for pedido.
+4. Não crie funcionalidade que o documento põe fora do MVP ou nas limitações (correção e nota, OCR, cadastro aberto, integração com Moodle etc.) sem perguntar antes.
+
+Regras que valem em todo código:
+
+- As regras de negócio (RN-01 a RN-17) não podem ser desligadas por configuração. Em especial: isolamento entre escolas (RN-01), resposta só com material da própria disciplina (RN-04), fonte em toda resposta e nada de fonte inventada (RN-05) e painel do professor sem identificar o aluno (RN-08).
+- Todo limite numérico (tamanho de upload, mensagens por dia, tentativas, prazos, retenção) fica em `backend/app/config/limits.py`, com padrão e variável de ambiente (RNF-16). Nenhum limite fixo no código fora dele.
+- Interface e respostas do tutor em português do Brasil (RNF-15).
+- Requisitos não funcionais com "como medir" automatizável (isolamento, limite de login, latência, custo) ganham teste ou registro junto com a funcionalidade.
+
+Se o pedido contradiz o documento ou ele não cobre o caso, pergunte antes. Se a decisão mudar o escopo, atualize o documento no mesmo commit.
+
 ## Arquitetura (obrigatória)
 
 Todo código novo segue a estrutura documentada. Leia o documento antes de criar arquivos:

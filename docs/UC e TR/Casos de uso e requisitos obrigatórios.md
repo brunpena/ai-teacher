@@ -1,0 +1,333 @@
+# ai-teacher — Casos de uso e requisitos obrigatórios
+
+8 de dezembro de 2026 · Bruno
+
+## Visão geral
+
+O ai-teacher deixa cada professor criar um tutor de IA da própria disciplina (o "sósia"), que responde dúvidas dos alunos com base no material enviado por ele e cita a fonte de cada resposta. O MVP precisa funcionar de ponta a ponta numa disciplina real: Lógica de Programação na UTFPR.
+
+O sistema serve a três objetivos:
+
+- **Aluno:** tirar dúvidas a qualquer hora, com explicações no jeito do professor e sem receber a resposta pronta de listas e provas.
+- **Professor:** saber onde a turma está travando (perguntas mais frequentes, respostas sem fonte, avaliações negativas) sem ter que responder tudo sozinho.
+- **Escola:** oferecer o tutor em várias disciplinas, com os dados de cada escola isolados dos das outras.
+
+Este documento define o que o sistema faz (casos de uso e requisitos), as regras que ele segue e o que ele não faz. A parte técnica está no documento de arquitetura multi-escola.
+
+Cada requisito tem uma prioridade:
+
+| Prioridade | Significado |
+| --- | --- |
+| Obrigatório | Sem ele o piloto não roda. Entra no MVP. |
+| Desejável | Melhora muito o uso, mas o piloto roda sem. Entra se der tempo antes do edital. |
+| Futuro | Fica registrado e só entra depois do piloto. |
+
+## Atores
+
+São quatro pessoas e um ator automático. O papel vale por escola: a mesma conta pode ser professor numa escola e aluno em outra.
+
+| Ator | Quem é | Pode | Não pode |
+| --- | --- | --- | --- |
+| Superadmin | Você (dono da plataforma) | Criar e suspender escolas, definir plano e limites, ver métricas globais | Ler conversas de alunos pelo painel comum |
+| Admin da escola | Coordenação ou responsável de TI da escola | Convidar membros, criar disciplinas, atribuir professores, ver estatísticas da escola | Configurar o tutor de uma disciplina que não é sua |
+| Professor | Docente de uma ou mais disciplinas | Configurar o tutor, enviar materiais, definir o código e a senha de acesso das suas disciplinas, ver o painel delas | Ver disciplinas de outros professores |
+| Aluno | Estudante matriculado | Entrar em disciplinas com código e senha, conversar com o tutor delas, ver fontes, avaliar respostas, ver o próprio histórico | Ver conversas de outros alunos ou disciplinas em que não está matriculado |
+| Sistema (worker) | Processos automáticos | Processar materiais, enviar e-mails, aplicar limites de uso | Agir em nome de uma pessoa |
+
+Um visitante sem conta só consegue entrar pelo link de um convite (professores e admins) ou com o código e a senha de uma disciplina (alunos). Não existe cadastro aberto no MVP.
+
+## Mapa dos casos de uso
+
+O valor do sistema está em três casos: o professor envia o material (UC-13), o sistema transforma em trechos pesquisáveis (UC-22) e o aluno recebe respostas baseadas neles (UC-18). O resto existe para dar acesso certo a cada pessoa e mostrar ao professor como a turma está usando.
+
+| Ator | Casos de uso |
+| --- | --- |
+| Todos os membros | UC-01 Aceitar convite · UC-02 Entrar no sistema · UC-03 Recuperar senha · UC-04 Trocar de escola *(desejável)* · UC-05 Sair e encerrar sessões |
+| Superadmin | UC-06 Cadastrar escola · UC-07 Suspender escola *(desejável)* |
+| Admin da escola | UC-08 Convidar membros · UC-09 Gerenciar disciplinas · UC-10 Código e senha · UC-11 Estatísticas da escola *(desejável)* |
+| Professor | UC-10 Código e senha · UC-12 Configurar o tutor · **UC-13 Enviar material** · UC-14 Gerenciar materiais · UC-15 Testar o tutor · UC-16 Painel da disciplina |
+| Aluno | UC-17 Minhas disciplinas · **UC-18 Conversar com o tutor** · UC-19 Ver as fontes · UC-20 Avaliar resposta · UC-21 Retomar conversas *(desejável)* · UC-24 Entrar com código e senha |
+| Sistema (worker) | **UC-22 Processar material** · UC-23 Aplicar limites de uso |
+
+## Casos de uso
+
+São 24 casos de uso, 20 deles obrigatórios para o piloto. A tabela lista todos; os seis que concentram o valor e o risco do sistema estão detalhados logo abaixo.
+
+| ID | Caso de uso | Ator | Prioridade |
+| --- | --- | --- | --- |
+| UC-01 | Aceitar convite e criar conta | Visitante | Obrigatório |
+| UC-02 | Entrar no sistema (login) | Todos | Obrigatório |
+| UC-03 | Recuperar senha | Todos | Obrigatório |
+| UC-04 | Trocar de escola ativa | Quem está em mais de uma escola | Desejável |
+| UC-05 | Sair e encerrar sessões | Todos | Obrigatório |
+| UC-06 | Cadastrar escola e primeiro admin | Superadmin | Obrigatório |
+| UC-07 | Suspender escola e ajustar limites | Superadmin | Desejável |
+| UC-08 | Convidar membros | Admin | Obrigatório |
+| UC-09 | Gerenciar disciplinas e professores | Admin | Obrigatório |
+| UC-10 | Definir código e senha de acesso da disciplina | Professor, Admin | Obrigatório |
+| UC-11 | Ver estatísticas da escola | Admin | Desejável |
+| UC-12 | Configurar o tutor da disciplina | Professor | Obrigatório |
+| UC-13 | Enviar material | Professor | Obrigatório |
+| UC-14 | Acompanhar e remover materiais | Professor | Obrigatório |
+| UC-15 | Testar o tutor antes de liberar | Professor | Obrigatório |
+| UC-16 | Ver o painel da disciplina | Professor | Obrigatório |
+| UC-17 | Ver minhas disciplinas | Aluno | Obrigatório |
+| UC-18 | Conversar com o tutor | Aluno | Obrigatório |
+| UC-19 | Ver as fontes de uma resposta | Aluno | Obrigatório |
+| UC-20 | Avaliar uma resposta | Aluno | Obrigatório |
+| UC-21 | Retomar conversas anteriores | Aluno | Desejável |
+| UC-22 | Processar material | Sistema | Obrigatório |
+| UC-23 | Aplicar limites de uso | Sistema | Obrigatório |
+| UC-24 | Entrar na disciplina com código e senha | Aluno | Obrigatório |
+
+### UC-02 — Entrar no sistema
+
+- **Ator:** qualquer membro.
+- **Pré-condição:** conta criada e vínculo ativo com a escola do subdomínio acessado (ex.: `utfpr.aivo.app`).
+- **Fluxo principal:**
+    1. O usuário informa e-mail e senha.
+    2. O sistema confere a senha e se ele é membro ativo daquela escola.
+    3. O sistema abre a sessão e leva o usuário à tela inicial do seu papel (aluno, professor ou admin).
+- **Fluxos alternativos:**
+    - Senha errada: mensagem genérica ("e-mail ou senha incorretos"), sem dizer qual dos dois.
+    - 5 tentativas em 1 minuto: bloqueio temporário daquele e-mail e IP.
+    - Conta existe, mas não é membro da escola: mesma mensagem genérica.
+    - Escola suspensa: aviso de que o acesso está temporariamente indisponível.
+
+### UC-12 — Configurar o tutor da disciplina
+
+- **Ator:** professor responsável pela disciplina.
+- **Pré-condição:** disciplina criada e professor atribuído a ela.
+- **Fluxo principal:**
+    1. O professor abre a disciplina e entra em "Tutor".
+    2. Define o nome do tutor (ex.: "Prof. Ana (IA)") e escreve como ele deve explicar: linguagem, exemplos preferidos, o que cobrar do aluno.
+    3. Escolhe o nível de ajuda: **dica** (só aponta o caminho), **guiado** (resolve junto, passo a passo) ou **completo** (pode mostrar a resolução).
+    4. Decide se o tutor pode resolver questões de listas e provas (padrão: não).
+    5. Salva. A configuração vale para a próxima mensagem de qualquer aluno.
+- **Fluxos alternativos:**
+    - Disciplina sem nenhum material pronto: o sistema salva, mas avisa que o tutor não será liberado aos alunos até haver material.
+
+### UC-13 — Enviar material
+
+- **Ator:** professor responsável pela disciplina.
+- **Pré-condição:** disciplina criada.
+- **Fluxo principal:**
+    1. O professor escolhe um ou mais arquivos PDF e indica o tipo de cada um (slide, apostila, lista, prova, código, outro).
+    2. O arquivo vai direto para o armazenamento, com barra de progresso.
+    3. O material aparece na lista como "pendente" e o processamento começa sozinho (UC-22).
+    4. Quando termina, o status muda para "pronto" e o conteúdo já pode ser usado nas respostas.
+- **Fluxos alternativos:**
+    - Formato não aceito ou arquivo acima do limite: recusado antes do envio, com o motivo.
+    - PDF escaneado, sem texto: status "erro" com a mensagem "não foi possível ler o texto deste arquivo".
+    - Mesmo arquivo enviado duas vezes: o sistema avisa e pergunta se deve substituir.
+
+### UC-18 — Conversar com o tutor
+
+- **Ator:** aluno matriculado.
+- **Pré-condição:** matrícula ativa na disciplina e tutor liberado (ao menos um material pronto).
+- **Fluxo principal:**
+    1. O aluno abre a disciplina e começa uma conversa ou continua uma anterior.
+    2. Escreve a pergunta (texto e trechos de código).
+    3. O sistema identifica se a mensagem continua a pergunta anterior ou começa um assunto novo (RF-42), busca os trechos mais relevantes do material **daquela disciplina** e monta a resposta seguindo a configuração do professor.
+    4. A resposta aparece palavra por palavra, com as fontes no final (material e página).
+    5. O aluno pode avaliar a resposta (UC-20) ou continuar perguntando.
+- **Fluxos alternativos:**
+    - Mensagem continua a anterior ("e no caso de vetores?"): o tutor responde no mesmo fio, mantendo o contexto, e a busca usa a pergunta reescrita com o histórico (RF-43). Se o aluno muda de assunto na mesma conversa, o tutor trata como pergunta nova e não reaproveita o contexto anterior.
+    - Nada relevante no material: o tutor diz que não encontrou o assunto no material da disciplina e sugere levar a dúvida ao professor. A pergunta entra no painel como "sem fonte".
+    - Pergunta pede a resposta de uma questão de lista ou prova: o tutor segue o nível de ajuda configurado e não entrega a resolução pronta quando o professor proibiu.
+    - Pergunta fora do tema da disciplina: o tutor responde que só ajuda com o conteúdo da disciplina.
+    - Limite diário atingido: aviso com o horário em que o limite volta (UC-23).
+    - Falha no provedor de IA: mensagem de erro e opção de tentar de novo, sem perder a pergunta.
+
+### UC-16 — Ver o painel da disciplina
+
+- **Ator:** professor responsável pela disciplina.
+- **Fluxo principal:**
+    1. O professor abre o painel e escolhe o período (últimos 7 ou 30 dias).
+    2. Vê alunos ativos, total de perguntas, perguntas por dia e os assuntos mais perguntados.
+    3. Vê a lista de perguntas que ficaram sem fonte e as respostas avaliadas negativamente.
+    4. A partir de uma pergunta sem fonte, pode enviar um material novo (UC-13).
+- **Regra de privacidade:** o painel mostra as perguntas sem identificar o aluno (RN-08).
+
+### UC-22 — Processar material
+
+- **Ator:** sistema (worker).
+- **Gatilho:** material registrado com status "pendente".
+- **Fluxo principal:**
+    1. Muda o status para "processando".
+    2. Extrai o texto do arquivo, preservando títulos e blocos de código.
+    3. Divide o texto em trechos de cerca de 800 tokens, com sobreposição de 100.
+    4. Gera os embeddings e grava os trechos com a página de origem.
+    5. Muda o status para "pronto".
+- **Fluxos alternativos:**
+    - Erro na extração ou no provedor de embeddings: tenta de novo até 3 vezes; depois marca "erro" com a mensagem.
+    - Material removido durante o processamento: interrompe e apaga os trechos já gravados.
+
+## Requisitos funcionais
+
+O MVP tem 34 requisitos obrigatórios. Os desejáveis e futuros estão no fim de cada grupo.
+
+### Conta e acesso
+
+| ID | O sistema deve | Prioridade |
+| --- | --- | --- |
+| RF-01 | Criar conta com nome, e-mail e senha a partir de um convite válido (professores e admins) ou do código e da senha de uma disciplina (alunos) | Obrigatório |
+| RF-02 | Fazer login com e-mail e senha, identificando a escola pelo subdomínio | Obrigatório |
+| RF-03 | Manter a sessão ativa com renovação automática e permitir sair | Obrigatório |
+| RF-04 | Recuperar senha por link enviado ao e-mail | Obrigatório |
+| RF-05 | Verificar o e-mail no primeiro acesso | Obrigatório |
+| RF-06 | Mostrar menus e telas de acordo com o papel do usuário na escola | Obrigatório |
+| RF-07 | Trocar de escola ativa sem novo login | Desejável |
+| RF-08 | Encerrar todas as sessões abertas em outros aparelhos | Desejável |
+| RF-09 | Entrar com conta Google ou institucional (SSO) | Futuro |
+
+### Escolas, membros e disciplinas
+
+| ID | O sistema deve | Prioridade |
+| --- | --- | --- |
+| RF-10 | Permitir ao superadmin criar uma escola (nome, subdomínio) e convidar o primeiro admin | Obrigatório |
+| RF-11 | Permitir ao admin convidar professores e alunos por e-mail, um a um ou em lista colada | Obrigatório |
+| RF-12 | Expirar convites não aceitos e permitir reenviar | Obrigatório |
+| RF-13 | Permitir ao admin criar, editar e arquivar disciplinas (nome, código, período) | Obrigatório |
+| RF-14 | Permitir ao admin atribuir um ou mais professores a uma disciplina | Obrigatório |
+| RF-15 | Gerar para cada disciplina um código de acesso único na escola e uma senha, que o professor ou o admin podem ver e trocar a qualquer momento | Obrigatório |
+| RF-16 | Permitir ao admin desativar um membro sem apagar o histórico | Obrigatório |
+| RF-17 | Importar alunos por planilha CSV | Desejável |
+| RF-18 | Permitir ao superadmin suspender uma escola e alterar o limite de mensagens | Desejável |
+| RF-44 | Permitir ao aluno entrar numa disciplina informando o código e a senha; se ainda não tiver conta, criar a conta no mesmo passo | Obrigatório |
+| RF-45 | Permitir ao professor e ao admin ver a lista de alunos, remover um aluno e fechar novas entradas na disciplina | Obrigatório |
+
+### Tutor e materiais
+
+| ID | O sistema deve | Prioridade |
+| --- | --- | --- |
+| RF-19 | Ter um tutor por disciplina, com nome, instruções de estilo e nível de ajuda (dica, guiado, completo) | Obrigatório |
+| RF-20 | Permitir ao professor bloquear a resolução de questões de listas e provas | Obrigatório |
+| RF-21 | Aceitar envio de PDFs, com tipo do material | Obrigatório |
+| RF-22 | Processar o material em segundo plano e mostrar o status (pendente, processando, pronto, erro) | Obrigatório |
+| RF-23 | Permitir remover um material, apagando também os trechos usados nas respostas | Obrigatório |
+| RF-24 | Oferecer uma área de teste para o professor conversar com o tutor antes de liberar aos alunos | Obrigatório |
+| RF-25 | Liberar o tutor aos alunos só quando houver ao menos um material pronto | Obrigatório |
+| RF-26 | Aceitar DOCX, PPTX e arquivos de código | Desejável |
+| RF-27 | Ler PDFs escaneados com OCR | Futuro |
+
+### Chat do aluno
+
+| ID | O sistema deve | Prioridade |
+| --- | --- | --- |
+| RF-28 | Listar as disciplinas em que o aluno está matriculado | Obrigatório |
+| RF-29 | Responder perguntas usando só trechos do material da disciplina em questão | Obrigatório |
+| RF-30 | Exibir a resposta em tempo real (streaming) | Obrigatório |
+| RF-31 | Mostrar as fontes de cada resposta (material e página) | Obrigatório |
+| RF-32 | Formatar código e fórmulas na resposta | Obrigatório |
+| RF-33 | Permitir avaliar cada resposta como útil ou não útil | Obrigatório |
+| RF-34 | Guardar o histórico e permitir continuar uma conversa | Obrigatório |
+| RF-35 | Limitar o número de mensagens por aluno por dia e avisar quando o limite acabar | Obrigatório |
+| RF-42 | Identificar se cada mensagem do aluno continua a pergunta anterior (ex.: "e se fosse com while?", "não entendi o passo 2") ou começa um assunto novo | Obrigatório |
+| RF-43 | Numa continuação, reescrever a mensagem como pergunta completa usando o histórico da conversa antes de buscar no material; num assunto novo, buscar só com a nova pergunta, sem misturar o contexto anterior | Obrigatório |
+| RF-36 | Abrir o trecho citado do PDF ao clicar na fonte | Desejável |
+| RF-37 | Funcionar instalado no celular como PWA | Desejável |
+
+### Painéis
+
+| ID | O sistema deve | Prioridade |
+| --- | --- | --- |
+| RF-38 | Mostrar ao professor alunos ativos, perguntas por dia e assuntos mais perguntados da disciplina | Obrigatório |
+| RF-39 | Listar ao professor as perguntas sem fonte e as respostas avaliadas negativamente, sem identificar o aluno | Obrigatório |
+| RF-40 | Mostrar ao admin o uso por disciplina (alunos ativos, perguntas, tokens) | Desejável |
+| RF-41 | Exportar os dados do painel em CSV | Futuro |
+
+## Regras de negócio
+
+Estas regras valem em qualquer tela e não podem ser desligadas por configuração. Os valores marcados como "proposto" são o ponto de partida do piloto e podem mudar.
+
+| ID | Regra |
+| --- | --- |
+| RN-01 | Nenhum dado de uma escola aparece para membros de outra escola, nem por erro de filtro no código (isolamento no banco). |
+| RN-02 | O aluno só conversa com tutores de disciplinas em que tem matrícula ativa. Desmatriculado, perde o acesso ao chat, mas o histórico continua guardado. |
+| RN-03 | O professor só vê e altera as disciplinas às quais foi atribuído. O admin vê todas as da sua escola. |
+| RN-04 | O tutor responde com base no material da própria disciplina. Material de outra disciplina, mesmo da mesma escola, nunca entra na resposta. |
+| RN-05 | Toda resposta baseada em material mostra a fonte. Quando não há trecho relevante, o tutor diz isso claramente e não inventa uma fonte. |
+| RN-06 | Com a opção "não resolver listas e provas" ligada (padrão), o tutor explica o conceito e guia o raciocínio, mas não entrega a resolução final dessas questões. |
+| RN-07 | Cada aluno tem um limite de mensagens por dia por escola (padrão no arquivo de limites: 50). O contador zera à meia-noite, horário de Brasília. |
+| RN-08 | O painel do professor mostra perguntas e avaliações sem nome ou e-mail do aluno. Apenas números agregados ficam associados à turma. |
+| RN-09 | Convites expiram no prazo do arquivo de limites (padrão: 7 dias) e só podem ser aceitos pelo e-mail para o qual foram enviados. |
+| RN-10 | O tutor de uma disciplina só fica visível aos alunos depois que ela tiver ao menos um material com status "pronto". |
+| RN-11 | Disciplina arquivada fica somente leitura: o aluno vê o histórico, mas não envia perguntas novas. |
+| RN-12 | Material removido sai das respostas imediatamente. Respostas antigas continuam no histórico com a indicação "material removido" na fonte. |
+| RN-13 | Arquivos aceitos no MVP: PDF com texto selecionável, dentro dos limites de tamanho e de páginas do arquivo de limites (RNF-16). |
+| RN-14 | Uma conta pode ter papéis diferentes em escolas diferentes, mas um único papel dentro da mesma escola. |
+| RN-15 | Nos painéis, só mensagens classificadas como pergunta nova contam como "pergunta"; continuações entram no assunto da pergunta original. Na dúvida, o sistema trata a mensagem como continuação, porque responder fora de contexto atrapalha mais que repetir contexto. O limite diário (RN-07) conta todas as mensagens. |
+| RN-16 | Cada disciplina tem um código único na escola (ex.: LP-2027-1) e uma senha guardada como hash. O aluno que informa os dois fica matriculado na hora. Trocar a senha não remove quem já entrou. O professor pode fechar novas entradas a qualquer momento, e as tentativas erradas são limitadas pelo arquivo de limites. |
+| RN-17 | As conversas ficam guardadas por 1 semestre (padrão: 180 dias, no arquivo de limites) depois que a disciplina é arquivada. Depois disso o worker apaga as conversas automaticamente; os números agregados do painel continuam. |
+
+## Requisitos não funcionais
+
+As metas abaixo são para o piloto (uma escola, algumas centenas de alunos). Elas definem quando o sistema está "bom o suficiente", e cada uma tem um jeito de ser medida.
+
+| ID | Área | Requisito | Como medir |
+| --- | --- | --- | --- |
+| RNF-01 | Segurança | Senhas com Argon2, sessão em cookie httpOnly, tokens de acesso de 15 minutos com renovação | Revisão de código |
+| RNF-02 | Segurança | Isolamento entre escolas garantido por RLS no banco, além do filtro na aplicação | Teste automatizado com duas escolas passando no CI |
+| RNF-03 | Segurança | Limite de tentativas de login (5 por minuto por e-mail e IP) | Teste automatizado |
+| RNF-04 | Privacidade (LGPD) | Coletar só nome, e-mail e conversas; informar no cadastro que as perguntas são enviadas a um provedor de IA | Termo de uso aceito no UC-01 |
+| RNF-05 | Privacidade (LGPD) | Permitir que o usuário peça a exclusão da conta e das conversas | Fluxo de exclusão testado |
+| RNF-06 | Desempenho | Primeiro trecho da resposta em até 3 segundos em 95% das perguntas | Latência registrada em cada mensagem |
+| RNF-07 | Desempenho | PDF de 100 páginas pronto em até 5 minutos | Tempo entre "pendente" e "pronto" |
+| RNF-08 | Disponibilidade | API sem parada em deploy, com 2 instâncias atrás do balanceador | Health check do Render |
+| RNF-09 | Qualidade das respostas | Pelo menos 80% das respostas avaliadas como úteis no piloto | Avaliações do UC-20 |
+| RNF-10 | Observabilidade | Cada resposta registra modelo, trechos usados, tokens e custo | Traces no Langfuse |
+| RNF-11 | Custo | Custo de IA por aluno ativo por mês visível para o superadmin | Soma de tokens por escola |
+| RNF-12 | Usabilidade | Funcionar no celular e no computador, em tema claro e escuro | Teste manual nos dois temas |
+| RNF-13 | Acessibilidade | Contraste AA, navegação por teclado e foco visível | Checklist WCAG 2.1 AA |
+| RNF-14 | Manutenção | Trocar o provedor de LLM ou de embeddings mudando só variáveis de ambiente | `LLM_BASE_URL` e `EMBEDDING_MODEL` |
+| RNF-15 | Idioma | Interface e respostas em português do Brasil | Revisão manual |
+| RNF-16 | Manutenção | Todos os limites do sistema ficam num único arquivo de configuração do backend, com um valor padrão para cada um | Revisão de código: nenhum limite fixo fora de limits.py |
+
+### Arquivo de limites
+
+Os limites ficam em `backend/app/config/limits.py`, uma classe de configuração (pydantic-settings). Cada valor tem um padrão e pode ser trocado por variável de ambiente, sem mudar código. O limite de mensagens também pode ser ajustado por escola (coluna `limite_msgs_aluno_dia`); o arquivo define o padrão.
+
+| Limite | Padrão | O que controla |
+| --- | --- | --- |
+| `MAX_UPLOAD_MB` | 50 | Tamanho máximo de cada arquivo enviado |
+| `MAX_PAGINAS_POR_ARQUIVO` | 500 | Páginas de um PDF ou slides de uma apresentação |
+| `MAX_ARQUIVOS_POR_DISCIPLINA` | 100 | Materiais que uma disciplina pode ter ao mesmo tempo |
+| `TIPOS_ACEITOS` | pdf | Formatos aceitos no envio de material |
+| `MSGS_POR_ALUNO_DIA` | 50 | Mensagens que um aluno pode enviar por dia |
+| `MAX_CARACTERES_MENSAGEM` | 4000 | Tamanho máximo de uma pergunta |
+| `TENTATIVAS_LOGIN_POR_MINUTO` | 5 | Tentativas de login por e-mail e IP |
+| `TENTATIVAS_CODIGO_POR_MINUTO` | 5 | Tentativas de código e senha de disciplina por aluno e IP |
+| `VALIDADE_CONVITE_DIAS` | 7 | Prazo para aceitar um convite |
+| `RETENCAO_CONVERSAS_DIAS` | 180 | Tempo que as conversas ficam guardadas depois que a disciplina é arquivada |
+| `MAX_TENTATIVAS_PROCESSAMENTO` | 3 | Novas tentativas do worker antes de marcar um material como erro |
+
+## Limitações
+
+O ai-teacher é um tutor de apoio ao estudo: ele não substitui o professor, não avalia o aluno e só é tão bom quanto o material que recebe. Estas limitações devem aparecer na apresentação ao professor e no termo de uso.
+
+| Limitação | Por quê | Como o sistema lida |
+| --- | --- | --- |
+| Pode errar | Modelos de linguagem às vezes erram ou distorcem o conteúdo, mesmo com o material certo | Mostra a fonte de toda resposta, deixa o aluno avaliar e leva as respostas mal avaliadas ao painel do professor |
+| Depende do material enviado | O tutor só busca nos arquivos da disciplina | Avisa quando não encontrou o assunto e mostra ao professor o que falta cobrir |
+| Não lê PDF escaneado | Imagem de página não tem texto para extrair sem OCR | Marca o material como "erro" e explica o motivo |
+| Perde parte de figuras, tabelas e fórmulas | A extração pega o texto; imagens e diagramas ficam de fora | Recomenda ao professor enviar o conteúdo também em texto quando for essencial |
+| Não corrige nem dá nota | Avaliação é responsabilidade do professor | Não há função de correção ou nota no sistema |
+| Não impede cola | O aluno pode copiar a pergunta da prova; o bloqueio de resolução reduz, mas não elimina, esse uso | Regra RN-06 e instruções do professor; o sistema não é ferramenta de fiscalização |
+| Não executa código | O tutor lê e explica código, mas não roda o programa do aluno | A resposta pode estar certa na teoria e o código ainda falhar na máquina do aluno |
+| Não conversa entre alunos | Cada conversa é individual | Sem fórum ou chat de turma no MVP |
+| Não integra com o sistema acadêmico | Moodle e sistemas da universidade ficam fora do MVP | Turmas e matrículas são cadastradas no próprio ai-teacher |
+| Uso limitado por dia | Cada pergunta tem custo de IA | Limite diário por aluno (RN-07), ajustável por escola |
+| Depende de um provedor externo de IA | LLM e embeddings rodam fora do sistema | Se o provedor cair, o chat para; o resto do sistema continua funcionando |
+| Só texto | Sem voz, imagem enviada pelo aluno ou vídeo no MVP | O aluno digita a pergunta e cola código como texto |
+
+## Fora do MVP e decisões em aberto
+
+### Depois do piloto
+
+- Busca híbrida, reranking e avaliação automática das respostas (Ragas).
+- OCR para PDFs escaneados e leitura de imagens dentro dos materiais.
+- Integração com Moodle ou com o sistema acadêmico para importar turmas.
+- Login com conta Google ou institucional.
+- Exercícios e quizzes gerados a partir do material, com correção automática.
+- Planos e cobrança por escola.
