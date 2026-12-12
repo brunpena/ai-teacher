@@ -48,6 +48,8 @@ class Limits(BaseSettings):
     refresh_reuso_tolerancia_segundos: int = Field(default=30, ge=0)
     validade_convite_dias: int = Field(default=7, gt=0)  # RN-09
     retencao_conversas_dias: int = Field(default=180, gt=0)  # RN-17
+    # Falha temporária no SMTP: espera 1x, 2x, 3x este valor antes de tentar de novo
+    espera_reenvio_email_segundos: int = Field(default=60, ge=0)
 
 
 @lru_cache

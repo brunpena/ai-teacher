@@ -9,6 +9,7 @@ e são registradas em `functions`. A API enfileira com `core.redis.enfileirar("n
 import logging
 from typing import Any
 
+from app.core.email import enviar_email
 from app.core.observability import configurar_logs, configurar_sentry
 from app.core.redis import redis_settings
 
@@ -26,7 +27,7 @@ async def startup(_ctx: dict[str, Any]) -> None:
 
 
 class WorkerSettings:
-    functions = [ping]
+    functions = [ping, enviar_email]
     on_startup = startup
     redis_settings = redis_settings()
     max_jobs = 4

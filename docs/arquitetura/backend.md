@@ -29,6 +29,7 @@ backend/
 │   │   ├── rate_limit.py      # slowapi no Redis + contador de tentativas (login, código)
 │   │   ├── redis.py           # Cliente Redis e enfileirar() para o worker
 │   │   ├── storage.py         # S3: URLs pré-assinadas, download, bucket
+│   │   ├── email.py           # agendar_email() (fila) + tarefa enviar_email (SMTP) + link_da_escola()
 │   │   ├── observability.py   # Logs JSON, request_id, Sentry, X-Internal-Key
 │   │   └── ai/                # Clientes de LLM e embeddings (ver docs/ia)
 │   ├── config/
@@ -38,7 +39,7 @@ backend/
 │       ├── base.py            # Base declarativa dos models
 │       └── session.py         # Engines, get_db (com RLS), get_admin_db (sem RLS), escola ativa
 ├── alembic/                   # Migrations (rodam com MIGRATIONS_DATABASE_URL)
-├── tests/                     # pytest; test_isolamento.py, test_auth.py e apoio.py (utilitários)
+├── tests/                     # pytest; test_isolamento, test_auth, test_superadmin, test_email e apoio.py
 ├── Dockerfile                 # Uma imagem para API, worker e migrations
 ├── requirements.txt
 └── requirements-dev.txt
@@ -307,7 +308,7 @@ app.include_router(disciplinas_router)
 3. **Entre módulos, um service chama o service do outro**, nunca o repository do outro. Usar o model de outro módulo em `ForeignKey`/`relationship` é permitido.
 4. **Erros de negócio** são exceções de `app/core/exceptions.py`. O service não importa `HTTPException`; o handler converte em `{"code", "message"}`.
 5. **Transação é do service**: o repository faz `flush`, o service chama `commit` quando a operação inteira deu certo.
-6. **IA só por `core/ai`**, **arquivos só por `core/storage`**, **fila só por `core/redis.enfileirar`**.
+6. **IA só por `core/ai`**, **arquivos só por `core/storage`**, **fila só por `core/redis.enfileirar`**, **e-mail só por `core/email.agendar_email`** (chamado depois do `commit`; o worker envia).
 7. **Rate limit** nas rotas sensíveis com `@limiter.limit(...)` de `core/rate_limit.py`. Quando a chave depende do corpo (ex.: e-mail + IP no login), o service usa `tentativas_esgotadas` / `registrar_falha` / `limpar_falhas` do mesmo arquivo, com o limite vindo de `config/limits.py`.
 8. **Nomes de domínio em português** (tabelas, colunas, módulos, classes como `Disciplina`); termos técnicos podem ficar em inglês (`controller`, `repository`, `get_db`). Comentários e mensagens ao usuário em português.
 9. **Rotas sempre `async def`**, já que banco, Redis e IA são assíncronos.
@@ -318,7 +319,7 @@ app.include_router(disciplinas_router)
 |---|---|---|
 | `auth` | Cadastro, login, refresh, logout, verificação de e-mail, recuperação de senha, troca de escola ativa | 2 |
 | `escolas` | Escolas, membros e convites | 2 |
-| `superadmin` | Criação de escolas e visão global (usa `get_admin_db`) | 2 |
+| `superadmin` | Criação de escolas e visão global (usa `get_admin_db`); reaproveita o `EscolaService` | 2 |
 | `disciplinas` | Disciplinas, professores, matrículas e configuração do tutor | 3 |
 | `materiais` | URL de upload, registro, status e a tarefa `processar_material` (extração, chunks, embeddings) | 4 |
 | `chat` | Conversas, mensagens, busca vetorial, prompt e SSE | 5 |

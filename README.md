@@ -95,7 +95,7 @@ Oferecer aos alunos um apoio disponível a qualquer hora, fiel ao conteúdo e à
 | Observabilidade | Sentry, Langfuse, logs JSON |
 | Autenticação | Própria: Argon2, PyJWT, cookies httpOnly |
 | Rate limiting | slowapi |
-| E-mails | Resend |
+| E-mails | SMTP enviado pelo próprio worker (`smtplib`); Mailpit no dev |
 | Leitura de documentos | PyMuPDF / Docling |
 | Embeddings | Modelo multilíngue (ex.: BGE-M3 ou text-embedding-3-small) |
 | LLM | Qualquer API compatível com OpenAI (Ollama local, OpenAI, OpenRouter...) via SDK `openai` |
@@ -205,7 +205,7 @@ Todas estão descritas, com valores para o ambiente local, em [`backend/.env.exa
 | `INTERNAL_KEY` | Header secreto que só o SvelteKit envia (obrigatório em produção) |
 | `S3_*` | Endpoint, bucket e chaves do storage |
 | `LLM_*`, `EMBEDDING_*` | API, chave e modelo do LLM e dos embeddings |
-| `RESEND_API_KEY` | Chave do Resend para envio de e-mails |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USUARIO`, `SMTP_SENHA`, `SMTP_SEGURANCA` | Servidor SMTP usado pelo worker para enviar e-mails |
 | `SENTRY_DSN`, `LANGFUSE_*` | Observabilidade |
 
 ### Front-end (`frontend/.env`)
@@ -228,7 +228,7 @@ A autenticação é implementada no próprio código, sem provedores externos:
 - Tokens guardados em **cookies `httpOnly` e `Secure`**, fora do alcance do JavaScript.
 - **Controle de acesso por papéis** (admin, professor, aluno) com dependências do FastAPI em cada rota.
 - **Limite de tentativas** de login com slowapi.
-- **Verificação de e-mail** e **recuperação de senha** via Resend.
+- **Verificação de e-mail** e **recuperação de senha** por e-mail, enviado por SMTP pelo worker.
 
 Como o front (Vercel) e o back (Render) ficam em domínios diferentes, todas as chamadas passam pelas rotas de servidor do SvelteKit. Assim os cookies permanecem no domínio do front e não são bloqueados como cookies de terceiros.
 
@@ -397,7 +397,7 @@ Give students support available at any time, faithful to the teacher's content a
 | Observability | Sentry, Langfuse, JSON logs |
 | Authentication | Custom: Argon2, PyJWT, httpOnly cookies |
 | Rate limiting | slowapi |
-| Email | Resend |
+| Email | SMTP sent by the worker itself (`smtplib`); Mailpit in dev |
 | Document parsing | PyMuPDF / Docling |
 | Embeddings | Multilingual model (e.g. BGE-M3 or text-embedding-3-small) |
 | LLM | Any OpenAI-compatible API (local Ollama, OpenAI, OpenRouter...) via the `openai` SDK |
@@ -505,7 +505,7 @@ All of them are described, with local values, in [`backend/.env.example`](backen
 | `INTERNAL_KEY` | Secret header only SvelteKit sends (required in production) |
 | `S3_*` | Storage endpoint, bucket and keys |
 | `LLM_*`, `EMBEDDING_*` | API, key and model for the LLM and embeddings |
-| `RESEND_API_KEY` | Resend key for sending emails |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USUARIO`, `SMTP_SENHA`, `SMTP_SEGURANCA` | SMTP server the worker uses to send emails |
 | `SENTRY_DSN`, `LANGFUSE_*` | Observability |
 
 ### Front end (`frontend/.env`)
@@ -528,7 +528,7 @@ Authentication is implemented in the codebase itself, with no external providers
 - Tokens kept in **`httpOnly` and `Secure` cookies**, out of JavaScript's reach.
 - **Role-based access control** (admin, teacher, student) using FastAPI dependencies on each route.
 - **Login attempt limiting** with slowapi.
-- **Email verification** and **password recovery** via Resend.
+- **Email verification** and **password recovery** by email, sent over SMTP by the worker.
 
 Since the front end (Vercel) and back end (Render) live on different domains, every call goes through SvelteKit's server routes. This keeps cookies on the front-end domain so they aren't blocked as third-party cookies.
 

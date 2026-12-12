@@ -60,8 +60,17 @@ class Settings(BaseSettings):
     embedding_api_key: str | None = None
     embedding_model: str = "bge-m3"
 
-    # E-mail
-    resend_api_key: str | None = None
+    # E-mail por SMTP, enviado pelo worker (core/email.py).
+    # Sem host, o worker escreve o e-mail no log (só em dev).
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_usuario: str | None = None
+    smtp_senha: str | None = None
+    # starttls (587), ssl (465) ou nenhuma (só para o Mailpit local)
+    smtp_seguranca: Literal["starttls", "ssl", "nenhuma"] = "starttls"
+    smtp_timeout_seconds: float = 30.0
+    email_remetente: str = "aivo <nao-responda@aivo.app>"
+    # Endereço do front sem subdomínio; links de escola viram https://<slug>.<host>
     frontend_url: str = "http://localhost:5173"
 
     # Observabilidade
@@ -78,6 +87,10 @@ class Settings(BaseSettings):
                 raise ValueError("JWT_SECRET precisa ter 32+ caracteres em produção")
             if not self.internal_key:
                 raise ValueError("INTERNAL_KEY é obrigatória em produção")
+            if not self.smtp_host:
+                raise ValueError("SMTP_HOST é obrigatório em produção")
+            if self.smtp_seguranca == "nenhuma":
+                raise ValueError("SMTP_SEGURANCA=nenhuma não é aceito em produção")
         return self
 
     @property

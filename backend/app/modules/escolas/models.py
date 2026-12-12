@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, func
+from sqlalchemy import DateTime, ForeignKey, func
 from sqlalchemy.dialects.postgresql import CITEXT, ENUM
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -22,7 +22,7 @@ class Escola(Base):
     ativa: Mapped[bool] = mapped_column(server_default="true")
     plano: Mapped[str] = mapped_column(server_default="piloto")
     limite_msgs_aluno_dia: Mapped[int] = mapped_column(server_default="50")
-    criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class EscolaMembro(Base):
@@ -48,6 +48,6 @@ class Convite(Base):
     papel: Mapped[str] = mapped_column(PapelEscola)
     token_hash: Mapped[str] = mapped_column(unique=True)
     criado_por: Mapped[uuid.UUID] = mapped_column(ForeignKey("usuarios.id"))
-    expira_em: Mapped[datetime]
-    aceito_em: Mapped[datetime | None]
-    criado_em: Mapped[datetime] = mapped_column(server_default=func.now())
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    aceito_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

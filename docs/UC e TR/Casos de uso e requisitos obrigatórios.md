@@ -305,6 +305,7 @@ Os limites ficam em `backend/app/config/limits.py`, uma classe de configuração
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | 15 | Validade do access token (RNF-01) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | 7 | Validade da sessão sem uso antes de pedir login de novo |
 | `REFRESH_REUSO_TOLERANCIA_SEGUNDOS` | 30 | Prazo em que um refresh token já trocado só é recusado (corrida entre abas); depois disso, todas as sessões do usuário são revogadas |
+| `ESPERA_REENVIO_EMAIL_SEGUNDOS` | 60 | Espera antes de tentar de novo um e-mail que falhou no SMTP (cresce a cada tentativa) |
 
 ## Limitações
 

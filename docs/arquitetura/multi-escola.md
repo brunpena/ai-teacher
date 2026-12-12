@@ -18,7 +18,7 @@ A arquitetura aqui é a versão completa, com as peças que um sistema desse por
 | Arquivos | Storage compatível com S3 (RustFS local, Cloudflare R2 em produção) |
 | IA | API compatível com OpenAI (LLM e embeddings) via SDK `openai` |
 | Auth | Própria: Argon2, PyJWT, cookies httpOnly |
-| E-mail | Resend |
+| E-mail | SMTP, enviado pelo worker com `smtplib` (Mailpit no dev) |
 | Observabilidade | Sentry (erros), Langfuse (chamadas ao LLM), logs JSON |
 | Deploy | Vercel (front), Render (API, worker, Redis) |
 
@@ -180,6 +180,7 @@ docker compose -f infra/docker-compose.yml up -d --build
 | Postgres | `localhost:5433` (5433 para não conflitar com um Postgres instalado na máquina) |
 | Redis | `localhost:6379` |
 | Storage S3 | `http://localhost:9000`, painel em `http://localhost:9001` (`aivo` / `aivo12345`) |
+| E-mail (Mailpit) | SMTP em `localhost:1025`, caixa de entrada em `http://localhost:8025` |
 
 O SvelteKit roda fora do Docker com `npm run dev`, apontando `API_URL` para `http://localhost:8000`. Para ver o balanceamento, rode `docker compose -f infra/docker-compose.yml logs -f lb` e faça algumas requisições: o `upstream=` alterna entre as réplicas. Para testar com mais instâncias: `--scale api=3` (o Nginx reconsulta o DNS a cada 10 s e inclui a nova réplica sozinho).
 
@@ -219,7 +220,7 @@ Cuidados que valem para produção:
 Cada fase termina com algo funcionando de ponta a ponta. As peças de escala (load balancer, réplicas, worker) já estão no compose desde a base, mas só passam a ter tráfego real a partir da fase 4.
 
 1. ✅ **Base local:** `docker-compose` com Postgres, Redis e storage; FastAPI com `/health`; migration inicial; SvelteKit com o proxy `api/[...caminho]`; `get_tenant` + RLS + teste de isolamento; Nginx com 2 réplicas; worker.
-2. **Auth e escolas** (em andamento): ✅ login, refresh com rotação, logout e `/auth/me` no backend; ✅ tela de login, renovação da sessão e áreas por papel no SvelteKit; falta cadastro por convite, verificação de e-mail, recuperação de senha, superadmin cria escola, convites.
+2. **Auth e escolas** (em andamento): ✅ login, refresh com rotação, logout e `/auth/me` no backend; ✅ tela de login, renovação da sessão e áreas por papel no SvelteKit; ✅ superadmin cria a escola e convida o primeiro admin (`POST /superadmin/escolas`, e-mail por SMTP pelo worker); falta a tela do superadmin, cadastro por convite, convites do admin, verificação de e-mail e recuperação de senha.
 3. **Disciplinas e tutor:** CRUD de disciplinas, professores e matrículas; tela de configuração do tutor.
 4. **Materiais e worker:** upload pré-assinado; tarefa `processar_material` no arq; chunks e embeddings.
 5. **Chat:** busca vetorial filtrada, prompt com fontes, SSE pela API, pelo Nginx e pelo SvelteKit; histórico.
