@@ -38,6 +38,7 @@ class Limits(BaseSettings):
     # ---------- Acesso (RNF-03, RN-16) ----------
     tentativas_login_por_minuto: int = Field(default=5, gt=0)
     tentativas_codigo_por_minuto: int = Field(default=5, gt=0)
+    senha_min_caracteres: int = Field(default=8, gt=0)  # cadastro por convite ou código (RF-01)
     janela_tentativas_segundos: int = Field(default=60, gt=0)  # o "por minuto" acima
 
     # ---------- Prazos ----------

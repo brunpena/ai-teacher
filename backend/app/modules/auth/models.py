@@ -20,6 +20,8 @@ class Usuario(Base):
     nome: Mapped[str]
     senha_hash: Mapped[str]
     email_verificado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Aceite do termo de uso (RNF-04: perguntas vão para um provedor de IA)
+    termos_aceitos_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_superadmin: Mapped[bool] = mapped_column(server_default="false")
     ativo: Mapped[bool] = mapped_column(server_default="true")
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

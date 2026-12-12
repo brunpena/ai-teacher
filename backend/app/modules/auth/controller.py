@@ -1,7 +1,8 @@
 """Rotas de autenticação. O SvelteKit chama estas rotas e guarda os tokens em cookies httpOnly.
 
 Não usam `get_tenant`: ainda não há sessão. A escola vem do `X-Escola-Slug`
-(subdomínio) e o vínculo é conferido no service antes de emitir o token.
+(subdomínio) e o vínculo é conferido no service antes de emitir o token. No
+convite, o service prende a sessão a essa escola antes de buscar (RLS).
 """
 
 from fastapi import APIRouter, Depends, Header, Request, Response, status
@@ -10,7 +11,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.security import AccessClaims
 from app.core.tenancy import get_claims
 from app.database import get_db
-from app.modules.auth.schemas import LoginEntrada, RefreshEntrada, SessaoOut, TokensOut
+from app.modules.auth.schemas import (
+    AceitarConvite,
+    ConviteInfo,
+    ConviteToken,
+    LoginEntrada,
+    RefreshEntrada,
+    SessaoOut,
+    TokensOut,
+)
 from app.modules.auth.service import AuthService, Origem
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -52,6 +61,24 @@ async def renovar(
 async def sair(dados: RefreshEntrada, service: AuthService = Depends(get_service)):
     await service.sair(dados.refresh_token)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/convites/consultar", response_model=ConviteInfo)
+async def ver_convite(
+    dados: ConviteToken,
+    origem: Origem = Depends(get_origem),
+    service: AuthService = Depends(get_service),
+):
+    return await service.ver_convite(dados.token, origem)
+
+
+@router.post("/convites/aceitar", response_model=TokensOut)
+async def aceitar_convite(
+    dados: AceitarConvite,
+    origem: Origem = Depends(get_origem),
+    service: AuthService = Depends(get_service),
+):
+    return await service.aceitar_convite(dados, origem)
 
 
 @router.get("/me", response_model=SessaoOut)

@@ -1,4 +1,7 @@
-"""Login, refresh com rotação, logout e sessão atual (UC-02, UC-05, RF-02, RF-03, RNF-01, RNF-03)."""
+"""Login, refresh, logout, sessão atual e aceite de convite.
+
+UC-01, UC-02, UC-05, RF-01, RF-02, RF-03, RF-05, RNF-01, RNF-03, RNF-04.
+"""
 
 import asyncio
 import ipaddress
@@ -6,10 +9,18 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_limits
-from app.core.exceptions import ForbiddenError, NotFoundError, TooManyRequestsError, UnauthorizedError
+from app.core.exceptions import (
+    AppError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    TooManyRequestsError,
+    UnauthorizedError,
+)
 from app.core.rate_limit import limpar_falhas, registrar_falha, tentativas_esgotadas
 from app.core.security import (
     AccessClaims,
@@ -23,7 +34,7 @@ from app.core.security import (
 from app.modules.auth.models import Sessao, Usuario
 from app.modules.auth.policies import credenciais_validas, pode_entrar_sem_escola
 from app.modules.auth.repository import AuthRepository
-from app.modules.auth.schemas import SessaoOut, TokensOut, UsuarioOut
+from app.modules.auth.schemas import AceitarConvite, ConviteInfo, SessaoOut, TokensOut, UsuarioOut
 from app.modules.escolas.models import Escola
 from app.modules.escolas.schemas import EscolaResumo
 from app.modules.escolas.service import EscolaService
@@ -153,6 +164,97 @@ class AuthService:
         if sessao is not None and sessao.revogada_em is None:
             sessao.revogada_em = datetime.now(UTC)
             await self.repository.commit()
+
+    # ---------- Aceitar convite (UC-01) ----------
+
+    async def ver_convite(self, token: str, origem: Origem) -> ConviteInfo:
+        escola = await self._escola_para_convite(origem.escola_slug)
+        convite = await self.escolas.convite_para_aceitar(escola, token)
+        conta = await self.repository.obter_usuario_por_email(convite.email)
+        return ConviteInfo(
+            escola=EscolaResumo.model_validate(escola),
+            email=convite.email,
+            papel=convite.papel,
+            expira_em=convite.expira_em,
+            conta_existente=conta is not None,
+        )
+
+    async def aceitar_convite(self, dados: AceitarConvite, origem: Origem) -> TokensOut:
+        """Cria a conta (ou confirma a existente pela senha), entra na escola e já abre a sessão.
+
+        A conta é sempre a do e-mail do convite (RN-09). Abrir o link recebido no
+        e-mail confirma o endereço, então o e-mail já fica verificado (RF-05).
+        """
+        escola = await self._escola_para_convite(origem.escola_slug)
+        convite = await self.escolas.convite_para_aceitar(escola, dados.token)
+        agora = datetime.now(UTC)
+
+        usuario = await self.repository.obter_usuario_por_email(convite.email)
+        if usuario is None:
+            usuario = await self._criar_conta(convite.email, dados, agora)
+        else:
+            await self._confirmar_conta(usuario, dados, origem)
+
+        if usuario.email_verificado_em is None:
+            usuario.email_verificado_em = agora
+        await self.escolas.registrar_aceite(convite, usuario.id, agora)
+        return await self._abrir_sessao(usuario, escola, convite.papel, origem)
+
+    async def _criar_conta(self, email: str, dados: AceitarConvite, agora: datetime) -> Usuario:
+        minimo = get_limits().senha_min_caracteres
+        if not dados.nome or len(dados.nome) < 2:
+            raise AppError("Informe seu nome.", code="NOME_OBRIGATORIO")
+        if len(dados.senha) < minimo:
+            raise AppError(f"A senha precisa ter pelo menos {minimo} caracteres.", code="SENHA_CURTA")
+        if not dados.aceite_termos:
+            raise AppError("Para criar a conta, aceite o termo de uso.", code="TERMOS_NAO_ACEITOS")
+
+        senha_hash = await asyncio.to_thread(hash_senha, dados.senha)
+        try:
+            return await self.repository.adicionar_usuario(
+                Usuario(
+                    email=email,
+                    nome=dados.nome,
+                    senha_hash=senha_hash,
+                    email_verificado_em=agora,
+                    termos_aceitos_em=agora,
+                )
+            )
+        except IntegrityError as exc:  # a mesma conta foi criada por outro convite no mesmo instante
+            raise ConflictError(
+                "Esta conta acabou de ser criada. Tente de novo.", code="CONTA_JA_EXISTE"
+            ) from exc
+
+    async def _confirmar_conta(self, usuario: Usuario, dados: AceitarConvite, origem: Origem) -> None:
+        """Conta existente: a senha atual prova que é o dono. Erros contam no mesmo limite do login."""
+        limits = get_limits()
+        chave = (usuario.email, origem.ip or "sem-ip")
+        if await tentativas_esgotadas(ESCOPO_LOGIN, chave, limits.tentativas_login_por_minuto):
+            raise TooManyRequestsError(
+                "Muitas tentativas. Aguarde um minuto e tente de novo.", code="LOGIN_BLOQUEADO"
+            )
+        if not usuario.ativo:
+            raise ForbiddenError("Sua conta está desativada.", code="CONTA_DESATIVADA")
+        if not await asyncio.to_thread(verificar_senha, dados.senha, usuario.senha_hash):
+            await registrar_falha(ESCOPO_LOGIN, chave, limits.janela_tentativas_segundos)
+            raise UnauthorizedError("Senha incorreta.", code="CREDENCIAIS_INVALIDAS")
+        await limpar_falhas(ESCOPO_LOGIN, chave)
+
+        if usuario.termos_aceitos_em is None:
+            if not dados.aceite_termos:
+                raise AppError("Para continuar, aceite o termo de uso.", code="TERMOS_NAO_ACEITOS")
+            usuario.termos_aceitos_em = datetime.now(UTC)
+
+    async def _escola_para_convite(self, slug: str | None) -> Escola:
+        """O convite sempre é aberto no subdomínio da escola que convidou."""
+        if not slug:
+            raise ForbiddenError("Escola não informada.", code="ESCOLA_NAO_INFORMADA")
+        escola = await self._escola_do_subdominio(slug)
+        if not escola.ativa:
+            raise ForbiddenError(
+                "O acesso a esta escola está temporariamente indisponível.", code="ESCOLA_SUSPENSA"
+            )
+        return escola
 
     # ---------- Sessão atual (RF-06) ----------
 

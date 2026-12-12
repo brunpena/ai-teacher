@@ -298,6 +298,7 @@ Os limites ficam em `backend/app/config/limits.py`, uma classe de configuração
 | `MAX_CARACTERES_MENSAGEM` | 4000 | Tamanho máximo de uma pergunta |
 | `TENTATIVAS_LOGIN_POR_MINUTO` | 5 | Tentativas de login por e-mail e IP |
 | `TENTATIVAS_CODIGO_POR_MINUTO` | 5 | Tentativas de código e senha de disciplina por aluno e IP |
+| `SENHA_MIN_CARACTERES` | 8 | Tamanho mínimo da senha ao criar a conta |
 | `VALIDADE_CONVITE_DIAS` | 7 | Prazo para aceitar um convite |
 | `RETENCAO_CONVERSAS_DIAS` | 180 | Tempo que as conversas ficam guardadas depois que a disciplina é arquivada |
 | `MAX_TENTATIVAS_PROCESSAMENTO` | 3 | Novas tentativas do worker antes de marcar um material como erro |

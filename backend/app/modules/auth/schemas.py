@@ -20,6 +20,35 @@ class RefreshEntrada(BaseModel):
     refresh_token: str = Field(min_length=10, max_length=200)
 
 
+class ConviteToken(BaseModel):
+    """O token vai no corpo, não na URL, para não aparecer em logs de acesso."""
+
+    token: str = Field(min_length=10, max_length=200)
+
+
+class AceitarConvite(ConviteToken):
+    """UC-01. Conta nova: nome, senha e aceite do termo. Conta existente: só a senha atual."""
+
+    nome: str | None = Field(default=None, max_length=120)
+    senha: str = Field(min_length=1, max_length=200)
+    aceite_termos: bool = False
+
+    @field_validator("nome")
+    @classmethod
+    def _limpar_nome(cls, valor: str | None) -> str | None:
+        return valor.strip() if valor else valor
+
+
+class ConviteInfo(BaseModel):
+    """O que a tela do convite precisa: de qual escola, para qual e-mail e se a conta já existe."""
+
+    escola: EscolaResumo
+    email: str
+    papel: str
+    expira_em: datetime
+    conta_existente: bool
+
+
 class UsuarioOut(BaseModel):
     id: uuid.UUID
     nome: str

@@ -19,6 +19,11 @@ class AuthRepository:
     async def obter_usuario_por_email(self, email: str) -> Usuario | None:
         return await self.db.scalar(select(Usuario).where(Usuario.email == email))
 
+    async def adicionar_usuario(self, usuario: Usuario) -> Usuario:
+        self.db.add(usuario)
+        await self.db.flush()
+        return usuario
+
     # ---------- Sessões ----------
 
     async def obter_sessao_por_hash(self, token_hash: str) -> Sessao | None:

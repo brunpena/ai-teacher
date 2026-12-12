@@ -25,6 +25,12 @@ class EscolaRepository:
             )
         )
 
+    async def obter_convite_por_hash(self, token_hash: str) -> Convite | None:
+        # Sob RLS: só acha convites da escola ativa. `for update`: dois aceites ao mesmo tempo não passam
+        return await self.db.scalar(
+            select(Convite).where(Convite.token_hash == token_hash).with_for_update()
+        )
+
     async def listar_com_resumo(self, agora: datetime) -> list[Row]:
         """Todas as escolas, com admins ativos e convites de admin pendentes.
 
@@ -57,7 +63,7 @@ class EscolaRepository:
         )
         return list(resultado)
 
-    async def adicionar(self, objeto: Escola | Convite) -> None:
+    async def adicionar(self, objeto: Escola | Convite | EscolaMembro) -> None:
         self.db.add(objeto)
         await self.db.flush()
         await self.db.refresh(objeto)

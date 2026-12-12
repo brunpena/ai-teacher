@@ -40,6 +40,11 @@ class ForbiddenError(AppError):
     code = "FORBIDDEN"
 
 
+class GoneError(AppError):
+    status_code = 410
+    code = "GONE"
+
+
 class TooManyRequestsError(AppError):
     status_code = 429
     code = "MUITAS_TENTATIVAS"

@@ -8,11 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_limits
 from app.core.email import Email, agendar_email, link_da_escola
-from app.core.exceptions import ConflictError
-from app.core.security import gerar_token_opaco
+from app.core.exceptions import ConflictError, GoneError, NotFoundError
+from app.core.security import gerar_token_opaco, hash_token
 from app.database import definir_escola_ativa
-from app.modules.escolas.models import Convite, Escola
-from app.modules.escolas.policies import slug_reservado, vinculo_permite_entrar
+from app.modules.escolas.models import Convite, Escola, EscolaMembro
+from app.modules.escolas.policies import convite_pendente, slug_reservado, vinculo_permite_entrar
 from app.modules.escolas.repository import EscolaRepository
 
 logger = logging.getLogger(__name__)
@@ -76,6 +76,47 @@ class EscolaService:
         return escola, convite, enviado
 
     # ---------- Convites ----------
+
+    async def convite_para_aceitar(self, escola: Escola, token: str) -> Convite:
+        """Convite pendente desta escola com este token (UC-01, RN-09).
+
+        Prende a sessão à escola do subdomínio antes de buscar: o RLS esconde
+        convites de outras escolas, então um link de outra escola dá "não encontrado".
+        """
+        await definir_escola_ativa(self.db, escola.id)
+        convite = await self.repository.obter_convite_por_hash(hash_token(token))
+        if convite is None:
+            raise NotFoundError(
+                "Convite não encontrado. Confira o link ou peça um novo convite à escola.",
+                code="CONVITE_INVALIDO",
+            )
+        if convite.aceito_em is not None:
+            raise ConflictError(
+                "Este convite já foi usado. Entre com seu e-mail e senha.", code="CONVITE_JA_ACEITO"
+            )
+        if not convite_pendente(convite, datetime.now(UTC)):
+            raise GoneError("Este convite venceu. Peça um novo à sua escola.", code="CONVITE_EXPIRADO")
+        return convite
+
+    async def registrar_aceite(self, convite: Convite, usuario_id: uuid.UUID, agora: datetime) -> None:
+        """Cria o vínculo com o papel do convite e marca o convite como usado. Não faz commit.
+
+        RN-14: um papel por escola. Quem já é membro ativo não usa convite; membro
+        desativado (RF-16) que recebe convite novo volta, com o papel do convite.
+        """
+        vinculo = await self.repository.obter_vinculo(convite.escola_id, usuario_id)
+        if vinculo is not None and vinculo.ativo:
+            raise ConflictError(
+                "Você já faz parte desta escola. Entre com seu e-mail e senha.", code="JA_E_MEMBRO"
+            )
+        if vinculo is not None:
+            vinculo.ativo = True
+            vinculo.papel = convite.papel
+        else:
+            await self.repository.adicionar(
+                EscolaMembro(escola_id=convite.escola_id, usuario_id=usuario_id, papel=convite.papel)
+            )
+        convite.aceito_em = agora
 
     async def _novo_convite(
         self, escola: Escola, email: str, papel: str, criado_por: uuid.UUID
