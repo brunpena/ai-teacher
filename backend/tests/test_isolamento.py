@@ -12,17 +12,15 @@ Precisa do banco do docker compose com a migration aplicada:
 Ao criar endpoints de dados de escola, acrescente-os em ROTAS_POR_ESCOLA.
 """
 
-import asyncio
-import sys
 from uuid import UUID
 
 import pytest
+from apoio import banco_disponivel, novo_client, rodar
 from fastapi import APIRouter, Depends
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import get_settings
 from app.core.permissions import require
 from app.core.security import criar_access_token
 from app.core.tenancy import Tenant
@@ -30,32 +28,7 @@ from app.database import definir_usuario_ativo, get_db
 from app.database.session import get_admin_sessionmaker, get_sessionmaker
 from app.main import app
 
-
-# No Windows, o psycopg assíncrono não funciona com o loop padrão (Proactor)
-LOOP_FACTORY = asyncio.SelectorEventLoop if sys.platform == "win32" else None
-
-
-def rodar(coro):
-    return asyncio.run(coro, loop_factory=LOOP_FACTORY)
-
-
-def _banco_disponivel() -> bool:
-    settings = get_settings()
-    if not settings.database_url or not settings.migrations_database_url:
-        return False
-
-    async def _ping() -> None:
-        async with get_admin_sessionmaker()() as s:
-            await s.execute(text("select 1 from escolas limit 1"))
-
-    try:
-        rodar(_ping())
-        return True
-    except Exception:
-        return False
-
-
-pytestmark = pytest.mark.skipif(not _banco_disponivel(), reason="banco com a migration não disponível")
+pytestmark = pytest.mark.skipif(not banco_disponivel(), reason="banco com a migration não disponível")
 
 # Rota de teste que lê disciplinas SEM filtrar por escola: só o RLS separa os dados
 router = APIRouter()
@@ -129,8 +102,7 @@ def escolas() -> dict[str, tuple[UUID, UUID]]:
 
 @pytest.fixture(scope="module")
 def client() -> TestClient:
-    opcoes = {"loop_factory": LOOP_FACTORY} if LOOP_FACTORY else {}
-    return TestClient(app, backend_options=opcoes)
+    return novo_client(app)
 
 
 def _headers(escolas, dono_do_token: str, slug: str) -> dict[str, str]:

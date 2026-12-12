@@ -10,7 +10,7 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
-from app.config import get_settings
+from app.config import get_limits, get_settings
 from app.core.exceptions import UnauthorizedError
 
 _hasher = PasswordHasher()
@@ -59,7 +59,7 @@ def criar_access_token(
         "papel": papel,
         "sa": is_superadmin,
         "iat": agora,
-        "exp": agora + timedelta(minutes=settings.access_token_expire_minutes),
+        "exp": agora + timedelta(minutes=get_limits().access_token_expire_minutes),
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 

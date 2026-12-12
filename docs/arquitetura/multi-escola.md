@@ -113,7 +113,7 @@ O navegador só fala com o SvelteKit, exceto no upload, que vai direto ao storag
 3. O FastAPI aplica o rate limit (slowapi com storage no Redis, 5 tentativas por minuto por IP e e-mail), confere a senha com Argon2 e confere se o usuário é membro ativo da escola.
 4. Gera o access token (15 min, com `sub`, `esc` e `papel`) e o refresh token (7 dias, aleatório, salvo como hash em `sessoes`).
 5. O SvelteKit grava os dois em cookies `httpOnly`, `Secure`, `SameSite=Lax` no domínio do front (`aivo_access` e `aivo_refresh`).
-6. Quando o access token vence, o `hooks.server.ts` chama `POST /auth/refresh`, que troca o refresh token por um novo par e revoga o antigo (rotação).
+6. Quando o access token vence, o `hooks.server.ts` chama `POST /auth/refresh`, que troca o refresh token por um novo par e revoga o antigo (rotação). Um token já trocado que volta dentro de `REFRESH_REUSO_TOLERANCIA_SEGUNDOS` (corrida entre abas) só é recusado; depois desse prazo é tratado como roubo e todas as sessões do usuário são revogadas.
 
 ### Chat com RAG em streaming
 
@@ -219,7 +219,7 @@ Cuidados que valem para produção:
 Cada fase termina com algo funcionando de ponta a ponta. As peças de escala (load balancer, réplicas, worker) já estão no compose desde a base, mas só passam a ter tráfego real a partir da fase 4.
 
 1. ✅ **Base local:** `docker-compose` com Postgres, Redis e storage; FastAPI com `/health`; migration inicial; SvelteKit com o proxy `api/[...caminho]`; `get_tenant` + RLS + teste de isolamento; Nginx com 2 réplicas; worker.
-2. **Auth e escolas:** cadastro, login, refresh, logout, verificação de e-mail; superadmin cria escola; convites.
+2. **Auth e escolas** (em andamento): ✅ login, refresh com rotação, logout e `/auth/me` no backend; falta tela de login no SvelteKit, cadastro por convite, verificação de e-mail, recuperação de senha, superadmin cria escola, convites.
 3. **Disciplinas e tutor:** CRUD de disciplinas, professores e matrículas; tela de configuração do tutor.
 4. **Materiais e worker:** upload pré-assinado; tarefa `processar_material` no arq; chunks e embeddings.
 5. **Chat:** busca vetorial filtrada, prompt com fontes, SSE pela API, pelo Nginx e pelo SvelteKit; histórico.

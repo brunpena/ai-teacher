@@ -26,7 +26,7 @@ backend/
 │   │   ├── security.py        # Argon2, JWT, tokens opacos (refresh, e-mail, convite)
 │   │   ├── tenancy.py         # get_claims, get_tenant (escola ativa), require_superadmin
 │   │   ├── permissions.py     # Mapa papel -> ações e require("acao")
-│   │   ├── rate_limit.py      # slowapi com storage no Redis
+│   │   ├── rate_limit.py      # slowapi no Redis + contador de tentativas (login, código)
 │   │   ├── redis.py           # Cliente Redis e enfileirar() para o worker
 │   │   ├── storage.py         # S3: URLs pré-assinadas, download, bucket
 │   │   ├── observability.py   # Logs JSON, request_id, Sentry, X-Internal-Key
@@ -38,7 +38,7 @@ backend/
 │       ├── base.py            # Base declarativa dos models
 │       └── session.py         # Engines, get_db (com RLS), get_admin_db (sem RLS), escola ativa
 ├── alembic/                   # Migrations (rodam com MIGRATIONS_DATABASE_URL)
-├── tests/                     # pytest; inclui test_isolamento.py
+├── tests/                     # pytest; test_isolamento.py, test_auth.py e apoio.py (utilitários)
 ├── Dockerfile                 # Uma imagem para API, worker e migrations
 ├── requirements.txt
 └── requirements-dev.txt
@@ -308,7 +308,7 @@ app.include_router(disciplinas_router)
 4. **Erros de negócio** são exceções de `app/core/exceptions.py`. O service não importa `HTTPException`; o handler converte em `{"code", "message"}`.
 5. **Transação é do service**: o repository faz `flush`, o service chama `commit` quando a operação inteira deu certo.
 6. **IA só por `core/ai`**, **arquivos só por `core/storage`**, **fila só por `core/redis.enfileirar`**.
-7. **Rate limit** nas rotas sensíveis (login, envio de mensagem) com `@limiter.limit(...)` de `core/rate_limit.py`.
+7. **Rate limit** nas rotas sensíveis com `@limiter.limit(...)` de `core/rate_limit.py`. Quando a chave depende do corpo (ex.: e-mail + IP no login), o service usa `tentativas_esgotadas` / `registrar_falha` / `limpar_falhas` do mesmo arquivo, com o limite vindo de `config/limits.py`.
 8. **Nomes de domínio em português** (tabelas, colunas, módulos, classes como `Disciplina`); termos técnicos podem ficar em inglês (`controller`, `repository`, `get_db`). Comentários e mensagens ao usuário em português.
 9. **Rotas sempre `async def`**, já que banco, Redis e IA são assíncronos.
 

@@ -6,6 +6,8 @@ from app.core.exceptions import register_exception_handlers
 from app.core.observability import configurar_logs, configurar_middlewares, configurar_sentry
 from app.core.rate_limit import configurar_rate_limit
 from app.core.redis import fechar_conexoes
+from app.modules.auth.controller import router as auth_router
+from app.modules.escolas.controller import router as escolas_router
 
 configurar_logs()
 configurar_sentry()
@@ -24,10 +26,9 @@ configurar_rate_limit(app)
 configurar_middlewares(app)
 
 # Routers dos módulos (app/modules/<modulo>/controller.py).
-# Ao criar um módulo, registre aqui:
-#   from app.modules.disciplinas.controller import router as disciplinas_router
-#   app.include_router(disciplinas_router)
 # Padrão completo em docs/arquitetura/backend.md
+app.include_router(auth_router)
+app.include_router(escolas_router)
 
 
 @app.get("/health")

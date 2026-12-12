@@ -37,8 +37,7 @@ class Settings(BaseSettings):
     # Auth
     jwt_secret: str = JWT_SECRET_LOCAL
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 15
-    refresh_token_expire_days: int = 7
+    # Prazos dos tokens ficam em config/limits.py
     # Header secreto que só o servidor do SvelteKit envia (vazio = não exige)
     internal_key: str | None = None
 

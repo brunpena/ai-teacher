@@ -1,0 +1,55 @@
+"""Limites do sistema (RNF-16): único lugar com limites numéricos, prazos e tentativas.
+
+Cada valor tem um padrão e pode ser trocado por variável de ambiente com o
+mesmo nome em maiúsculas (ex.: `MSGS_POR_ALUNO_DIA=80`), sem mudar código.
+A tabela completa está em docs/UC e TR/Casos de uso e requisitos obrigatórios.md.
+
+Nenhum limite fixo fora deste arquivo: ao precisar de um novo, acrescente aqui.
+"""
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.config.settings import BACKEND_DIR
+
+
+class Limits(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        extra="ignore",
+    )
+
+    # ---------- Materiais (RN-13) ----------
+    max_upload_mb: int = Field(default=50, gt=0)
+    max_paginas_por_arquivo: int = Field(default=500, gt=0)
+    max_arquivos_por_disciplina: int = Field(default=100, gt=0)
+    tipos_aceitos: list[str] = ["pdf"]
+    max_tentativas_processamento: int = Field(default=3, ge=0)
+
+    # ---------- Chat (RN-07) ----------
+    # Padrão por escola; a coluna escolas.limite_msgs_aluno_dia ajusta cada uma
+    msgs_por_aluno_dia: int = Field(default=50, gt=0)
+    max_caracteres_mensagem: int = Field(default=4000, gt=0)
+
+    # ---------- Acesso (RNF-03, RN-16) ----------
+    tentativas_login_por_minuto: int = Field(default=5, gt=0)
+    tentativas_codigo_por_minuto: int = Field(default=5, gt=0)
+    janela_tentativas_segundos: int = Field(default=60, gt=0)  # o "por minuto" acima
+
+    # ---------- Prazos ----------
+    access_token_expire_minutes: int = Field(default=15, gt=0)
+    refresh_token_expire_days: int = Field(default=7, gt=0)
+    # Refresh token já trocado que chega de novo dentro deste prazo é tratado como
+    # corrida entre abas (só recusa). Depois dele, como roubo: revoga todas as sessões.
+    refresh_reuso_tolerancia_segundos: int = Field(default=30, ge=0)
+    validade_convite_dias: int = Field(default=7, gt=0)  # RN-09
+    retencao_conversas_dias: int = Field(default=180, gt=0)  # RN-17
+
+
+@lru_cache
+def get_limits() -> Limits:
+    return Limits()

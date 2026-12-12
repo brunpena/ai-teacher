@@ -40,6 +40,11 @@ class ForbiddenError(AppError):
     code = "FORBIDDEN"
 
 
+class TooManyRequestsError(AppError):
+    status_code = 429
+    code = "MUITAS_TENTATIVAS"
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _handle_app_error(_: Request, exc: AppError) -> JSONResponse:
