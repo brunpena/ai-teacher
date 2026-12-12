@@ -40,6 +40,8 @@ class Limits(BaseSettings):
     tentativas_codigo_por_minuto: int = Field(default=5, gt=0)
     senha_min_caracteres: int = Field(default=8, gt=0)  # cadastro por convite ou código (RF-01)
     janela_tentativas_segundos: int = Field(default=60, gt=0)  # o "por minuto" acima
+    # E-mails de uma lista colada no convite do admin (RF-11)
+    max_convites_por_envio: int = Field(default=200, gt=0)
 
     # ---------- Prazos ----------
     access_token_expire_minutes: int = Field(default=15, gt=0)

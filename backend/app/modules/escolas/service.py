@@ -8,12 +8,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_limits
 from app.core.email import Email, agendar_email, link_da_escola
-from app.core.exceptions import ConflictError, GoneError, NotFoundError
+from app.core.exceptions import AppError, ConflictError, GoneError, NotFoundError
 from app.core.security import gerar_token_opaco, hash_token
 from app.database import definir_escola_ativa
 from app.modules.escolas.models import Convite, Escola, EscolaMembro
-from app.modules.escolas.policies import convite_pendente, slug_reservado, vinculo_permite_entrar
+from app.modules.escolas.policies import (
+    convite_pendente,
+    slug_reservado,
+    status_do_convite,
+    vinculo_permite_entrar,
+)
 from app.modules.escolas.repository import EscolaRepository
+from app.modules.escolas.schemas import normalizar_email
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +81,88 @@ class EscolaService:
         enviado = await self._enviar_convite(escola, convite, token)
         return escola, convite, enviado
 
-    # ---------- Convites ----------
+    # ---------- Convites do admin (sessão sob RLS, presa à escola do admin) ----------
+
+    async def listar_convites(self, status: str | None) -> list[tuple[Convite, str]]:
+        """Convites da escola ativa, do mais novo ao mais antigo, com a situação de cada um."""
+        agora = datetime.now(UTC)
+        convites = await self.repository.listar_convites(status, agora)
+        return [(convite, status_do_convite(convite, agora)) for convite in convites]
+
+    async def convidar(
+        self, escola_id: uuid.UUID, emails: list[str], papel: str, criado_por: uuid.UUID
+    ) -> tuple[list[tuple[Convite, bool]], list[tuple[str, str]]]:
+        """UC-08 / RF-11: convida um ou vários e-mails com o mesmo papel.
+
+        Cada e-mail recusado volta com o motivo, sem impedir os outros. Quem já é
+        membro ativo não recebe convite (RN-14). Convite vencido para o mesmo
+        e-mail é renovado (RF-12); convite ainda pendente fica como está.
+        Devolve os convites com o resultado da fila e os e-mails recusados.
+        """
+        limite = get_limits().max_convites_por_envio
+        if len(emails) > limite:
+            raise AppError(f"Envie no máximo {limite} e-mails de cada vez.", code="MUITOS_EMAILS")
+
+        validos: list[str] = []
+        recusados: list[tuple[str, str]] = []
+        for email in emails:
+            try:
+                validos.append(normalizar_email(email))
+            except ValueError:
+                recusados.append((email, "email_invalido"))
+
+        escola = await self.repository.obter(escola_id)
+        if escola is None:
+            raise NotFoundError("Escola não encontrada.", code="ESCOLA_NAO_ENCONTRADA")
+        membros = await self.repository.emails_de_membros_ativos(escola_id, validos) if validos else set()
+        em_aberto = await self.repository.convites_em_aberto(validos) if validos else {}
+
+        agora = datetime.now(UTC)
+        prontos: list[tuple[Convite, str]] = []
+        try:
+            for email in validos:
+                existente = em_aberto.get(email)
+                if email in membros:
+                    recusados.append((email, "ja_e_membro"))
+                elif existente is not None and convite_pendente(existente, agora):
+                    recusados.append((email, "convite_pendente"))
+                elif existente is not None:
+                    existente.papel = papel
+                    existente.criado_por = criado_por
+                    prontos.append((existente, self._renovar_token(existente)))
+                else:
+                    prontos.append(await self._novo_convite(escola, email, papel, criado_por))
+            await self.repository.commit()
+        except IntegrityError as exc:  # outro envio criou um convite para o mesmo e-mail agora há pouco
+            await self.repository.rollback()
+            raise ConflictError(
+                "Outro envio para estes e-mails aconteceu agora há pouco. Confira a lista e tente de novo.",
+                code="CONVITE_EM_ANDAMENTO",
+            ) from exc
+
+        convidados = [
+            (convite, await self._enviar_convite(escola, convite, token)) for convite, token in prontos
+        ]
+        return convidados, recusados
+
+    async def reenviar_convite(self, escola_id: uuid.UUID, convite_id: uuid.UUID) -> tuple[Convite, bool]:
+        """RF-12: gera um link novo com prazo novo. O link anterior para de funcionar."""
+        convite = await self.repository.obter_convite(convite_id)
+        if convite is None:
+            raise NotFoundError("Convite não encontrado.", code="CONVITE_NAO_ENCONTRADO")
+        if convite.aceito_em is not None:
+            raise ConflictError("Este convite já foi aceito.", code="CONVITE_JA_ACEITO")
+        if await self.repository.emails_de_membros_ativos(escola_id, [convite.email]):
+            raise ConflictError("Esta pessoa já faz parte da escola.", code="JA_E_MEMBRO")
+
+        escola = await self.repository.obter(escola_id)
+        if escola is None:
+            raise NotFoundError("Escola não encontrada.", code="ESCOLA_NAO_ENCONTRADA")
+        token = self._renovar_token(convite)
+        await self.repository.commit()
+        return convite, await self._enviar_convite(escola, convite, token)
+
+    # ---------- Aceite (UC-01) ----------
 
     async def convite_para_aceitar(self, escola: Escola, token: str) -> Convite:
         """Convite pendente desta escola com este token (UC-01, RN-09).
@@ -133,6 +220,14 @@ class EscolaService:
         )
         await self.repository.adicionar(convite)
         return convite, token
+
+    @staticmethod
+    def _renovar_token(convite: Convite) -> str:
+        """Troca o token e reabre o prazo. Só o hash fica no banco, então o link antigo morre."""
+        token, token_hash = gerar_token_opaco()
+        convite.token_hash = token_hash
+        convite.expira_em = datetime.now(UTC) + timedelta(days=get_limits().validade_convite_dias)
+        return token
 
     async def _enviar_convite(self, escola: Escola, convite: Convite, token: str) -> bool:
         """Enfileira o e-mail. Se a fila falhar, o convite continua salvo e pode ser reenviado (RF-12)."""

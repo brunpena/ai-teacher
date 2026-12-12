@@ -209,8 +209,9 @@ def test_convite_so_vale_uma_vez(client, dados):
         ({"aceite_termos": False}, "TERMOS_NAO_ACEITOS"),
     ],
 )
-def test_conta_nova_exige_nome_senha_e_termo(client, dados, campos, codigo):
-    email = f"invalida-{codigo.lower()}{DOMINIO}"
+def test_conta_nova_exige_nome_senha_e_termo(client, dados, campos, codigo, request):
+    # Um e-mail por caso (ex.: campos1-nome_obrigatorio): só cabe um convite em aberto por e-mail
+    email = f"invalida-{request.node.callspec.id.lower()}{DOMINIO}"
     token = _convite(dados, "conv-a", email)
     resposta = _aceitar(client, token, **campos)
     assert resposta.status_code == 400
