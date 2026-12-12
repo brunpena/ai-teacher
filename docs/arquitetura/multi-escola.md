@@ -219,7 +219,7 @@ Cuidados que valem para produção:
 Cada fase termina com algo funcionando de ponta a ponta. As peças de escala (load balancer, réplicas, worker) já estão no compose desde a base, mas só passam a ter tráfego real a partir da fase 4.
 
 1. ✅ **Base local:** `docker-compose` com Postgres, Redis e storage; FastAPI com `/health`; migration inicial; SvelteKit com o proxy `api/[...caminho]`; `get_tenant` + RLS + teste de isolamento; Nginx com 2 réplicas; worker.
-2. **Auth e escolas** (em andamento): ✅ login, refresh com rotação, logout e `/auth/me` no backend; falta tela de login no SvelteKit, cadastro por convite, verificação de e-mail, recuperação de senha, superadmin cria escola, convites.
+2. **Auth e escolas** (em andamento): ✅ login, refresh com rotação, logout e `/auth/me` no backend; ✅ tela de login, renovação da sessão e áreas por papel no SvelteKit; falta cadastro por convite, verificação de e-mail, recuperação de senha, superadmin cria escola, convites.
 3. **Disciplinas e tutor:** CRUD de disciplinas, professores e matrículas; tela de configuração do tutor.
 4. **Materiais e worker:** upload pré-assinado; tarefa `processar_material` no arq; chunks e embeddings.
 5. **Chat:** busca vetorial filtrada, prompt com fontes, SSE pela API, pelo Nginx e pelo SvelteKit; histórico.

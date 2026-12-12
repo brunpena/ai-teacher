@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Style guide interno (docs/design/DESIGN.md, seção 9). Todo componente novo entra aqui.
 	import PainelTokens from '#componentes/design/painel-tokens.svelte';
+	import VitrineComponentes from '#componentes/design/vitrine-componentes.svelte';
 	import { storeTema } from '#store/store-tema.svelte.ts';
 </script>
 
@@ -27,6 +28,11 @@
 		<div class="mt-8 grid gap-5 lg:grid-cols-2">
 			<PainelTokens titulo="Tema claro" />
 			<PainelTokens titulo="Tema escuro" escuro />
+		</div>
+
+		<div class="mt-5 grid gap-5 lg:grid-cols-2">
+			<VitrineComponentes titulo="Componentes · claro" />
+			<VitrineComponentes titulo="Componentes · escuro" escuro />
 		</div>
 	</div>
 </main>

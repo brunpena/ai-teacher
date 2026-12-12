@@ -1,9 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { API_URL, INTERNAL_KEY } from '$app/env/private';
-
-/** Cookies httpOnly com os tokens da API (gravados pelo SvelteKit no login). */
-export const COOKIE_ACCESS = 'aivo_access';
-export const COOKIE_REFRESH = 'aivo_refresh';
+import { COOKIE_ACCESS } from '#lib/server/sessao.ts';
 
 /** Headers da requisição original que seguem para o FastAPI. */
 const HEADERS_REPASSADOS = ['accept', 'content-type', 'x-request-id'];
