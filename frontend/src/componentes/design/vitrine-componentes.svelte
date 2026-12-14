@@ -9,6 +9,10 @@
 	import CartaoAcesso from '#componentes/disciplinas/cartao-acesso.svelte';
 	import FormularioTutor from '#componentes/disciplinas/formulario-tutor.svelte';
 	import ListaAlunos from '#componentes/disciplinas/lista-alunos.svelte';
+	import ListaEscolas from '#componentes/superadmin/lista-escolas.svelte';
+	import ListaUsoEscolas from '#componentes/superadmin/lista-uso-escolas.svelte';
+	import ModalCadastrarEscola from '#componentes/superadmin/modal-cadastrar-escola.svelte';
+	import ResumoUso from '#componentes/superadmin/resumo-uso.svelte';
 	import PageHeader from '#componentes/layout/page-header.svelte';
 	import {
 		Abas,
@@ -31,6 +35,7 @@
 	import { CAMINHOS, type NomeIcone } from '#componentes/ui/icones.ts';
 	import { ITENS_POR_PAPEL } from '#lib/navegacao.ts';
 	import { storeToast } from '#store/store-toast.svelte.ts';
+	import type { EscolaNaLista, UsoPorEscola } from '#tipos/index.ts';
 
 	// Componentes base e de acesso num tema. Usado na rota /design.
 	let { titulo, escuro = false }: { titulo: string; escuro?: boolean } = $props();
@@ -83,6 +88,53 @@
 		tutor_nome: 'Tutor de Lógica',
 		tutor_liberado: true,
 		professores: [{ usuario_id: 'p1', nome: 'Ana Souza', email: null }]
+	};
+	let modalEscolaAberto = $state(false);
+
+	const escolasExemplo: EscolaNaLista[] = [
+		{
+			id: '1',
+			nome: 'Escola Alfa',
+			slug: 'alfa',
+			ativa: true,
+			criado_em: '2026-12-01T10:00:00Z',
+			admins: 1,
+			convites_admin_pendentes: 0
+		},
+		{
+			id: '2',
+			nome: 'Escola Beta',
+			slug: 'beta',
+			ativa: false,
+			criado_em: '2026-12-10T10:00:00Z',
+			admins: 0,
+			convites_admin_pendentes: 1
+		}
+	];
+	const usoExemplo: UsoPorEscola = {
+		dias: 30,
+		desde: '2026-11-15',
+		ate: '2026-12-14',
+		escolas: [
+			{
+				escola_id: '1',
+				nome: 'Escola Alfa',
+				slug: 'alfa',
+				tokens_entrada: 1200000,
+				tokens_saida: 380000,
+				alunos_ativos: 84,
+				tokens_por_aluno_ativo: 19167
+			},
+			{
+				escola_id: '2',
+				nome: 'Escola Beta',
+				slug: 'beta',
+				tokens_entrada: 240000,
+				tokens_saida: 90000,
+				alunos_ativos: 12,
+				tokens_por_aluno_ativo: 27500
+			}
+		]
 	};
 	const icones = Object.keys(CAMINHOS) as NomeIcone[];
 	const abas = [
@@ -303,5 +355,16 @@
 		<FormularioTutor disciplinaId="exemplo" tutorInicial={tutorExemplo} />
 		<CartaoAcesso disciplinaId="exemplo" acessoInicial={acessoExemplo} />
 		<ListaAlunos disciplinaId="exemplo" alunosIniciais={alunosExemplo} />
+	</div>
+
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Painel do superadmin</p>
+		<div class="flex flex-wrap items-center gap-3">
+			<Botao onclick={() => (modalEscolaAberto = true)}>Cadastrar escola</Botao>
+		</div>
+		<ModalCadastrarEscola bind:aberto={modalEscolaAberto} />
+		<ListaEscolas escolas={escolasExemplo} />
+		<ResumoUso uso={usoExemplo} />
+		<ListaUsoEscolas uso={usoExemplo} />
 	</div>
 </section>
