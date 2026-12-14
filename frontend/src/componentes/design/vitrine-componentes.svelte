@@ -13,6 +13,14 @@
 	import ListaUsoEscolas from '#componentes/superadmin/lista-uso-escolas.svelte';
 	import ModalCadastrarEscola from '#componentes/superadmin/modal-cadastrar-escola.svelte';
 	import ResumoUso from '#componentes/superadmin/resumo-uso.svelte';
+	import CredenciaisDisciplina from '#componentes/escola/credenciais-disciplina.svelte';
+	import FormularioConvite from '#componentes/escola/formulario-convite.svelte';
+	import FormularioDisciplina from '#componentes/escola/formulario-disciplina.svelte';
+	import ListaConvites from '#componentes/escola/lista-convites.svelte';
+	import ListaDisciplinasAdmin from '#componentes/escola/lista-disciplinas-admin.svelte';
+	import ListaMembros from '#componentes/escola/lista-membros.svelte';
+	import ProfessoresDaDisciplina from '#componentes/escola/professores-da-disciplina.svelte';
+	import ResultadoConvites from '#componentes/escola/resultado-convites.svelte';
 	import PageHeader from '#componentes/layout/page-header.svelte';
 	import AreaEnvio from '#componentes/materiais/area-envio.svelte';
 	import AvisoSemMaterial from '#componentes/materiais/aviso-sem-material.svelte';
@@ -22,6 +30,7 @@
 	import {
 		Abas,
 		AlternarTema,
+		AreaTexto,
 		Aviso,
 		Badge,
 		Botao,
@@ -34,6 +43,7 @@
 		LinhaLista,
 		ListCard,
 		Modal,
+		Selecao,
 		StatCard,
 		Toast
 	} from '#componentes/ui/index.ts';
@@ -155,6 +165,105 @@
 		criado_em: '2026-12-14T10:00:00Z',
 		processado_em: null
 	});
+	let credenciaisAbertas = $state(false);
+	const sfx = $derived(escuro ? '-escuro' : '-claro');
+	const membrosDemo = [
+		{
+			usuario_id: 'u1',
+			nome: 'Ana Souza',
+			email: 'ana@escola.edu.br',
+			papel: 'professor' as const,
+			ativo: true,
+			criado_em: '2026-08-03T10:00:00Z'
+		},
+		{
+			usuario_id: 'u2',
+			nome: 'Carlos Lima',
+			email: 'carlos@escola.edu.br',
+			papel: 'aluno' as const,
+			ativo: true,
+			criado_em: '2026-09-12T10:00:00Z'
+		},
+		{
+			usuario_id: 'u3',
+			nome: 'Marta Reis',
+			email: 'marta@escola.edu.br',
+			papel: 'aluno' as const,
+			ativo: false,
+			criado_em: '2026-09-20T10:00:00Z'
+		}
+	];
+	const convitesDemo = [
+		{
+			id: 'c1',
+			email: 'novo@escola.edu.br',
+			papel: 'aluno',
+			expira_em: '2026-12-21T10:00:00Z',
+			status: 'pendente' as const,
+			criado_em: '2026-12-14T10:00:00Z',
+			aceito_em: null
+		},
+		{
+			id: 'c2',
+			email: 'joao@escola.edu.br',
+			papel: 'professor',
+			expira_em: '2026-12-10T10:00:00Z',
+			status: 'aceito' as const,
+			criado_em: '2026-12-03T10:00:00Z',
+			aceito_em: '2026-12-04T10:00:00Z'
+		},
+		{
+			id: 'c3',
+			email: 'antigo@escola.edu.br',
+			papel: 'aluno',
+			expira_em: '2026-11-20T10:00:00Z',
+			status: 'expirado' as const,
+			criado_em: '2026-11-13T10:00:00Z',
+			aceito_em: null
+		}
+	];
+	const resultadoDemo = {
+		convidados: [
+			{
+				id: 'c1',
+				email: 'novo@escola.edu.br',
+				papel: 'aluno',
+				expira_em: '2026-12-21T10:00:00Z',
+				enviado: true
+			}
+		],
+		recusados: [
+			{ email: 'ana@escola.edu.br', motivo: 'ja_e_membro' as const },
+			{ email: 'sem-arroba', motivo: 'email_invalido' as const }
+		]
+	};
+	const disciplinasDemo = [
+		{
+			id: 'd1',
+			nome: 'Lógica de Programação',
+			codigo: 'LP-2027-1',
+			periodo: '2027/1',
+			descricao: null,
+			arquivada: false,
+			arquivada_em: null,
+			criado_em: '2026-12-01T10:00:00Z',
+			tutor_nome: null,
+			tutor_liberado: false
+		},
+		{
+			id: 'd2',
+			nome: 'Cálculo I',
+			codigo: null,
+			periodo: '2026/2',
+			descricao: null,
+			arquivada: true,
+			arquivada_em: '2026-12-10T10:00:00Z',
+			criado_em: '2026-02-01T10:00:00Z',
+			tutor_nome: null,
+			tutor_liberado: false
+		}
+	];
+	const nada = async () => true;
 	const icones = Object.keys(CAMINHOS) as NomeIcone[];
 	const abas = [
 		{ rotulo: 'Painel', href: '#painel' },
@@ -427,6 +536,63 @@
 			material={modalRemoverAberto ? materialExemplo('pronto') : null}
 			onconfirmar={() => (modalRemoverAberto = false)}
 			oncancelar={() => (modalRemoverAberto = false)}
+		/>
+	</div>
+
+	<div class="flex flex-col gap-4">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Área do admin da escola</p>
+		<div class="grid gap-4 sm:grid-cols-2">
+			<Selecao id="demo-selecao{sfx}" rotulo="Seleção">
+				<option>Todos</option>
+				<option>Ativos</option>
+			</Selecao>
+			<AreaTexto id="demo-area{sfx}" rotulo="Área de texto" dica="Uma dica abaixo do campo." />
+		</div>
+		<ListaMembros
+			sufixoId={sfx}
+			membros={membrosDemo}
+			usuarioAtualId="u1"
+			ondesativar={nada}
+			onreativar={nada}
+		/>
+		<FormularioConvite sufixoId={sfx} onenviar={nada} />
+		<ResultadoConvites resultado={resultadoDemo} onfechar={() => {}} />
+		<ListaConvites sufixoId={sfx} convites={convitesDemo} onreenviar={() => {}} />
+		<ListaDisciplinasAdmin
+			sufixoId={sfx}
+			disciplinas={disciplinasDemo}
+			onarquivar={() => {}}
+			ondesarquivar={() => {}}
+		/>
+		<Card>
+			<FormularioDisciplina
+				idBase="demo-disciplina{sfx}"
+				rotuloEnviar="Criar disciplina"
+				onenviar={nada}
+			/>
+		</Card>
+		<ProfessoresDaDisciplina
+			sufixoId={sfx}
+			professores={[{ usuario_id: 'u1', nome: 'Ana Souza', email: 'ana@escola.edu.br' }]}
+			candidatos={membrosDemo}
+			onatribuir={nada}
+			onremover={nada}
+		/>
+		<div>
+			<Botao variante="secundario" onclick={() => (credenciaisAbertas = true)}>
+				Ver código e senha iniciais
+			</Botao>
+		</div>
+		<CredenciaisDisciplina
+			disciplina={credenciaisAbertas
+				? {
+						...disciplinasDemo[0],
+						professores: [],
+						codigo_acesso: 'LP-2027-1',
+						senha_acesso: 'k7Qp-92xd'
+					}
+				: null}
+			onfechar={() => (credenciaisAbertas = false)}
 		/>
 	</div>
 </section>
