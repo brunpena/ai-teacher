@@ -1,4 +1,7 @@
 <script lang="ts">
+	import CardDisciplina from '#componentes/aluno/card-disciplina.svelte';
+	import ModalEntrarDisciplina from '#componentes/aluno/modal-entrar-disciplina.svelte';
+	import FormularioEntrarCodigo from '#componentes/auth/formulario-entrar-codigo.svelte';
 	import BotaoSair from '#componentes/auth/botao-sair.svelte';
 	import ConviteIndisponivel from '#componentes/auth/convite-indisponivel.svelte';
 	import MarcaAivo from '#componentes/auth/marca-aivo.svelte';
@@ -30,6 +33,20 @@
 	let { titulo, escuro = false }: { titulo: string; escuro?: boolean } = $props();
 
 	let modalAberto = $state(false);
+	let modalEntrarAberto = $state(false);
+	const disciplinaExemplo = {
+		id: 'exemplo',
+		nome: 'Lógica de Programação',
+		codigo: 'LOG-101',
+		periodo: '2026/1',
+		descricao: null,
+		arquivada: false,
+		arquivada_em: null,
+		criado_em: '2026-02-01T00:00:00Z',
+		tutor_nome: 'Tutor de Lógica',
+		tutor_liberado: true,
+		professores: [{ usuario_id: 'p1', nome: 'Ana Souza', email: null }]
+	};
 	const icones = Object.keys(CAMINHOS) as NomeIcone[];
 	const abas = [
 		{ rotulo: 'Painel', href: '#painel' },
@@ -205,6 +222,31 @@
 		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Acesso</p>
 		<MarcaAivo />
 		<PainelMarca class="min-h-[420px]" />
+	</div>
+
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Área do aluno</p>
+		<div class="grid gap-4 sm:grid-cols-2">
+			<CardDisciplina disciplina={disciplinaExemplo} />
+			<CardDisciplina
+				disciplina={{ ...disciplinaExemplo, tutor_liberado: false, professores: [], periodo: null }}
+			/>
+		</div>
+		<div>
+			<Botao variante="primario" onclick={() => (modalEntrarAberto = true)}>
+				Abrir modal “Entrar em uma disciplina”
+			</Botao>
+			<ModalEntrarDisciplina
+				bind:aberto={modalEntrarAberto}
+				erro="Código ou senha da disciplina incorretos."
+			/>
+		</div>
+		<div class="rounded-card border border-line bg-card p-6">
+			<FormularioEntrarCodigo
+				modo="nova"
+				erros={{ senha: 'A senha precisa de pelo menos 8 caracteres.' }}
+			/>
+		</div>
 	</div>
 
 	<div class="flex flex-col gap-3">

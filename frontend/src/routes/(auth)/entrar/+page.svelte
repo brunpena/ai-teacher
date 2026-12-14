@@ -1,0 +1,69 @@
+<script lang="ts">
+	import FormularioEntrarCodigo from '#componentes/auth/formulario-entrar-codigo.svelte';
+	import MarcaAivo from '#componentes/auth/marca-aivo.svelte';
+	import PainelMarca from '#componentes/auth/painel-marca.svelte';
+	import { AlternarTema } from '#componentes/ui/index.ts';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+</script>
+
+<svelte:head>
+	<title>Entrar na disciplina · aivo</title>
+</svelte:head>
+
+<main class="min-h-dvh bg-canvas p-3 sm:p-4">
+	<div
+		class="grid min-h-[calc(100dvh-1.5rem)] gap-4 rounded-shell border border-line bg-surface p-3 sm:min-h-[calc(100dvh-2rem)] sm:p-4 lg:grid-cols-[1.05fr_1fr]"
+	>
+		<PainelMarca class="hidden lg:flex" />
+
+		<section class="flex flex-col px-3 py-3 sm:px-6">
+			<header class="flex items-center justify-between gap-4">
+				<MarcaAivo tamanho={30} class="lg:invisible" />
+				<AlternarTema />
+			</header>
+
+			<div class="flex flex-1 items-center justify-center py-10">
+				<div
+					class="w-full max-w-[460px] rounded-card border border-line bg-card p-6 shadow-card sm:p-8"
+				>
+					{#if data.escolaSlug}
+						<span
+							class="inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-ink"
+						>
+							Escola: {data.escolaSlug}
+						</span>
+					{/if}
+
+					<h1
+						class="mt-4 font-display text-[30px] leading-tight font-bold tracking-[-0.02em] text-ink sm:text-[32px]"
+					>
+						Entre na sua disciplina
+					</h1>
+					<p class="mt-1 mb-6 text-sm text-ink-2">
+						Use o código e a senha que o professor passou. Se ainda não tem conta, crie uma agora.
+					</p>
+
+					<FormularioEntrarCodigo
+						modo={data.modo}
+						erro={form?.erro ?? null}
+						erros={form?.erros ?? {}}
+						valores={form?.valores ?? {}}
+						senhaMinima={data.senhaMinima}
+					/>
+				</div>
+			</div>
+
+			<p class="text-center text-xs text-ink-3">
+				Professor ou administrador?
+				<a
+					href="/login"
+					class="font-medium text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+				>
+					Entre pelo login
+				</a>.
+			</p>
+		</section>
+	</div>
+</main>
