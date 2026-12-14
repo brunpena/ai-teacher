@@ -14,6 +14,11 @@
 	import ModalCadastrarEscola from '#componentes/superadmin/modal-cadastrar-escola.svelte';
 	import ResumoUso from '#componentes/superadmin/resumo-uso.svelte';
 	import PageHeader from '#componentes/layout/page-header.svelte';
+	import AreaEnvio from '#componentes/materiais/area-envio.svelte';
+	import AvisoSemMaterial from '#componentes/materiais/aviso-sem-material.svelte';
+	import ItemEnvio from '#componentes/materiais/item-envio.svelte';
+	import ItemMaterial from '#componentes/materiais/item-material.svelte';
+	import ModalRemoverMaterial from '#componentes/materiais/modal-remover-material.svelte';
 	import {
 		Abas,
 		AlternarTema,
@@ -136,6 +141,20 @@
 			}
 		]
 	};
+	let modalRemoverAberto = $state(false);
+	const materialExemplo = (status: 'pendente' | 'processando' | 'pronto' | 'erro') => ({
+		id: status,
+		disciplina_id: 'd',
+		titulo: 'Aula 3 - Lógica de Programação.pdf',
+		tipo: 'slide' as const,
+		status,
+		erro: status === 'erro' ? 'Não foi possível ler o texto deste PDF.' : null,
+		paginas: 24,
+		tamanho_bytes: 2_400_000,
+		mime: 'application/pdf',
+		criado_em: '2026-12-14T10:00:00Z',
+		processado_em: null
+	});
 	const icones = Object.keys(CAMINHOS) as NomeIcone[];
 	const abas = [
 		{ rotulo: 'Painel', href: '#painel' },
@@ -366,5 +385,48 @@
 		<ListaEscolas escolas={escolasExemplo} />
 		<ResumoUso uso={usoExemplo} />
 		<ListaUsoEscolas uso={usoExemplo} />
+	</div>
+
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Materiais</p>
+		<AvisoSemMaterial />
+		<AreaEnvio onselecionar={() => {}} />
+		<ul class="divide-y divide-line rounded-card border border-line px-5">
+			<ItemEnvio
+				envio={{
+					chave: 1,
+					nome: 'Aula 4.pdf',
+					tamanho: 3_100_000,
+					progresso: 60,
+					etapa: 'enviando',
+					erro: null
+				}}
+				ondescartar={() => {}}
+			/>
+			<ItemEnvio
+				envio={{
+					chave: 2,
+					nome: 'Aula 5.pdf',
+					tamanho: 3_100_000,
+					progresso: 0,
+					etapa: 'erro',
+					erro: 'Arquivo acima do limite.'
+				}}
+				ondescartar={() => {}}
+			/>
+			{#each ['pendente', 'processando', 'pronto', 'erro'] as const as status (status)}
+				<ItemMaterial material={materialExemplo(status)} onremover={() => {}} />
+			{/each}
+		</ul>
+		<div>
+			<Botao variante="secundario" onclick={() => (modalRemoverAberto = true)}>
+				Abrir confirmação de remoção
+			</Botao>
+		</div>
+		<ModalRemoverMaterial
+			material={modalRemoverAberto ? materialExemplo('pronto') : null}
+			onconfirmar={() => (modalRemoverAberto = false)}
+			oncancelar={() => (modalRemoverAberto = false)}
+		/>
 	</div>
 </section>
