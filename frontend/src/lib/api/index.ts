@@ -1,4 +1,9 @@
-// Conectores da API (um arquivo por módulo do backend: auth.ts, disciplinas.ts...).
-// Todos usam o client de #lib/api-client.ts. Reexporte aqui: export * from './auth';
+// Conectores da API, um por módulo do backend. Todos usam `api` de #lib/api-client.ts.
 // Padrão em docs/arquitetura/frontend.md
-export {};
+export * from './auth.ts';
+export * from './disciplinas.ts';
+export * from './materiais.ts';
+export * from './chat.ts';
+export * from './estatisticas.ts';
+export * from './escolas.ts';
+export * from './superadmin.ts';
