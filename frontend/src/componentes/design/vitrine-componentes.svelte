@@ -1,4 +1,6 @@
 <script lang="ts">
+	import BarChartCard from '#componentes/dashboard/bar-chart-card.svelte';
+	import DonutCard from '#componentes/dashboard/donut-card.svelte';
 	import BotaoSair from '#componentes/auth/botao-sair.svelte';
 	import ConviteIndisponivel from '#componentes/auth/convite-indisponivel.svelte';
 	import MarcaAivo from '#componentes/auth/marca-aivo.svelte';
@@ -31,6 +33,17 @@
 
 	let modalAberto = $state(false);
 	const icones = Object.keys(CAMINHOS) as NomeIcone[];
+	const barrasExemplo = [3, 8, 5, 12, 9, 4, 7].map((valor, i) => ({
+		rotulo: `${String(8 + i).padStart(2, '0')}/12`,
+		valor
+	}));
+	const fatiasExemplo = [
+		{ rotulo: 'Recursão', valor: 18 },
+		{ rotulo: 'Vetores', valor: 12 },
+		{ rotulo: 'Ponteiros', valor: 9 },
+		{ rotulo: 'Laços', valor: 6 },
+		{ rotulo: 'Funções', valor: 3 }
+	];
 	const abas = [
 		{ rotulo: 'Painel', href: '#painel' },
 		{ rotulo: 'Materiais', href: '#materiais' },
@@ -214,6 +227,19 @@
 				titulo="Este convite venceu"
 				descricao="O prazo para aceitar o convite acabou."
 			/>
+		</div>
+	</div>
+
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Gráficos do painel</p>
+		<div class="grid gap-4 lg:grid-cols-3">
+			<BarChartCard
+				class="lg:col-span-2"
+				titulo="Perguntas por dia"
+				subtitulo="Últimos 7 dias"
+				dados={barrasExemplo}
+			/>
+			<DonutCard titulo="Assuntos mais perguntados" dados={fatiasExemplo} />
 		</div>
 	</div>
 </section>
