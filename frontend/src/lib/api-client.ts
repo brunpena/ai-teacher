@@ -8,7 +8,7 @@
 
 export type Query = Record<string, string | number | boolean | null | undefined>;
 
-const MENSAGEM_REDE =
+export const MENSAGEM_REDE =
 	'Não foi possível falar com o servidor. Verifique sua conexão e tente de novo.';
 const MENSAGEM_PADRAO = 'Algo deu errado. Tente de novo.';
 
@@ -61,7 +61,8 @@ function lerJson(corpo: string): unknown {
 	}
 }
 
-function erroDaResposta(status: number, corpo: string): ErroApi {
+/** Converte uma resposta de erro (status + corpo em texto) em `ErroApi`. Usado também pelo stream do chat. */
+export function erroDaResposta(status: number, corpo: string): ErroApi {
 	const json = lerJson(corpo);
 
 	if (json && typeof json === 'object') {

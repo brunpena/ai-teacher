@@ -28,7 +28,15 @@ export const CAMINHOS = {
 	envelope: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM3 7l9 6 9-6',
 	mais: 'M12 5v14M5 12h14',
 	reticencias: 'M5 12h.01M12 12h.01M19 12h.01',
-	'seta-cima-direita': 'M7 17L17 7M8 7h9v9'
+	'seta-cima-direita': 'M7 17L17 7M8 7h9v9',
+	enviar: 'M12 19V5M6 11l6-6 6 6',
+	parar: 'M8 8h8v8H8z',
+	'polegar-cima':
+		'M7 11v9H4v-9h3ZM7 11l4-8a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.3 20H7',
+	'polegar-baixo':
+		'M17 13V4h3v9h-3ZM17 13l-4 8a2 2 0 0 1-2-2v-4H5.5a2 2 0 0 1-2-2.3l1.2-7A2 2 0 0 1 6.7 4H17',
+	menu: 'M4 7h16M4 12h16M4 17h10',
+	recarregar: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7'
 } as const;
 
 export type NomeIcone = keyof typeof CAMINHOS;

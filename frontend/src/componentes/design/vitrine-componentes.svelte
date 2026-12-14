@@ -4,6 +4,15 @@
 	import FormularioEntrarCodigo from '#componentes/auth/formulario-entrar-codigo.svelte';
 	import BarChartCard from '#componentes/dashboard/bar-chart-card.svelte';
 	import DonutCard from '#componentes/dashboard/donut-card.svelte';
+	import AvaliacaoResposta from '#componentes/chat/avaliacao-resposta.svelte';
+	import AvisoTeste from '#componentes/chat/aviso-teste.svelte';
+	import BolhaAluno from '#componentes/chat/bolha-aluno.svelte';
+	import CaixaMensagem from '#componentes/chat/caixa-mensagem.svelte';
+	import ChipFonte from '#componentes/chat/chip-fonte.svelte';
+	import IndicadorDigitacao from '#componentes/chat/indicador-digitacao.svelte';
+	import ListaConversas from '#componentes/chat/lista-conversas.svelte';
+	import RespostaTutor from '#componentes/chat/resposta-tutor.svelte';
+	import type { Conversa, Fonte } from '#tipos/index.ts';
 	import BotaoSair from '#componentes/auth/botao-sair.svelte';
 	import ConviteIndisponivel from '#componentes/auth/convite-indisponivel.svelte';
 	import MarcaAivo from '#componentes/auth/marca-aivo.svelte';
@@ -278,6 +287,49 @@
 		{ rotulo: 'Laços', valor: 6 },
 		{ rotulo: 'Funções', valor: 3 }
 	];
+	// Exemplos do chat (UC-18 a UC-21, UC-15)
+	let textoDemo = $state('');
+	let avaliacaoDemo = $state<number | null>(1);
+	const fontesDemo: Fonte[] = [
+		{
+			chunk_id: 1,
+			material_id: 'demo-1',
+			titulo: 'Aula 3 - Lógica de Programação',
+			pagina: 12,
+			removido: false
+		},
+		{ chunk_id: 2, material_id: 'demo-2', titulo: 'Apostila de Vetores', pagina: 4, removido: true }
+	];
+	const respostaDemo = [
+		'Um laço `for` repete o bloco um número conhecido de vezes [1]:',
+		'',
+		'```python',
+		'for i in range(3):',
+		'    print(i)  # 0, 1, 2',
+		'```',
+		'',
+		'A soma dos $n$ primeiros naturais é $$\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}$$'
+	].join('\n');
+	const conversasDemo: Conversa[] = [
+		{
+			id: 'c1',
+			disciplina_id: 'd',
+			titulo: 'Como funciona o laço for?',
+			teste: false,
+			criado_em: '2026-12-14T10:00:00Z',
+			atualizado_em: '2026-12-14T10:05:00Z'
+		},
+		{
+			id: 'c2',
+			disciplina_id: 'd',
+			titulo: 'Diferença entre vetor e matriz',
+			teste: false,
+			criado_em: '2026-12-13T15:00:00Z',
+			atualizado_em: '2026-12-13T15:20:00Z'
+		}
+	];
+	let conversaDemo = $state<string | null>('c1');
+
 	const abas = [
 		{ rotulo: 'Painel', href: '#painel' },
 		{ rotulo: 'Materiais', href: '#materiais' },
@@ -619,6 +671,50 @@
 				dados={barrasExemplo}
 			/>
 			<DonutCard titulo="Assuntos mais perguntados" dados={fatiasExemplo} />
+		</div>
+	</div>
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Chat com o tutor</p>
+		<div class="flex flex-col gap-5 rounded-card border border-line bg-card p-4">
+			<BolhaAluno conteudo="Como funciona o laço for em Python?" />
+			<RespostaTutor
+				nomeTutor="Prof. Ana (IA)"
+				conteudo={respostaDemo}
+				fontes={fontesDemo}
+				avaliavel
+				avaliacao={avaliacaoDemo}
+				onavaliar={(v: 1 | -1) => (avaliacaoDemo = v)}
+			/>
+			<BolhaAluno conteudo="E qual a capital da França?" />
+			<RespostaTutor
+				nomeTutor="Prof. Ana (IA)"
+				conteudo="Não encontrei esse assunto no material da disciplina. Leve a dúvida ao professor."
+				fontes={[]}
+			/>
+			<BolhaAluno
+				conteudo="Pergunta que ficou sem resposta"
+				podeTentarNovamente
+				ontentarnovamente={() => {}}
+			/>
+			<RespostaTutor nomeTutor="Prof. Ana (IA)" conteudo="Um laço" fontes={[]} gerando />
+		</div>
+		<div class="flex flex-wrap items-center gap-3">
+			<IndicadorDigitacao />
+			<ChipFonte fonte={fontesDemo[0]} onabrir={() => {}} />
+			<ChipFonte fonte={fontesDemo[1]} />
+			<AvaliacaoResposta valor={-1} onavaliar={() => {}} />
+		</div>
+		<CaixaMensagem bind:valor={textoDemo} onenviar={() => (textoDemo = '')} />
+		<CaixaMensagem gerando oncancelar={() => {}} onenviar={() => {}} />
+		<CaixaMensagem desabilitado motivoDesabilitado="Limite diário atingido." onenviar={() => {}} />
+		<AvisoTeste liberado={false} aviso="O tutor será liberado quando houver um material pronto." />
+		<div class="max-w-xs rounded-card border border-line bg-card p-4">
+			<ListaConversas
+				conversas={conversasDemo}
+				atualId={conversaDemo}
+				onselecionar={(id: string) => (conversaDemo = id)}
+				onnova={() => (conversaDemo = null)}
+			/>
 		</div>
 	</div>
 </section>
