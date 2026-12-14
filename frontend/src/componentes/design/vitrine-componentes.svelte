@@ -3,6 +3,9 @@
 	import ConviteIndisponivel from '#componentes/auth/convite-indisponivel.svelte';
 	import MarcaAivo from '#componentes/auth/marca-aivo.svelte';
 	import PainelMarca from '#componentes/auth/painel-marca.svelte';
+	import CartaoAcesso from '#componentes/disciplinas/cartao-acesso.svelte';
+	import FormularioTutor from '#componentes/disciplinas/formulario-tutor.svelte';
+	import ListaAlunos from '#componentes/disciplinas/lista-alunos.svelte';
 	import PageHeader from '#componentes/layout/page-header.svelte';
 	import {
 		Abas,
@@ -30,6 +33,40 @@
 	let { titulo, escuro = false }: { titulo: string; escuro?: boolean } = $props();
 
 	let modalAberto = $state(false);
+
+	const tutorExemplo = {
+		disciplina_id: 'exemplo',
+		nome: 'Prof. Ana (IA)',
+		instrucoes: 'Explique com exemplos do dia a dia e peça que o aluno tente antes.',
+		nivel_ajuda: 'guiado' as const,
+		nao_resolver_provas: true,
+		atualizado_em: '2026-12-14T12:00:00Z',
+		liberado: false,
+		aviso: 'O tutor só é liberado aos alunos quando houver material pronto.'
+	};
+	const acessoExemplo = {
+		codigo_acesso: 'LP-2027-1',
+		entradas_abertas: true,
+		senha_definida: true
+	};
+	const alunosExemplo = [
+		{
+			usuario_id: '1',
+			nome: 'Maria Souza',
+			email: 'maria@escola.br',
+			entrou_em: '2026-12-01T10:00:00Z',
+			ativa: true,
+			removida_em: null
+		},
+		{
+			usuario_id: '2',
+			nome: 'João Lima',
+			email: 'joao@escola.br',
+			entrou_em: '2026-12-02T10:00:00Z',
+			ativa: false,
+			removida_em: '2026-12-10T10:00:00Z'
+		}
+	];
 	const icones = Object.keys(CAMINHOS) as NomeIcone[];
 	const abas = [
 		{ rotulo: 'Painel', href: '#painel' },
@@ -215,5 +252,14 @@
 				descricao="O prazo para aceitar o convite acabou."
 			/>
 		</div>
+	</div>
+
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">
+			Disciplina: tutor, acesso e alunos
+		</p>
+		<FormularioTutor disciplinaId="exemplo" tutorInicial={tutorExemplo} />
+		<CartaoAcesso disciplinaId="exemplo" acessoInicial={acessoExemplo} />
+		<ListaAlunos disciplinaId="exemplo" alunosIniciais={alunosExemplo} />
 	</div>
 </section>
