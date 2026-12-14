@@ -64,6 +64,10 @@ ROTAS_POR_ESCOLA = [
     f"/disciplinas/{_ID}/alunos",
     f"/disciplinas/{_ID}/tutor",
     f"/disciplinas/{_ID}/painel",
+    f"/disciplinas/{_ID}/conversas",
+    f"/disciplinas/{_ID}/conversas/{_ID}/mensagens",
+    f"/disciplinas/{_ID}/teste/conversas",
+    f"/disciplinas/{_ID}/teste/conversas/{_ID}/mensagens",
 ]
 
 

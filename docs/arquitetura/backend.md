@@ -363,6 +363,23 @@ Os outros módulos usam o `DisciplinaService(db)`, nunca o repository, para obte
 
 Disciplina de outra escola dá 404 `DISCIPLINA_NAO_ENCONTRADA` em todos (o RLS esconde). O `MaterialService` expõe `disciplina_tem_material_pronto(id)`, `contar_prontos(id)` e `contar_prontos_por_disciplina(ids)`; o `disciplinas` o importa dentro do método, porque `materiais` importa o `DisciplinaService` no topo.
 
+### `chat`
+
+Rotas do aluno (`chat:usar` + matrícula ativa) e da área de teste do professor (`tutor:testar` + professor atribuído; conversas com `teste = true`, que funcionam antes de o tutor ser liberado e ficam fora do limite diário e do painel):
+
+| Rota | Faz |
+|---|---|
+| `GET` e `POST /disciplinas/{id}/conversas` | Lista as conversas do próprio aluno (mais recentes primeiro) e cria uma |
+| `GET .../conversas/{conversa_id}/mensagens` | Histórico com fontes; fonte de material removido vem com `removido: true` (RN-12) |
+| `POST .../conversas/{conversa_id}/mensagens` `{conteudo}` | Pergunta; resposta em SSE |
+| `POST .../mensagens/{mensagem_id}/tentar-novamente` | Gera de novo a resposta da última pergunta que ficou sem resposta; SSE; não conta no limite |
+| `POST .../mensagens/{mensagem_id}/avaliacao` `{valor: 1 \| -1}` | Avalia a resposta do tutor (pode trocar o voto) |
+| As mesmas sob `/disciplinas/{id}/teste/conversas...` | Área de teste do professor (sem avaliação) |
+
+Eventos SSE: `inicio` (`mensagem_id` da pergunta, `conversa_id`, `restantes`), `token` (`texto`), `fontes` (`fontes`), `fim` (`mensagem_id` da resposta, `tokens_entrada`, `tokens_saida`, `latencia_ms`, `sem_fonte`) e `erro` (`code`, `message`, `mensagem_id`, `pode_tentar_novamente`). Recusas antes do stream (matrícula, arquivada, tutor não liberado, `LIMITE_DIARIO` com `volta_em`) voltam como JSON comum.
+
+O `service.py` faz as checagens e salva a pergunta na sessão da requisição; o gerador do stream abre **sessões próprias** (`get_sessionmaker()` + `definir_escola_ativa`) para gravar a classificação e a resposta, e não segura conexão enquanto o LLM escreve. A busca vetorial fica no `repository.py` do chat e filtra por `escola_id` e `disciplina_id`, além do RLS (RN-04). O prompt é montado por funções puras no `service.py` (`montar_prompt`, `fontes_usadas`, `interpretar_classificacao`). Os tokens das chamadas auxiliares (classificação/reescrita e rótulo de assunto) são somados aos da resposta do tutor.
+
 ### `estatisticas`, retenção e exclusão de conta (fase 6)
 
 | Rota | Permissão | O que faz |

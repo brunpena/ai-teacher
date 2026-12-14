@@ -1,0 +1,56 @@
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class ConversaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    disciplina_id: uuid.UUID
+    titulo: str | None
+    teste: bool
+    criado_em: datetime
+    atualizado_em: datetime
+
+
+class FonteOut(BaseModel):
+    """Fonte de uma resposta (RF-31, UC-19). `removido`: o material saiu da disciplina (RN-12)."""
+
+    chunk_id: int | None = None
+    material_id: uuid.UUID
+    titulo: str
+    pagina: int | None = None
+    removido: bool = False
+
+
+class MensagemOut(BaseModel):
+    id: int
+    autor: Literal["aluno", "tutor"]
+    conteudo: str
+    fontes: list[FonteOut]
+    avaliacao: int | None
+    criado_em: datetime
+    # Pergunta do aluno que ficou sem resposta por falha do provedor (UC-18): pode tentar de novo
+    pode_tentar_novamente: bool = False
+
+
+class MensagemEnviar(BaseModel):
+    # O tamanho máximo vem de MAX_CARACTERES_MENSAGEM e é conferido no service (RNF-16)
+    conteudo: str = Field(min_length=1)
+
+    @field_validator("conteudo", mode="before")
+    @classmethod
+    def _limpar(cls, valor: object) -> object:
+        return valor.strip() if isinstance(valor, str) else valor
+
+
+class AvaliacaoEnviar(BaseModel):
+    valor: Literal[1, -1]  # útil / não útil (RF-33)
+
+
+class AvaliacaoOut(BaseModel):
+    mensagem_id: int
+    avaliacao: int

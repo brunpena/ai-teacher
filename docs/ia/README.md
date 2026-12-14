@@ -130,6 +130,8 @@ Parâmetros opcionais nas duas:
 
 - `temperature` (padrão `0.3`): quanto menor, mais previsível. Para um tutor que deve se apoiar no material, mantenha baixo.
 - `max_tokens`: limite de tamanho da resposta.
+- `model`: troca o modelo só nesta chamada (ex.: `tutores.modelo`); `None` usa `LLM_MODEL`.
+- `uso`: um `UsoTokens()` que a função preenche com modelo e tokens informados pelo provedor (no streaming, pede `stream_options.include_usage`). Sem ele, a chamada é a mesma de antes.
 
 ### Embeddings: `embed_texts()` e `embed_query()`
 
