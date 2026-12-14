@@ -13,11 +13,20 @@ class AppError(Exception):
     status_code = 400
     code = "BAD_REQUEST"
 
-    def __init__(self, message: str, *, code: str | None = None, extra: dict | None = None):
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str | None = None,
+        extra: dict | None = None,
+        dados: dict | None = None,
+    ):
         super().__init__(message)
         self.message = message
-        # Campos a mais na resposta (ex.: `volta_em` do limite diário); nunca sobrescrevem code/message
+        # Campos a mais no topo da resposta (ex.: `volta_em` do limite diário); nunca sobrescrevem code/message
         self.extra = extra or {}
+        # Informação extra para a tela (ex.: o material repetido); vai em "dados" na resposta
+        self.dados = dados
         if code:
             self.code = code
 
@@ -55,7 +64,7 @@ class TooManyRequestsError(AppError):
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _handle_app_error(_: Request, exc: AppError) -> JSONResponse:
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={**exc.extra, "code": exc.code, "message": exc.message},
-        )
+        conteudo = {**exc.extra, "code": exc.code, "message": exc.message}
+        if exc.dados is not None:
+            conteudo["dados"] = exc.dados
+        return JSONResponse(status_code=exc.status_code, content=conteudo)

@@ -334,6 +334,7 @@ Os limites ficam em `backend/app/config/limits.py`, uma classe de configuração
 | `MAX_CONVITES_POR_ENVIO` | 200 | E-mails que o admin pode convidar de uma vez (lista colada) |
 | `RETENCAO_CONVERSAS_DIAS` | 180 | Tempo que as conversas ficam guardadas depois que a disciplina é arquivada |
 | `MAX_TENTATIVAS_PROCESSAMENTO` | 3 | Novas tentativas do worker antes de marcar um material como erro |
+| `ESPERA_REPROCESSAMENTO_SEGUNDOS` | 30 | Espera antes de processar de novo um material que falhou (cresce a cada tentativa) |
 | `JANELA_TENTATIVAS_SEGUNDOS` | 60 | Janela das tentativas de login e de código ("por minuto") |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | 15 | Validade do access token (RNF-01) |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | 7 | Validade da sessão sem uso antes de pedir login de novo |

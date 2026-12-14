@@ -11,6 +11,7 @@ from app.modules.chat.controller import router as chat_router
 from app.modules.disciplinas.controller import router as disciplinas_router
 from app.modules.escolas.controller import router as escolas_router
 from app.modules.estatisticas.controller import router as estatisticas_router
+from app.modules.materiais.controller import router as materiais_router
 from app.modules.superadmin.controller import router as superadmin_router
 
 configurar_logs()
@@ -36,6 +37,7 @@ app.include_router(chat_router)
 app.include_router(disciplinas_router)
 app.include_router(escolas_router)
 app.include_router(estatisticas_router)
+app.include_router(materiais_router)
 app.include_router(superadmin_router)
 
 
