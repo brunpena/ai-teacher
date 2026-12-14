@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { chamarApi } from '#lib/server/api.ts';
 import { COOKIE_REFRESH, gravarTokens, limparTokens } from '#lib/server/sessao.ts';
-import type { ConviteApi, ErroApi, TokensApi } from '#tipos/index.ts';
+import type { ConviteApi, ErroApi, TokensApi, TokensComDisciplina } from '#tipos/index.ts';
 
 /**
  * Login, refresh e logout do lado do servidor do SvelteKit. Os tokens nunca
@@ -108,6 +108,56 @@ export async function aceitarConvite(
 	}
 
 	const tokens = (await resposta.json()) as TokensApi;
+	gravarTokens(event, tokens);
+	return { ok: true, tokens };
+}
+
+export type ResultadoCodigo =
+	{ ok: true; tokens: TokensComDisciplina } | { ok: false; erro: ErroApi; status: number };
+
+export interface DadosEntradaCodigo {
+	codigo: string;
+	senhaDisciplina: string;
+	email: string;
+	senha: string;
+	aceiteTermos: boolean;
+	/** Só no cadastro (conta nova). */
+	nome?: string;
+}
+
+/**
+ * UC-24 / RF-44: entra na disciplina com código e senha. Com `nome`, cria a conta de aluno
+ * no mesmo passo (`/auth/disciplina/cadastrar`); sem, confirma com a senha da conta
+ * existente (`/auth/disciplina/entrar`). No sucesso grava os cookies como o login.
+ */
+export async function entrarPorCodigo(
+	event: RequestEvent,
+	dados: DadosEntradaCodigo
+): Promise<ResultadoCodigo> {
+	const cadastro = dados.nome !== undefined;
+	let resposta: Response;
+	try {
+		resposta = await postJson(
+			event,
+			cadastro ? '/auth/disciplina/cadastrar' : '/auth/disciplina/entrar',
+			{
+				codigo: dados.codigo,
+				senha_disciplina: dados.senhaDisciplina,
+				email: dados.email,
+				senha: dados.senha,
+				aceite_termos: dados.aceiteTermos,
+				...(cadastro ? { nome: dados.nome } : {})
+			}
+		);
+	} catch {
+		return { ok: false, erro: ERRO_CONEXAO, status: 503 };
+	}
+	if (!resposta.ok) {
+		const erro = await lerErro(resposta, 'Confira os dados informados.');
+		return { ok: false, erro, status: resposta.status };
+	}
+
+	const tokens = (await resposta.json()) as TokensComDisciplina;
 	gravarTokens(event, tokens);
 	return { ok: true, tokens };
 }

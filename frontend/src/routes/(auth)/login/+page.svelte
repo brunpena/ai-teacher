@@ -60,7 +60,13 @@
 			</div>
 
 			<p class="text-center text-xs text-ink-3">
-				Não tem conta? Peça o convite à sua escola ou entre na disciplina com o código do professor.
+				Não tem conta? Peça o convite à sua escola.
+				<a
+					href="/entrar"
+					class="font-medium text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+				>
+					Tem um código de disciplina?
+				</a>
 			</p>
 		</section>
 	</div>
