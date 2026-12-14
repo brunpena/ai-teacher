@@ -39,7 +39,7 @@ backend/
 │       ├── base.py            # Base declarativa dos models
 │       └── session.py         # Engines, get_db (com RLS), get_admin_db (sem RLS), escola ativa
 ├── alembic/                   # Migrations (rodam com MIGRATIONS_DATABASE_URL)
-├── tests/                     # pytest; test_isolamento, test_auth, test_convites, test_convites_admin, test_membros, test_senha_e_email, test_superadmin, test_email e apoio.py
+├── tests/                     # pytest; test_isolamento, test_auth, test_convites, test_convites_admin, test_membros, test_senha_e_email, test_superadmin, test_email, test_disciplinas, test_entrada_codigo, test_tutor e apoio.py
 ├── Dockerfile                 # Uma imagem para API, worker e migrations
 ├── requirements.txt
 └── requirements-dev.txt
@@ -320,10 +320,48 @@ app.include_router(disciplinas_router)
 | `auth` | Cadastro, login, refresh, logout, verificação de e-mail, recuperação de senha, troca de escola ativa | 2 |
 | `escolas` | Escolas, membros e convites | 2 |
 | `superadmin` | Criação de escolas e visão global (usa `get_admin_db`); reaproveita o `EscolaService` | 2 |
-| `disciplinas` | Disciplinas, professores, matrículas e configuração do tutor | 3 |
+| `disciplinas` | Disciplinas, professores, código e senha de acesso, matrículas e configuração do tutor | 3 |
 | `materiais` | URL de upload, registro, status e a tarefa `processar_material` (extração, chunks, embeddings) | 4 |
 | `chat` | Conversas, mensagens, busca vetorial, prompt e SSE | 5 |
 | `estatisticas` | Painéis do professor e do admin | 6 |
+
+Os models das fases 3 a 6 já existem (migration `0004`): `disciplinas/models.py` (`Disciplina`, `DisciplinaProfessor`, `Matricula`, `Tutor`), `materiais/models.py` (`Material`, `Chunk`) e `chat/models.py` (`Conversa`, `Mensagem`).
+
+### `disciplinas`
+
+Rotas (todas com `require(...)`; a checagem fina fica nas policies do módulo):
+
+| Rota | Permissão | Quem, na prática |
+|---|---|---|
+| `GET /disciplinas` | `disciplina:ver` | Admin: todas da escola. Professor: as suas. Aluno: as com matrícula ativa, com `tutor_liberado` (RN-10) e `arquivada` (RN-11) |
+| `POST /disciplinas` | `disciplina:criar` | Admin. Gera o código de acesso, a senha (volta só nesta resposta) e o tutor padrão |
+| `GET /disciplinas/{id}` | `disciplina:ver` | Detalhe com professores; contagens de alunos e materiais só para admin e professor |
+| `PATCH /disciplinas/{id}` | `disciplina:editar` | Admin: nome, código acadêmico, período, descrição |
+| `POST /disciplinas/{id}/arquivar` e `/desarquivar` | `disciplina:arquivar` | Admin |
+| `POST /disciplinas/{id}/professores`, `DELETE .../professores/{usuario_id}` | `disciplina:atribuir_professor` | Admin; só professor ativo da escola |
+| `GET` e `PATCH /disciplinas/{id}/acesso`, `POST .../acesso/senha` | `disciplina:acesso` | Admin e professor atribuído: código, entradas abertas, senha nova |
+| `POST /disciplinas/entrar` | `disciplina:entrar` | Aluno logado entra com código e senha |
+| `GET /disciplinas/{id}/alunos`, `POST .../alunos/{usuario_id}/remover` e `/readmitir` | `matricula:gerenciar` | Admin e professor atribuído |
+| `GET /disciplinas/{id}/tutor` | `tutor:ver` | Admin e professor atribuído |
+| `PUT /disciplinas/{id}/tutor` | `tutor:configurar` | Só o professor atribuído |
+
+Quem ainda não tem conta, ou tem conta mas não é aluno da escola, entra pelas rotas públicas do `auth`: `POST /auth/disciplina/cadastrar` (cria a conta) e `POST /auth/disciplina/entrar` (confirma com a senha da conta). As tentativas erradas de código e senha contam em `TENTATIVAS_CODIGO_POR_MINUTO` por usuário (ou e-mail) e IP.
+
+Os outros módulos usam o `DisciplinaService(db)`, nunca o repository, para obter a disciplina já com a regra de acesso aplicada:
+
+| Método | Garante | Erro |
+|---|---|---|
+| `obter_para_ver(tenant, id)` | Admin, professor atribuído ou aluno com matrícula ativa | 403 `NAO_E_PROFESSOR_DA_DISCIPLINA` / `SEM_MATRICULA` |
+| `obter_para_gerenciar(tenant, id)` | Admin ou professor atribuído | 403 `NAO_E_PROFESSOR_DA_DISCIPLINA` |
+| `obter_para_professor(tenant, id)` | Só o professor atribuído | 403 `NAO_E_PROFESSOR_DA_DISCIPLINA` |
+| `obter_para_aluno(tenant, id)` | Aluno com matrícula ativa (vale para arquivada: ler o histórico) | 403 `SEM_MATRICULA` |
+| `obter_para_perguntar(tenant, id)` | Aluno com matrícula ativa, disciplina não arquivada e tutor liberado | 403 `SEM_MATRICULA`, 409 `DISCIPLINA_ARQUIVADA` / `TUTOR_NAO_LIBERADO` |
+| `garantir_aberta(disciplina)` | Disciplina não arquivada (RN-11) | 409 `DISCIPLINA_ARQUIVADA` |
+| `tutor_liberado(id)`, `garantir_tutor_liberado(id)` | Ao menos um material pronto (RN-10) | 409 `TUTOR_NAO_LIBERADO` |
+| `obter_tutor(id)` | Configuração do tutor (sem checar permissão) | |
+| `ids_professores(id)`, `ids_visiveis(tenant)`, `listar_arquivadas_antes(corte)` | Apoio a painéis e retenção | |
+
+Disciplina de outra escola dá 404 `DISCIPLINA_NAO_ENCONTRADA` em todos (o RLS esconde). O `MaterialService` expõe `disciplina_tem_material_pronto(id)`, `contar_prontos(id)` e `contar_prontos_por_disciplina(ids)`; o `disciplinas` o importa dentro do método, porque `materiais` importa o `DisciplinaService` no topo.
 
 ## Rodando e testando
 

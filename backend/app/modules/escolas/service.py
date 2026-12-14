@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_limits
 from app.core.email import Email, agendar_email, link_da_escola
-from app.core.exceptions import AppError, ConflictError, GoneError, NotFoundError
+from app.core.exceptions import AppError, ConflictError, ForbiddenError, GoneError, NotFoundError
 from app.core.security import gerar_token_opaco, hash_token
 from app.database import definir_escola_ativa
 from app.modules.escolas.models import Convite, Escola, EscolaMembro
@@ -52,6 +52,33 @@ class EscolaService:
         await definir_escola_ativa(self.db, escola.id, usuario_id)
         vinculo = await self.repository.obter_vinculo(escola.id, usuario_id)
         return vinculo.papel if vinculo_permite_entrar(vinculo) else None
+
+    async def obter_vinculo(self, escola_id: uuid.UUID, usuario_id: uuid.UUID) -> EscolaMembro | None:
+        """Vínculo do usuário na escola ativa da sessão (ativo ou não). Usado pelas disciplinas (RF-14)."""
+        return await self.repository.obter_vinculo(escola_id, usuario_id)
+
+    async def vincular_aluno(self, escola_id: uuid.UUID, usuario_id: uuid.UUID) -> None:
+        """Vínculo de aluno criado ao entrar numa disciplina com código e senha (UC-24). Sem commit.
+
+        RN-14: um papel por escola, então quem já é admin ou professor aqui não vira
+        aluno. Membro desativado pelo admin (RF-16) não volta sozinho pelo código.
+        """
+        vinculo = await self.repository.obter_vinculo(escola_id, usuario_id)
+        if vinculo is None:
+            await self.repository.adicionar(
+                EscolaMembro(escola_id=escola_id, usuario_id=usuario_id, papel="aluno")
+            )
+            return
+        if vinculo.papel != "aluno":
+            raise ConflictError(
+                "Sua conta já participa desta escola com outro papel. Uma conta tem um só papel"
+                " em cada escola: use outro e-mail para entrar como aluno.",
+                code="PAPEL_DIFERENTE_NA_ESCOLA",
+            )
+        if not vinculo.ativo:
+            raise ForbiddenError(
+                "Seu acesso a esta escola foi desativado. Fale com a escola.", code="MEMBRO_DESATIVADO"
+            )
 
     # ---------- Superadmin (sessão de get_admin_db) ----------
 

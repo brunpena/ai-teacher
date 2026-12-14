@@ -1,6 +1,7 @@
 """Login, refresh, logout, sessão atual, aceite de convite, recuperação de senha e verificação de e-mail.
 
-UC-01, UC-02, UC-03, UC-05, RF-01, RF-02, RF-03, RF-04, RF-05, RNF-01, RNF-03, RNF-04.
+UC-01, UC-02, UC-03, UC-05, UC-24, RF-01, RF-02, RF-03, RF-04, RF-05, RF-44, RNF-01, RNF-03,
+RNF-04, RN-14, RN-16.
 """
 
 import asyncio
@@ -34,17 +35,22 @@ from app.core.security import (
     senha_precisa_rehash,
     verificar_senha,
 )
+from app.database import definir_escola_ativa
 from app.modules.auth.models import Sessao, TokenEmail, Usuario
 from app.modules.auth.policies import credenciais_validas, pode_entrar_sem_escola
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.schemas import (
     AceitarConvite,
+    CadastroPorCodigo,
     ConviteInfo,
+    EntradaPorCodigo,
     RedefinirSenha,
     SessaoOut,
+    TokensComDisciplina,
     TokensOut,
     UsuarioOut,
 )
+from app.modules.disciplinas.service import DisciplinaService
 from app.modules.escolas.models import Escola
 from app.modules.escolas.schemas import EscolaResumo
 from app.modules.escolas.service import EscolaService
@@ -101,6 +107,7 @@ def _ip_valido(ip: str | None) -> str | None:
 
 class AuthService:
     def __init__(self, db: AsyncSession):
+        self.db = db
         self.repository = AuthRepository(db)
         self.escolas = EscolaService(db)
 
@@ -225,7 +232,9 @@ class AuthService:
 
         usuario = await self.repository.obter_usuario_por_email(convite.email)
         if usuario is None:
-            usuario = await self._criar_conta(convite.email, dados, agora)
+            usuario = await self._criar_conta(
+                convite.email, dados.nome, dados.senha, dados.aceite_termos, agora, email_verificado=True
+            )
         else:
             await self._confirmar_conta(usuario, dados, origem)
 
@@ -234,23 +243,32 @@ class AuthService:
         await self.escolas.registrar_aceite(convite, usuario.id, agora)
         return await self._abrir_sessao(usuario, escola, convite.papel, origem)
 
-    async def _criar_conta(self, email: str, dados: AceitarConvite, agora: datetime) -> Usuario:
+    async def _criar_conta(
+        self,
+        email: str,
+        nome: str | None,
+        senha: str,
+        aceite_termos: bool,
+        agora: datetime,
+        email_verificado: bool,
+    ) -> Usuario:
+        """Conta nova (RF-01). Pelo convite o e-mail já fica verificado; pelo código, não (RF-05)."""
         minimo = get_limits().senha_min_caracteres
-        if not dados.nome or len(dados.nome) < 2:
+        if not nome or len(nome) < 2:
             raise AppError("Informe seu nome.", code="NOME_OBRIGATORIO")
-        if len(dados.senha) < minimo:
+        if len(senha) < minimo:
             raise AppError(f"A senha precisa ter pelo menos {minimo} caracteres.", code="SENHA_CURTA")
-        if not dados.aceite_termos:
+        if not aceite_termos:
             raise AppError("Para criar a conta, aceite o termo de uso.", code="TERMOS_NAO_ACEITOS")
 
-        senha_hash = await asyncio.to_thread(hash_senha, dados.senha)
+        senha_hash = await asyncio.to_thread(hash_senha, senha)
         try:
             return await self.repository.adicionar_usuario(
                 Usuario(
                     email=email,
-                    nome=dados.nome,
+                    nome=nome,
                     senha_hash=senha_hash,
-                    email_verificado_em=agora,
+                    email_verificado_em=agora if email_verificado else None,
                     termos_aceitos_em=agora,
                 )
             )
@@ -278,6 +296,75 @@ class AuthService:
             if not dados.aceite_termos:
                 raise AppError("Para continuar, aceite o termo de uso.", code="TERMOS_NAO_ACEITOS")
             usuario.termos_aceitos_em = datetime.now(UTC)
+
+    # ---------- Entrar na disciplina com código e senha (UC-24, RF-01, RF-44) ----------
+
+    async def cadastrar_por_codigo(self, dados: CadastroPorCodigo, origem: Origem) -> TokensComDisciplina:
+        """Visitante sem conta: confere código e senha da disciplina, cria a conta de aluno,
+        o vínculo com a escola e a matrícula, e já abre a sessão.
+
+        O código é conferido antes de olhar o e-mail: sem código válido a rota não
+        revela se o e-mail tem conta. E-mail com conta pede para entrar com a senha
+        (`/auth/disciplina/entrar`). Tudo numa transação: se a matrícula for recusada
+        (entradas fechadas, disciplina arquivada), a conta não é criada.
+        """
+        escola = await self._escola_para_convite(origem.escola_slug)
+        await definir_escola_ativa(self.db, escola.id)
+        disciplinas = DisciplinaService(self.db)
+        disciplina = await disciplinas.conferir_codigo(
+            dados.codigo, dados.senha_disciplina, (dados.email, origem.ip or "sem-ip")
+        )
+        if await self.repository.obter_usuario_por_email(dados.email) is not None:
+            raise ConflictError(
+                "Já existe uma conta com este e-mail. Entre com a senha da sua conta para usar o código.",
+                code="CONTA_JA_EXISTE",
+            )
+        usuario = await self._criar_conta(
+            dados.email, dados.nome, dados.senha, dados.aceite_termos, datetime.now(UTC), email_verificado=False
+        )
+        await self.escolas.vincular_aluno(escola.id, usuario.id)
+        await disciplinas.matricular(disciplina, usuario.id)
+        tokens = await self._abrir_sessao(usuario, escola, "aluno", origem)
+        # A conta não chegou por um link de e-mail: precisa verificar o endereço (RF-05)
+        await self.enviar_verificacao(usuario, escola)
+        return TokensComDisciplina(**tokens.model_dump(), disciplina_id=disciplina.id)
+
+    async def entrar_por_codigo(self, dados: EntradaPorCodigo, origem: Origem) -> TokensComDisciplina:
+        """Quem já tem conta e ainda não é aluno desta escola (ex.: aluno de outra escola).
+
+        A senha da conta prova o dono e conta no mesmo limite do login. Cria o vínculo
+        de aluno (RN-14: quem tem outro papel aqui é recusado) e a matrícula.
+        """
+        escola = await self._escola_para_convite(origem.escola_slug)
+        await definir_escola_ativa(self.db, escola.id)
+        disciplinas = DisciplinaService(self.db)
+        disciplina = await disciplinas.conferir_codigo(
+            dados.codigo, dados.senha_disciplina, (dados.email, origem.ip or "sem-ip")
+        )
+
+        limits = get_limits()
+        chave = (dados.email, origem.ip or "sem-ip")
+        if await tentativas_esgotadas(ESCOPO_LOGIN, chave, limits.tentativas_login_por_minuto):
+            raise TooManyRequestsError(
+                "Muitas tentativas de login. Aguarde um minuto e tente de novo.", code="LOGIN_BLOQUEADO"
+            )
+        usuario = await self.repository.obter_usuario_por_email(dados.email)
+        senha_hash = usuario.senha_hash if usuario else _hash_ficticio()
+        senha_confere = await asyncio.to_thread(verificar_senha, dados.senha, senha_hash)
+        if not credenciais_validas(usuario, senha_confere):
+            await registrar_falha(ESCOPO_LOGIN, chave, limits.janela_tentativas_segundos)
+            raise UnauthorizedError(MSG_CREDENCIAIS, code="CREDENCIAIS_INVALIDAS")
+        await limpar_falhas(ESCOPO_LOGIN, chave)
+
+        if usuario.termos_aceitos_em is None:
+            if not dados.aceite_termos:
+                raise AppError("Para continuar, aceite o termo de uso.", code="TERMOS_NAO_ACEITOS")
+            usuario.termos_aceitos_em = datetime.now(UTC)
+
+        await self.escolas.vincular_aluno(escola.id, usuario.id)
+        await disciplinas.matricular(disciplina, usuario.id)
+        tokens = await self._abrir_sessao(usuario, escola, "aluno", origem)
+        return TokensComDisciplina(**tokens.model_dump(), disciplina_id=disciplina.id)
 
     async def _escola_para_convite(self, slug: str | None) -> Escola:
         """O convite sempre é aberto no subdomínio da escola que convidou."""

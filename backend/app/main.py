@@ -7,6 +7,7 @@ from app.core.observability import configurar_logs, configurar_middlewares, conf
 from app.core.rate_limit import configurar_rate_limit
 from app.core.redis import fechar_conexoes
 from app.modules.auth.controller import router as auth_router
+from app.modules.disciplinas.controller import router as disciplinas_router
 from app.modules.escolas.controller import router as escolas_router
 from app.modules.superadmin.controller import router as superadmin_router
 
@@ -29,6 +30,7 @@ configurar_middlewares(app)
 # Routers dos módulos (app/modules/<modulo>/controller.py).
 # Padrão completo em docs/arquitetura/backend.md
 app.include_router(auth_router)
+app.include_router(disciplinas_router)
 app.include_router(escolas_router)
 app.include_router(superadmin_router)
 

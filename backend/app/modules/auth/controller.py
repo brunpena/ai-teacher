@@ -13,8 +13,10 @@ from app.core.tenancy import get_claims
 from app.database import get_db
 from app.modules.auth.schemas import (
     AceitarConvite,
+    CadastroPorCodigo,
     ConviteInfo,
     ConviteToken,
+    EntradaPorCodigo,
     EsqueciSenha,
     LoginEntrada,
     MensagemOut,
@@ -23,6 +25,7 @@ from app.modules.auth.schemas import (
     RefreshEntrada,
     SessaoOut,
     TokenEmailEntrada,
+    TokensComDisciplina,
     TokensOut,
 )
 from app.modules.auth.service import MSG_ESQUECI_SENHA, AuthService, Origem
@@ -84,6 +87,26 @@ async def aceitar_convite(
     service: AuthService = Depends(get_service),
 ):
     return await service.aceitar_convite(dados, origem)
+
+
+@router.post("/disciplina/cadastrar", response_model=TokensComDisciplina, status_code=status.HTTP_201_CREATED)
+async def cadastrar_por_codigo(
+    dados: CadastroPorCodigo,
+    origem: Origem = Depends(get_origem),
+    service: AuthService = Depends(get_service),
+):
+    """UC-24 / RF-44: visitante cria a conta de aluno com o código e a senha da disciplina."""
+    return await service.cadastrar_por_codigo(dados, origem)
+
+
+@router.post("/disciplina/entrar", response_model=TokensComDisciplina)
+async def entrar_por_codigo(
+    dados: EntradaPorCodigo,
+    origem: Origem = Depends(get_origem),
+    service: AuthService = Depends(get_service),
+):
+    """UC-24: quem já tem conta (de outra escola) entra como aluno com o código da disciplina."""
+    return await service.entrar_por_codigo(dados, origem)
 
 
 @router.post("/senha/esqueci", response_model=MensagemOut, status_code=status.HTTP_202_ACCEPTED)

@@ -3,7 +3,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.modules.escolas.schemas import EscolaResumo
+from app.modules.escolas.schemas import EscolaResumo, normalizar_email
 
 
 class LoginEntrada(BaseModel):
@@ -104,3 +104,44 @@ class ReenvioOut(BaseModel):
     """`enviado` falso: o link foi gerado, mas a fila de e-mail falhou. Dá para pedir de novo."""
 
     enviado: bool
+
+
+# ---------- Entrar na disciplina com código e senha, sem sessão (UC-24, RF-01, RF-44) ----------
+
+
+class _CodigoDisciplina(BaseModel):
+    codigo: str = Field(min_length=1, max_length=40)
+    senha_disciplina: str = Field(min_length=1, max_length=100)
+    email: str = Field(min_length=3, max_length=254)
+    # O mínimo vem de `senha_min_caracteres` e é conferido no service (RNF-16)
+    senha: str = Field(min_length=1, max_length=200)
+    aceite_termos: bool = False
+
+
+class CadastroPorCodigo(_CodigoDisciplina):
+    """Visitante sem conta: cria a conta de aluno, entra na escola e na disciplina de uma vez."""
+
+    nome: str = Field(min_length=2, max_length=120)
+
+    @field_validator("nome", mode="before")
+    @classmethod
+    def _limpar_nome(cls, valor: object) -> object:
+        return valor.strip() if isinstance(valor, str) else valor
+
+    @field_validator("email")
+    @classmethod
+    def _normalizar_email(cls, valor: str) -> str:
+        return normalizar_email(valor)
+
+
+class EntradaPorCodigo(_CodigoDisciplina):
+    """Quem já tem conta (de outra escola, por exemplo): confirma com a senha da conta."""
+
+    @field_validator("email")
+    @classmethod
+    def _normalizar_email(cls, valor: str) -> str:
+        return valor.strip().lower()
+
+
+class TokensComDisciplina(TokensOut):
+    disciplina_id: uuid.UUID

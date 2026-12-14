@@ -51,7 +51,19 @@ async def _criar_material(tenant: Tenant = Depends(require("material:criar"))):
 
 app.include_router(router)
 
-ROTAS_POR_ESCOLA = ["/_teste/disciplinas", "/escolas/convites", "/escolas/membros"]
+# Rotas com dados de escola (GET). Um item por linha: vários módulos acrescentam aqui.
+# O id na rota não precisa existir: a recusa vem antes, ao conferir a escola do token.
+_ID = "00000000-0000-0000-0000-000000000000"
+ROTAS_POR_ESCOLA = [
+    "/_teste/disciplinas",
+    "/escolas/convites",
+    "/escolas/membros",
+    "/disciplinas",
+    f"/disciplinas/{_ID}",
+    f"/disciplinas/{_ID}/acesso",
+    f"/disciplinas/{_ID}/alunos",
+    f"/disciplinas/{_ID}/tutor",
+]
 
 
 @pytest.fixture(scope="module")
