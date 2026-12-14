@@ -317,6 +317,8 @@ Os limites ficam em `backend/app/config/limits.py`, uma classe de configuração
 | `SIMILARIDADE_MINIMA` | 0.35 | Similaridade mínima para um trecho contar como fonte (RN-05) |
 | `MENSAGENS_HISTORICO_PROMPT` | 10 | Últimas mensagens da conversa usadas no prompt e na reescrita da pergunta (RF-43) |
 | `MAX_TOKENS_RESPOSTA` | 1500 | Tamanho máximo da resposta do tutor |
+| `MAX_TOKENS_REESCRITA` | 300 | Tamanho máximo da chamada que classifica a mensagem e reescreve a pergunta (RF-42, RF-43) |
+| `MAX_CARACTERES_TITULO_CONVERSA` | 80 | Título da conversa (a primeira pergunta, cortada) |
 | `MAX_CARACTERES_INSTRUCOES_TUTOR` | 4000 | Tamanho máximo das instruções do professor ao tutor (UC-12) |
 | `PERIODOS_PAINEL_DIAS` | 7, 30 | Períodos aceitos no painel da disciplina (UC-16) |
 | `MAX_ITENS_PAINEL` | 50 | Itens das listas do painel (assuntos, perguntas sem fonte, avaliações negativas) |

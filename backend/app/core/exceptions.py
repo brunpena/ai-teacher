@@ -13,9 +13,11 @@ class AppError(Exception):
     status_code = 400
     code = "BAD_REQUEST"
 
-    def __init__(self, message: str, *, code: str | None = None):
+    def __init__(self, message: str, *, code: str | None = None, extra: dict | None = None):
         super().__init__(message)
         self.message = message
+        # Campos a mais na resposta (ex.: `volta_em` do limite diário); nunca sobrescrevem code/message
+        self.extra = extra or {}
         if code:
             self.code = code
 
@@ -55,5 +57,5 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def _handle_app_error(_: Request, exc: AppError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
-            content={"code": exc.code, "message": exc.message},
+            content={**exc.extra, "code": exc.code, "message": exc.message},
         )

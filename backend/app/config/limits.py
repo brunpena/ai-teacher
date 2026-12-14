@@ -47,6 +47,10 @@ class Limits(BaseSettings):
     # Últimas mensagens da conversa usadas no prompt e na reescrita da pergunta (RF-43)
     mensagens_historico_prompt: int = Field(default=10, ge=0)
     max_tokens_resposta: int = Field(default=1500, gt=0)
+    # Chamada curta que classifica a mensagem (continuação ou assunto novo) e reescreve a pergunta (RF-42, RF-43)
+    max_tokens_reescrita: int = Field(default=300, gt=0)
+    # Título da conversa (a primeira pergunta, cortada) e rótulo de assunto de reserva
+    max_caracteres_titulo_conversa: int = Field(default=80, gt=0)
 
     # ---------- Tutor (UC-12) ----------
     max_caracteres_instrucoes_tutor: int = Field(default=4000, gt=0)

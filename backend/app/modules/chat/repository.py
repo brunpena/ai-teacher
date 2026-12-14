@@ -1,0 +1,162 @@
+"""Conversas, mensagens e a busca vetorial nos trechos do material.
+
+Tudo sob RLS. A busca vetorial é do chat (tabela de módulos do backend.md): lê
+`chunks` e `materiais` e filtra **também** por `escola_id` e `disciplina_id` na
+consulta (camada de aplicação do isolamento, RN-01 e RN-04), além do RLS.
+"""
+
+import uuid
+from dataclasses import dataclass
+
+from sqlalchemy import func, select, text, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.chat.models import Conversa, Mensagem
+from app.modules.materiais.models import Chunk, Material
+
+
+@dataclass(frozen=True)
+class TrechoEncontrado:
+    chunk_id: int
+    material_id: uuid.UUID
+    titulo: str
+    tipo: str
+    pagina: int | None
+    conteudo: str
+    similaridade: float
+
+
+class ChatRepository:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    # ---------- Conversas ----------
+
+    async def obter_conversa(self, conversa_id: uuid.UUID) -> Conversa | None:
+        return await self.db.get(Conversa, conversa_id)
+
+    async def listar_conversas(
+        self, disciplina_id: uuid.UUID, dono_id: uuid.UUID, teste: bool
+    ) -> list[Conversa]:
+        resultado = await self.db.scalars(
+            select(Conversa)
+            .where(
+                Conversa.disciplina_id == disciplina_id,
+                Conversa.aluno_id == dono_id,
+                Conversa.teste.is_(teste),
+            )
+            .order_by(Conversa.atualizado_em.desc(), Conversa.criado_em.desc())
+        )
+        return list(resultado)
+
+    async def adicionar(self, objeto: Conversa | Mensagem) -> None:
+        self.db.add(objeto)
+        await self.db.flush()
+        await self.db.refresh(objeto)
+
+    async def tocar_conversa(self, conversa_id: uuid.UUID, titulo: str | None = None) -> None:
+        valores: dict = {"atualizado_em": func.now()}
+        if titulo is not None:
+            valores["titulo"] = titulo
+        await self.db.execute(update(Conversa).where(Conversa.id == conversa_id).values(**valores))
+
+    # ---------- Mensagens ----------
+
+    async def obter_mensagem(self, mensagem_id: int) -> Mensagem | None:
+        return await self.db.get(Mensagem, mensagem_id)
+
+    async def listar_mensagens(self, conversa_id: uuid.UUID) -> list[Mensagem]:
+        resultado = await self.db.scalars(
+            select(Mensagem).where(Mensagem.conversa_id == conversa_id).order_by(Mensagem.id)
+        )
+        return list(resultado)
+
+    async def ultimas_mensagens(
+        self, conversa_id: uuid.UUID, limite: int, antes_de: int | None = None
+    ) -> list[Mensagem]:
+        """As `limite` mensagens mais recentes (antes de `antes_de`, se dado), em ordem cronológica."""
+        consulta = select(Mensagem).where(Mensagem.conversa_id == conversa_id)
+        if antes_de is not None:
+            consulta = consulta.where(Mensagem.id < antes_de)
+        resultado = await self.db.scalars(consulta.order_by(Mensagem.id.desc()).limit(limite))
+        return list(reversed(list(resultado)))
+
+    async def ultima_mensagem(self, conversa_id: uuid.UUID) -> Mensagem | None:
+        return await self.db.scalar(
+            select(Mensagem).where(Mensagem.conversa_id == conversa_id).order_by(Mensagem.id.desc()).limit(1)
+        )
+
+    async def classificar_mensagem(
+        self, mensagem_id: int, pergunta_nova: bool, pergunta_reescrita: str, assunto: str | None
+    ) -> None:
+        await self.db.execute(
+            update(Mensagem)
+            .where(Mensagem.id == mensagem_id)
+            .values(pergunta_nova=pergunta_nova, pergunta_reescrita=pergunta_reescrita, assunto=assunto)
+        )
+
+    async def definir_assunto(self, mensagem_id: int, assunto: str) -> None:
+        await self.db.execute(update(Mensagem).where(Mensagem.id == mensagem_id).values(assunto=assunto))
+
+    async def avaliar(self, mensagem_id: int, valor: int) -> None:
+        await self.db.execute(update(Mensagem).where(Mensagem.id == mensagem_id).values(avaliacao=valor))
+
+    # ---------- Material (só leitura) ----------
+
+    async def buscar_trechos(
+        self,
+        escola_id: uuid.UUID,
+        disciplina_id: uuid.UUID,
+        vetor: list[float],
+        limite: int,
+    ) -> list[TrechoEncontrado]:
+        """Trechos mais próximos da pergunta (distância de cosseno), só de materiais prontos
+        da disciplina. Similaridade = 1 - distância; o corte mínimo fica no service."""
+        # Com filtro por disciplina, o índice HNSW precisa continuar a varredura até achar
+        # `limite` linhas que passem no filtro (pgvector >= 0.8); sem isso pode voltar vazio
+        await self.db.execute(text("set local hnsw.iterative_scan = strict_order"))
+        distancia = Chunk.embedding.cosine_distance(vetor)
+        linhas = await self.db.execute(
+            select(
+                Chunk.id,
+                Chunk.material_id,
+                Material.titulo,
+                Material.tipo,
+                Chunk.pagina,
+                Chunk.conteudo,
+                (1 - distancia).label("similaridade"),
+            )
+            .join(Material, Material.id == Chunk.material_id)
+            .where(
+                Chunk.escola_id == escola_id,
+                Chunk.disciplina_id == disciplina_id,
+                Material.escola_id == escola_id,
+                Material.disciplina_id == disciplina_id,
+                Material.status == "pronto",
+            )
+            .order_by(distancia)
+            .limit(limite)
+        )
+        return [
+            TrechoEncontrado(
+                chunk_id=linha.id,
+                material_id=linha.material_id,
+                titulo=linha.titulo,
+                tipo=linha.tipo,
+                pagina=linha.pagina,
+                conteudo=linha.conteudo,
+                similaridade=float(linha.similaridade),
+            )
+            for linha in linhas
+        ]
+
+    async def materiais_existentes(
+        self, disciplina_id: uuid.UUID, material_ids: set[uuid.UUID]
+    ) -> set[uuid.UUID]:
+        """Quais destes materiais ainda existem na disciplina (RN-12: os outros foram removidos)."""
+        if not material_ids:
+            return set()
+        resultado = await self.db.scalars(
+            select(Material.id).where(Material.disciplina_id == disciplina_id, Material.id.in_(material_ids))
+        )
+        return set(resultado)
