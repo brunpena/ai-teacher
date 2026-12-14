@@ -20,3 +20,5 @@ export { default as ListCard } from './list-card.svelte';
 export { default as Modal } from './modal.svelte';
 export { default as StatCard } from './stat-card.svelte';
 export { default as Toast } from './toast.svelte';
+export { default as AreaTexto } from './area-texto.svelte';
+export { default as Selecao } from './selecao.svelte';
