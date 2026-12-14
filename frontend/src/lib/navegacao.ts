@@ -1,3 +1,4 @@
+import type { NomeIcone } from '#componentes/ui/icones.ts';
 import type { Papel, Sessao } from '#tipos/sessao.ts';
 
 /** Página inicial de cada papel na escola. */
@@ -27,3 +28,35 @@ export function destinoSeguro(voltar: string | null): string | null {
 	}
 	return voltar;
 }
+
+/** Item do IconRail. `href` é também o prefixo usado para marcar o item ativo. */
+export interface ItemNavegacao {
+	rotulo: string;
+	href: string;
+	icone: NomeIcone;
+}
+
+/** Itens do rail de cada papel (caminhos fixos: as telas de cada área dependem deles). */
+export const ITENS_POR_PAPEL: Record<Papel, ItemNavegacao[]> = {
+	aluno: [{ rotulo: 'Minhas disciplinas', href: '/minhas-disciplinas', icone: 'livro' }],
+	professor: [{ rotulo: 'Disciplinas', href: '/disciplinas', icone: 'livro' }],
+	admin: [
+		{ rotulo: 'Painel da escola', href: '/painel', icone: 'grafico' },
+		{ rotulo: 'Membros', href: '/escola/membros', icone: 'usuarios' },
+		{ rotulo: 'Convites', href: '/escola/convites', icone: 'envelope' },
+		{ rotulo: 'Disciplinas', href: '/escola/disciplinas', icone: 'livro' }
+	]
+};
+
+/** Itens do rail do superadmin (painel global). */
+export const ITENS_SUPERADMIN: ItemNavegacao[] = [
+	{ rotulo: 'Escolas', href: '/escolas', icone: 'escola' },
+	{ rotulo: 'Uso e custo', href: '/uso', icone: 'grafico' }
+];
+
+/** Conta do usuário: aparece no rodapé do rail para todos os papéis. */
+export const ITEM_CONTA: ItemNavegacao = {
+	rotulo: 'Minha conta',
+	href: '/conta',
+	icone: 'usuario'
+};
