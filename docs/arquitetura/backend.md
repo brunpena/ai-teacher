@@ -39,7 +39,7 @@ backend/
 │       ├── base.py            # Base declarativa dos models
 │       └── session.py         # Engines, get_db (com RLS), get_admin_db (sem RLS), escola ativa
 ├── alembic/                   # Migrations (rodam com MIGRATIONS_DATABASE_URL)
-├── tests/                     # pytest; test_isolamento, test_auth, test_convites, test_convites_admin, test_membros, test_senha_e_email, test_superadmin, test_email, test_disciplinas, test_entrada_codigo, test_tutor e apoio.py
+├── tests/                     # pytest; test_isolamento, test_auth, test_convites, test_convites_admin, test_membros, test_senha_e_email, test_superadmin, test_email, test_disciplinas, test_entrada_codigo, test_tutor, test_materiais, test_chat, test_painel, test_retencao, test_excluir_conta, test_worker, test_jornada (ponta a ponta) e apoio.py
 ├── Dockerfile                 # Uma imagem para API, worker e migrations
 ├── requirements.txt
 └── requirements-dev.txt

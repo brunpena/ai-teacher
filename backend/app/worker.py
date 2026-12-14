@@ -7,7 +7,9 @@ e são registradas em `functions`. A API enfileira com `core.redis.enfileirar("n
 Tarefas periódicas entram em `cron_jobs`, com horário no fuso de `FUSO_LIMITE_DIARIO`.
 """
 
+import asyncio
 import logging
+import sys
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -20,6 +22,12 @@ from app.core.observability import configurar_logs, configurar_sentry
 from app.core.redis import redis_settings
 from app.modules.chat.tasks import apagar_conversas_vencidas
 from app.modules.materiais.tasks import processar_material
+
+if sys.platform == "win32":
+    # O psycopg assíncrono não roda no ProactorEventLoop, o padrão do Windows. O arq cria o
+    # Worker com o loop atual (asyncio.get_event_loop), então deixamos um SelectorEventLoop
+    # pronto antes. Sem isso, toda tarefa que usa o banco falha no Windows. No Linux nada muda.
+    asyncio.set_event_loop(asyncio.SelectorEventLoop())
 
 
 async def ping(_ctx: dict[str, Any]) -> str:

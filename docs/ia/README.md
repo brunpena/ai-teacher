@@ -64,6 +64,7 @@ Variáveis em `backend/.env` (modelo em `backend/.env.example`):
 | `LLM_BASE_URL` | Endereço da API do LLM | `http://localhost:11434/v1` |
 | `LLM_API_KEY` | Chave da API do LLM | `ollama` (o Ollama aceita qualquer valor) |
 | `LLM_MODEL` | Modelo que gera as respostas | `qwen3.5:4b` |
+| `LLM_REASONING_EFFORT` | Raciocínio de modelos que "pensam", enviado como `reasoning_effort`. Vazio: não envia (use vazio em provedor sem suporte) | `none` (sem isso o qwen3.5 gasta o `max_tokens` pensando e a resposta volta vazia) |
 | `EMBEDDING_BASE_URL` | Endereço da API de embeddings | vazio (usa `LLM_BASE_URL`) |
 | `EMBEDDING_API_KEY` | Chave da API de embeddings | vazio (usa `LLM_API_KEY`) |
 | `EMBEDDING_MODEL` | Modelo de embeddings | `bge-m3` |

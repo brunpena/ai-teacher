@@ -26,6 +26,7 @@ x-backend: &backend
     S3_REGION: us-east-1
     # Ollama rodando no Windows/Mac, fora do Docker
     LLM_BASE_URL: http://host.docker.internal:11434/v1
+    LLM_REASONING_EFFORT: none
     # E-mails vão para o Mailpit (http://localhost:8025)
     SMTP_HOST: mailpit
     SMTP_PORT: "1025"

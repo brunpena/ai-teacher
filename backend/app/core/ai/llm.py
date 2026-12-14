@@ -8,6 +8,12 @@ from app.config.settings import get_settings
 from app.core.ai.clients import get_llm_client
 
 
+def _extras() -> dict:
+    """Parâmetros opcionais do provedor, ligados só por variável de ambiente (RNF-14)."""
+    esforco = get_settings().llm_reasoning_effort
+    return {"reasoning_effort": esforco} if esforco else {}
+
+
 class ChatMessage(TypedDict):
     role: Literal["system", "user", "assistant"]
     content: str
@@ -40,6 +46,7 @@ async def chat(
         messages=messages,
         temperature=temperature,
         max_tokens=max_tokens,
+        **_extras(),
     )
     if uso is not None:
         uso.modelo = getattr(response, "model", None) or model or get_settings().llm_model
@@ -63,6 +70,7 @@ async def chat_stream(
     o objeto quando o stream termina (RNF-10). Sem ele, a chamada é a mesma de antes.
     """
     extra = {"stream_options": {"include_usage": True}} if uso is not None else {}
+    extra.update(_extras())
     modelo = model or get_settings().llm_model
     stream = await get_llm_client().chat.completions.create(
         model=modelo,

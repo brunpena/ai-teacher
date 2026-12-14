@@ -6,9 +6,10 @@ consulta (camada de aplicação do isolamento, RN-01 e RN-04), além do RLS.
 """
 
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.chat.models import Conversa, Mensagem
@@ -59,6 +60,18 @@ class ChatRepository:
         if titulo is not None:
             valores["titulo"] = titulo
         await self.db.execute(update(Conversa).where(Conversa.id == conversa_id).values(**valores))
+
+    async def apagar_conversas_das_disciplinas(self, disciplina_ids: list[uuid.UUID]) -> Counter:
+        """Apaga as conversas (mensagens em cascata) das disciplinas e devolve quantas por escola.
+
+        Usado pela retenção (RN-17) com a sessão sem RLS. Sem commit.
+        """
+        if not disciplina_ids:
+            return Counter()
+        escolas = await self.db.scalars(
+            delete(Conversa).where(Conversa.disciplina_id.in_(disciplina_ids)).returning(Conversa.escola_id)
+        )
+        return Counter(escolas)
 
     # ---------- Mensagens ----------
 
@@ -149,14 +162,3 @@ class ChatRepository:
             )
             for linha in linhas
         ]
-
-    async def materiais_existentes(
-        self, disciplina_id: uuid.UUID, material_ids: set[uuid.UUID]
-    ) -> set[uuid.UUID]:
-        """Quais destes materiais ainda existem na disciplina (RN-12: os outros foram removidos)."""
-        if not material_ids:
-            return set()
-        resultado = await self.db.scalars(
-            select(Material.id).where(Material.disciplina_id == disciplina_id, Material.id.in_(material_ids))
-        )
-        return set(resultado)

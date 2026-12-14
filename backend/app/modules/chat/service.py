@@ -54,6 +54,7 @@ from app.modules.chat.schemas import AvaliacaoOut, ConversaOut, FonteOut, Mensag
 from app.modules.disciplinas.models import Disciplina
 from app.modules.disciplinas.service import DisciplinaService
 from app.modules.escolas.service import EscolaService
+from app.modules.materiais.service import MaterialService
 
 logger = logging.getLogger("app.chat")
 
@@ -375,6 +376,7 @@ class ChatService:
         self.repository = ChatRepository(db)
         self.disciplinas = DisciplinaService(db)
         self.escolas = EscolaService(db)
+        self.materiais = MaterialService(db)
 
     # ---------- Conversas (RF-34) ----------
 
@@ -411,7 +413,8 @@ class ChatService:
                     ids.add(uuid.UUID(str(fonte.get("material_id"))))
                 except ValueError:
                     continue
-        existentes = await self.repository.materiais_existentes(disciplina_id, ids)
+        # RN-12: quem não existe mais aparece como "material removido" (regra 3: service do outro módulo)
+        existentes = await self.materiais.ids_existentes(ids)
 
         saida = []
         for indice, mensagem in enumerate(mensagens):
@@ -746,6 +749,11 @@ async def _gerar_resposta(pedido: _Pedido) -> AsyncIterator[Evento]:
             return
         resposta = "".join(pedacos)
         if not resposta.strip():
+            # Ex.: modelo com raciocínio que gastou o max_tokens pensando (veja LLM_REASONING_EFFORT)
+            logger.warning(
+                "llm_resposta_vazia mensagem_id=%s modelo=%s tokens_saida=%s",
+                pedido.mensagem_id, uso.modelo, uso.tokens_saida,
+            )
             yield _erro(pedido, "FALHA_PROVEDOR", MSG_FALHA_PROVEDOR)
             return
         entrada = uso.tokens_entrada or estimar_tokens("".join(m["content"] for m in mensagens))

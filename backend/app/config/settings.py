@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     llm_api_key: str = "ollama"
     llm_model: str = "qwen3.5:4b"
     llm_timeout_seconds: float = 120.0
+    # Raciocínio dos modelos que "pensam" antes de responder (enviado como `reasoning_effort`).
+    # Vazio: não envia. "none" no Ollama desliga o raciocínio do qwen3.5, que senão gasta o
+    # max_tokens pensando e devolve a resposta vazia. Provedor sem suporte: deixe vazio.
+    llm_reasoning_effort: str | None = None
 
     # Embeddings: se a URL ou a chave ficarem vazias, usa as mesmas do LLM
     embedding_base_url: str | None = None

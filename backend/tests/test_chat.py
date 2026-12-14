@@ -703,6 +703,19 @@ def test_falha_nos_embeddings(client, dados, ia):
     assert [m.autor for m in _mensagens_db(conversa_id)] == ["aluno"]
 
 
+def test_resposta_vazia_do_provedor_vira_erro_com_log(client, dados, ia, caplog):
+    """Modelo com raciocínio que gasta o max_tokens pensando devolve só texto vazio: o aluno
+    recebe o erro com "tentar de novo" e o motivo fica no log (antes, nenhuma linha)."""
+    disc = _disciplina(client, dados)
+    conversa_id = _conversa(client, dados, disc["id"])
+    ia.resposta = ["", "  "]
+    with caplog.at_level("WARNING", logger="app.chat"):
+        eventos = _eventos(_enviar(client, dados, disc["id"], conversa_id, "laço?").text)
+    assert [nome for nome, _ in eventos][-1] == "erro" and eventos[-1][1]["code"] == "FALHA_PROVEDOR"
+    assert any("llm_resposta_vazia" in r.getMessage() for r in caplog.records)
+    assert [m.autor for m in _mensagens_db(conversa_id)] == ["aluno"]
+
+
 def test_stream_nao_usa_a_sessao_da_requisicao(client, dados, ia):
     """O gerador SSE grava em sessões próprias: a do `get_db` pode fechar antes do fim."""
     disc = _disciplina(client, dados)

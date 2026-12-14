@@ -11,28 +11,15 @@ nova, o que é apagado aqui já está fora de qualquer período do painel.
 """
 
 import logging
-import uuid
-from collections import Counter
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.config import get_limits
 from app.database.session import get_admin_sessionmaker
-from app.modules.chat.models import Conversa
+from app.modules.chat.repository import ChatRepository
 from app.modules.disciplinas.service import DisciplinaService
 
 logger = logging.getLogger(__name__)
-
-
-async def _apagar_conversas_das_disciplinas(db: AsyncSession, disciplina_ids: list[uuid.UUID]) -> Counter:
-    """Apaga as conversas (mensagens em cascata) e devolve quantas por escola. Sem commit."""
-    escolas = await db.scalars(
-        delete(Conversa).where(Conversa.disciplina_id.in_(disciplina_ids)).returning(Conversa.escola_id)
-    )
-    return Counter(escolas)
 
 
 async def apagar_conversas_vencidas(_ctx: dict[str, Any], agora: datetime | None = None) -> dict[str, int]:
@@ -44,7 +31,7 @@ async def apagar_conversas_vencidas(_ctx: dict[str, Any], agora: datetime | None
         if not disciplinas:
             logger.info("Retenção: nenhuma disciplina arquivada antes de %s", corte.isoformat())
             return {}
-        por_escola = await _apagar_conversas_das_disciplinas(db, [d.id for d in disciplinas])
+        por_escola = await ChatRepository(db).apagar_conversas_das_disciplinas([d.id for d in disciplinas])
         await db.commit()
 
     for escola_id, total in sorted(por_escola.items(), key=lambda item: str(item[0])):
