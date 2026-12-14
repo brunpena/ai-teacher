@@ -13,6 +13,13 @@ function paraLogin(event: Pick<RequestEvent, 'url'>): never {
 	redirect(303, `/login?voltar=${encodeURIComponent(voltar)}`);
 }
 
+/** Exige sessão de qualquer papel (ex.: a conta do usuário). Sem sessão vai para o login. */
+export function exigirSessao(event: Pick<RequestEvent, 'url' | 'locals'>): Sessao {
+	const sessao = event.locals.sessao;
+	if (!sessao) paraLogin(event);
+	return sessao;
+}
+
 /** Exige sessão com um dos papéis; quem tem outro papel vai para o início da própria área. */
 export function exigirPapel(
 	event: Pick<RequestEvent, 'url' | 'locals'>,
