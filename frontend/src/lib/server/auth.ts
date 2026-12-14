@@ -1,7 +1,15 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { chamarApi } from '#lib/server/api.ts';
 import { COOKIE_REFRESH, gravarTokens, limparTokens } from '#lib/server/sessao.ts';
-import type { ConviteApi, ErroApi, TokensApi, TokensComDisciplina } from '#tipos/index.ts';
+import type {
+	ConviteApi,
+	ErroApi,
+	MensagemResposta,
+	ReenvioVerificacao,
+	SessaoApi,
+	TokensApi,
+	TokensComDisciplina
+} from '#tipos/index.ts';
 
 /**
  * Login, refresh e logout do lado do servidor do SvelteKit. Os tokens nunca
@@ -237,4 +245,81 @@ export async function renovarSessao(event: RequestEvent): Promise<void> {
 	const resultado = await promessa;
 	if (resultado.tipo === 'renovada') gravarTokens(event, resultado.tokens);
 	else if (resultado.tipo === 'encerrada') limparTokens(event.cookies);
+}
+
+// ---------- Recuperar senha, verificar e-mail e minha conta (UC-03, RF-04, RF-05, RNF-05) ----------
+
+export type Resultado<T> = { ok: true; dados: T } | { ok: false; erro: ErroApi; status: number };
+
+/**
+ * Chamada genérica à API para as ações de conta. Os tokens de e-mail e a senha
+ * vão no corpo, nunca na URL da API. Sem corpo quando `corpo` não é enviado.
+ */
+async function enviar<T>(
+	event: RequestEvent,
+	metodo: 'GET' | 'POST',
+	caminho: string,
+	corpo?: unknown
+): Promise<Resultado<T>> {
+	let resposta: Response;
+	try {
+		resposta = await chamarApi(
+			event,
+			caminho,
+			corpo === undefined
+				? { method: metodo }
+				: {
+						method: metodo,
+						headers: { 'content-type': 'application/json' },
+						body: JSON.stringify(corpo)
+					}
+		);
+	} catch {
+		return { ok: false, erro: ERRO_CONEXAO, status: 503 };
+	}
+	if (!resposta.ok) return { ok: false, erro: await lerErro(resposta), status: resposta.status };
+	return { ok: true, dados: (await resposta.json()) as T };
+}
+
+/** UC-03: pede o link de redefinição. A resposta é a mesma exista a conta ou não. */
+export function esqueciSenha(
+	event: RequestEvent,
+	email: string
+): Promise<Resultado<MensagemResposta>> {
+	return enviar(event, 'POST', '/auth/senha/esqueci', { email });
+}
+
+/** UC-03: troca a senha pelo token do e-mail. A API encerra as sessões abertas. */
+export function redefinirSenha(
+	event: RequestEvent,
+	token: string,
+	senha: string
+): Promise<Resultado<MensagemResposta>> {
+	return enviar(event, 'POST', '/auth/senha/redefinir', { token, senha });
+}
+
+/** RF-05: confirma o e-mail pelo token do link. Não exige sessão. */
+export function verificarEmail(
+	event: RequestEvent,
+	token: string
+): Promise<Resultado<MensagemResposta>> {
+	return enviar(event, 'POST', '/auth/email/verificar', { token });
+}
+
+/** RF-05: gera um link novo para o usuário logado (o anterior deixa de valer). */
+export function reenviarVerificacao(event: RequestEvent): Promise<Resultado<ReenvioVerificacao>> {
+	return enviar(event, 'POST', '/auth/email/reenviar-verificacao');
+}
+
+/** RNF-05: exclui a conta e as conversas. A senha atual confirma o pedido. */
+export function excluirConta(
+	event: RequestEvent,
+	senha: string
+): Promise<Resultado<MensagemResposta>> {
+	return enviar(event, 'POST', '/auth/conta/excluir', { senha });
+}
+
+/** Quem está logado e em qual escola (RF-06), para a tela Minha conta. */
+export function buscarSessao(event: RequestEvent): Promise<Resultado<SessaoApi>> {
+	return enviar(event, 'GET', '/auth/me');
 }

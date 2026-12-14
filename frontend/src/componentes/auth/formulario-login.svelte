@@ -50,6 +50,14 @@
 		placeholder="Sua senha"
 		required
 	/>
+	<div class="-mt-3 flex justify-end">
+		<a
+			href="/esqueci-senha"
+			class="rounded-tile text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
+		>
+			Esqueci minha senha
+		</a>
+	</div>
 
 	{#if voltar}
 		<input type="hidden" name="voltar" value={voltar} />
