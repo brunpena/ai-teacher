@@ -1,8 +1,16 @@
 <script lang="ts">
 	import BotaoSair from '#componentes/auth/botao-sair.svelte';
+	import ConviteIndisponivel from '#componentes/auth/convite-indisponivel.svelte';
 	import MarcaAivo from '#componentes/auth/marca-aivo.svelte';
 	import PainelMarca from '#componentes/auth/painel-marca.svelte';
-	import { AlternarTema, Aviso, Botao, BotaoIcone, Campo } from '#componentes/ui/index.ts';
+	import {
+		AlternarTema,
+		Aviso,
+		Botao,
+		BotaoIcone,
+		CaixaMarcacao,
+		Campo
+	} from '#componentes/ui/index.ts';
 
 	// Componentes base e de acesso num tema. Usado na rota /design.
 	let { titulo, escuro = false }: { titulo: string; escuro?: boolean } = $props();
@@ -23,6 +31,7 @@
 			<Botao variante="secundario">Secundário</Botao>
 			<Botao variante="ghost">Ghost</Botao>
 			<Botao carregando>Entrando…</Botao>
+			<Botao href="/login" variante="secundario">Como link</Botao>
 			<BotaoIcone icone="olho" rotulo="Ícone-botão" />
 			<AlternarTema />
 			<BotaoSair />
@@ -40,6 +49,10 @@
 				value="email-invalido"
 				erro="Informe um e-mail válido."
 			/>
+			<CaixaMarcacao id="demo-termos-{escuro}">Li e aceito o termo de uso da plataforma.</CaixaMarcacao>
+			<CaixaMarcacao id="demo-termos-erro-{escuro}" erro="Aceite o termo de uso para continuar.">
+				Li e aceito o termo de uso da plataforma.
+			</CaixaMarcacao>
 		</div>
 		<Aviso>E-mail ou senha incorretos.</Aviso>
 		<Aviso tipo="info">O tutor fica visível aos alunos quando houver um material pronto.</Aviso>
@@ -49,5 +62,15 @@
 		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Acesso</p>
 		<MarcaAivo />
 		<PainelMarca class="min-h-[420px]" />
+	</div>
+
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Convite indisponível</p>
+		<div class="rounded-card border border-line bg-card p-6">
+			<ConviteIndisponivel
+				titulo="Este convite venceu"
+				descricao="O prazo para aceitar o convite acabou."
+			/>
+		</div>
 	</div>
 </section>

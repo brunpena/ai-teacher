@@ -1,7 +1,7 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { chamarApi } from '#lib/server/api.ts';
 import { COOKIE_REFRESH, gravarTokens, limparTokens } from '#lib/server/sessao.ts';
-import type { ErroApi, TokensApi } from '#tipos/index.ts';
+import type { ConviteApi, ErroApi, TokensApi } from '#tipos/index.ts';
 
 /**
  * Login, refresh e logout do lado do servidor do SvelteKit. Os tokens nunca
@@ -16,7 +16,10 @@ const ERRO_CONEXAO: ErroApi = {
 	message: 'Não foi possível conectar ao servidor. Tente de novo em instantes.'
 };
 
-async function lerErro(resposta: Response): Promise<ErroApi> {
+async function lerErro(
+	resposta: Response,
+	mensagem422 = 'Confira o e-mail e a senha informados.'
+): Promise<ErroApi> {
 	try {
 		const corpo = (await resposta.json()) as Partial<ErroApi>;
 		if (typeof corpo.message === 'string' && typeof corpo.code === 'string') {
@@ -26,7 +29,7 @@ async function lerErro(resposta: Response): Promise<ErroApi> {
 		// corpo sem JSON (ex.: 422 do Pydantic ou erro do proxy)
 	}
 	if (resposta.status === 422) {
-		return { code: 'DADOS_INVALIDOS', message: 'Confira o e-mail e a senha informados.' };
+		return { code: 'DADOS_INVALIDOS', message: mensagem422 };
 	}
 	return { code: 'ERRO', message: 'Algo deu errado. Tente de novo em instantes.' };
 }
@@ -52,6 +55,57 @@ export async function entrar(
 		return { ok: false, erro: ERRO_CONEXAO, status: 503 };
 	}
 	if (!resposta.ok) return { ok: false, erro: await lerErro(resposta), status: resposta.status };
+
+	const tokens = (await resposta.json()) as TokensApi;
+	gravarTokens(event, tokens);
+	return { ok: true, tokens };
+}
+
+export type ResultadoConsulta =
+	{ ok: true; convite: ConviteApi } | { ok: false; erro: ErroApi; status: number };
+
+/** UC-01: consulta o convite (o token vai no corpo, nunca na URL da API). */
+export async function consultarConvite(
+	event: RequestEvent,
+	token: string
+): Promise<ResultadoConsulta> {
+	let resposta: Response;
+	try {
+		resposta = await postJson(event, '/auth/convites/consultar', { token });
+	} catch {
+		return { ok: false, erro: ERRO_CONEXAO, status: 503 };
+	}
+	if (!resposta.ok) return { ok: false, erro: await lerErro(resposta), status: resposta.status };
+	return { ok: true, convite: (await resposta.json()) as ConviteApi };
+}
+
+export interface DadosAceite {
+	token: string;
+	nome?: string;
+	senha: string;
+	aceiteTermos: boolean;
+}
+
+/** UC-01: aceita o convite e, no sucesso, grava os cookies da sessão como no login. */
+export async function aceitarConvite(
+	event: RequestEvent,
+	dados: DadosAceite
+): Promise<ResultadoLogin> {
+	let resposta: Response;
+	try {
+		resposta = await postJson(event, '/auth/convites/aceitar', {
+			token: dados.token,
+			nome: dados.nome || null,
+			senha: dados.senha,
+			aceite_termos: dados.aceiteTermos
+		});
+	} catch {
+		return { ok: false, erro: ERRO_CONEXAO, status: 503 };
+	}
+	if (!resposta.ok) {
+		const erro = await lerErro(resposta, 'Confira os dados informados.');
+		return { ok: false, erro, status: resposta.status };
+	}
 
 	const tokens = (await resposta.json()) as TokensApi;
 	gravarTokens(event, tokens);

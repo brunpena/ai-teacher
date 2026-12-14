@@ -37,3 +37,12 @@ export interface ErroApi {
 	code: string;
 	message: string;
 }
+
+/** `ConviteInfo`: o que a tela do convite mostra (UC-01). */
+export interface ConviteApi {
+	escola: EscolaResumo;
+	email: string;
+	papel: Papel;
+	expira_em: string;
+	conta_existente: boolean;
+}
