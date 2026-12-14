@@ -38,5 +38,17 @@ export const chatApi = {
 	 * por `api`). Use com `fetch` no navegador: o corpo é `{ conteudo }`.
 	 */
 	urlMensagens: (disciplinaId: string, conversaId: string, teste = false): string =>
-		`/api${base(disciplinaId, teste)}/${conversaId}/mensagens`
+		`/api${base(disciplinaId, teste)}/${conversaId}/mensagens`,
+
+	/**
+	 * Caminho do POST que gera de novo a resposta de uma pergunta que ficou sem resposta
+	 * (UC-18, falha do provedor). Também responde em SSE e não leva corpo.
+	 */
+	urlTentarNovamente: (
+		disciplinaId: string,
+		conversaId: string,
+		mensagemId: number,
+		teste = false
+	): string =>
+		`/api${base(disciplinaId, teste)}/${conversaId}/mensagens/${mensagemId}/tentar-novamente`
 };

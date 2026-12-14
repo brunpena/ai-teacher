@@ -48,3 +48,37 @@ export interface Avaliacao {
 
 /** Nomes dos eventos SSE de `POST .../mensagens` (o corpo de cada um é JSON numa linha). */
 export type EventoChat = 'inicio' | 'token' | 'fontes' | 'fim' | 'erro';
+
+/** `inicio`: `mensagem_id` é a pergunta salva; `restantes`, as mensagens que ainda cabem no dia (null na área de teste). */
+export interface EventoInicio {
+	mensagem_id: number;
+	conversa_id: string;
+	restantes: number | null;
+}
+
+/** `token`: um pedaço do texto da resposta (RF-30). */
+export interface EventoToken {
+	texto: string;
+}
+
+/** `fontes`: fontes usadas na resposta (RF-31). Lista vazia quando a resposta não tem fonte (RN-05). */
+export interface EventoFontes {
+	fontes: Fonte[];
+}
+
+/** `fim`: `mensagem_id` é a resposta do tutor salva. */
+export interface EventoFim {
+	mensagem_id: number;
+	tokens_entrada: number;
+	tokens_saida: number;
+	latencia_ms: number | null;
+	sem_fonte: boolean;
+}
+
+/** `erro`: falha depois do início do stream; a pergunta ficou salva e pode ser tentada de novo. */
+export interface EventoErro {
+	code: string;
+	message: string;
+	mensagem_id: number;
+	pode_tentar_novamente: boolean;
+}
