@@ -363,6 +363,22 @@ Os outros módulos usam o `DisciplinaService(db)`, nunca o repository, para obte
 
 Disciplina de outra escola dá 404 `DISCIPLINA_NAO_ENCONTRADA` em todos (o RLS esconde). O `MaterialService` expõe `disciplina_tem_material_pronto(id)`, `contar_prontos(id)` e `contar_prontos_por_disciplina(ids)`; o `disciplinas` o importa dentro do método, porque `materiais` importa o `DisciplinaService` no topo.
 
+### `materiais`
+
+Rotas sob `/disciplinas/{id}/materiais` (enviar e remover: só o professor atribuído; ver: admin e professor atribuído; disciplina arquivada não recebe nem perde material):
+
+| Rota | Permissão | O que faz |
+|---|---|---|
+| `POST .../upload-url` | `material:criar` | Passo 1: valida formato (`TIPOS_ACEITOS`), tamanho (`MAX_UPLOAD_MB`), vaga (`MAX_ARQUIVOS_POR_DISCIPLINA`) e arquivo repetido (`sha256`; 409 `MATERIAL_DUPLICADO` com `dados.material_id` e `dados.titulo`, a menos que venha `substituir_id`). Devolve `material_id`, a URL pré-assinada, os headers do `PUT` e `expira_em` (`VALIDADE_URL_UPLOAD_MINUTOS`) |
+| `POST ...` | `material:criar` | Passo 2: recalcula a chave (`chave_material`; nunca vem do cliente), confere no storage que o arquivo chegou e o tamanho real, cria o material `pendente` e enfileira `processar_material`. Com `substituir_id`, o antigo sai (trechos e arquivo) |
+| `GET ...`, `GET .../{material_id}` | `material:ver` | Lista e status (polling) |
+| `GET .../{material_id}/download-url` | `material:ver` | URL pré-assinada de leitura |
+| `DELETE .../{material_id}` | `material:remover` | Apaga o material, os trechos (cascata) e o arquivo (RN-12) |
+
+`tasks.processar_material(ctx, escola_id, material_id)` (registrada no `worker.py` com `max_tries = MAX_TENTATIVAS_PROCESSAMENTO + 1`): marca `processando`, baixa, grava o `sha256` real, extrai markdown por página com `pymupdf4llm` (sem OCR), divide em trechos (`TAMANHO_TRECHO_TOKENS`, `SOBREPOSICAO_TRECHO_TOKENS`, 1 token ≈ 4 caracteres, um trecho nunca passa de uma página para outra, bloco de código só é partido se sozinho não couber), gera os embeddings e grava tudo com `pronto` numa transação com a linha do material travada. Arquivo inválido, protegido, sem texto ou com páginas demais vira `erro` na hora; falha de download, extração ou embeddings volta para a fila (`arq.Retry`, espera `ESPERA_REPROCESSAMENTO_SEGUNDOS` x tentativa) e na última vira `erro`, sem trechos. Material removido no meio: a tarefa para e apaga o arquivo. O log `material_pronto` traz `segundos_pendente_ate_pronto` (RNF-07).
+
+Para o chat: `MaterialService.ids_existentes(ids)` devolve os materiais citados em respostas antigas que ainda existem; os outros aparecem como "material removido" (RN-12).
+
 ## Rodando e testando
 
 - **Tudo no Docker:** `docker compose -f infra/docker-compose.yml up -d --build` (detalhes em [multi-escola.md](multi-escola.md#ambiente-local-completo)).

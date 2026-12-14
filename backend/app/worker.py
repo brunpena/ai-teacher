@@ -9,9 +9,13 @@ e são registradas em `functions`. A API enfileira com `core.redis.enfileirar("n
 import logging
 from typing import Any
 
+from arq.worker import func
+
+from app.config import get_limits
 from app.core.email import enviar_email
 from app.core.observability import configurar_logs, configurar_sentry
 from app.core.redis import redis_settings
+from app.modules.materiais.tasks import processar_material
 
 
 async def ping(_ctx: dict[str, Any]) -> str:
@@ -27,7 +31,12 @@ async def startup(_ctx: dict[str, Any]) -> None:
 
 
 class WorkerSettings:
-    functions = [ping, enviar_email]
+    functions = [
+        ping,
+        enviar_email,
+        # A primeira execução mais MAX_TENTATIVAS_PROCESSAMENTO novas tentativas (UC-22)
+        func(processar_material, max_tries=get_limits().max_tentativas_processamento + 1),
+    ]
     on_startup = startup
     redis_settings = redis_settings()
     max_jobs = 4
