@@ -196,6 +196,7 @@ export const load: PageServerLoad = async (event) => {
 - **Pronto:** `hooks.server.ts` (escola pelo subdomínio e renovação da sessão), `env.ts`, `lib/escola.ts`, `lib/server/api.ts`, o proxy `routes/api/[...caminho]/+server.ts`, `store/store-tema.svelte.ts` e a rota `/design`.
 - **Sessão:** o login (`routes/(auth)/login`) usa uma form action que chama `lib/server/auth.ts`; os tokens ficam nos cookies httpOnly `aivo_access` e `aivo_refresh` (`lib/server/sessao.ts`). O `hooks.server.ts` renova o access token quando ele vence e guarda em `locals.sessao` o que o token diz (papel, superadmin), sem verificar a assinatura: quem protege os dados é a API. Requisições paralelas com o mesmo refresh token reaproveitam uma única renovação. `POST /sair` encerra a sessão.
 - **Áreas por papel (RF-06):** cada grupo tem um `+layout.server.ts` com `exigirPapel` ou `exigirSuperadmin` (`lib/server/acesso.ts`). Sem sessão vai para `/login?voltar=...`; com outro papel, para o início da própria área (`lib/navegacao.ts`). As páginas internas ainda são placeholders.
-- **A criar quando a primeira funcionalidade precisar:** `lib/api-client.ts` (cliente do navegador para `/api`), o conteúdo das áreas e `hooks/`.
+- **Conectores prontos:** `lib/api-client.ts` (cliente do navegador para `/api`, com `ErroApi`), `lib/api/` (um conector por módulo do backend) e `tipos/` (um arquivo por módulo).
+- **A criar quando a primeira funcionalidade precisar:** o conteúdo das áreas e `hooks/`.
 
 Para testar escolas diferentes no dev, acesse `http://utfpr.localhost:5173` ou `http://ifpr.localhost:5173` (o navegador resolve `*.localhost` sozinho). Em `http://localhost:5173` vale `ESCOLA_PADRAO`.
