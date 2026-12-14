@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CartaoAcesso from '#componentes/disciplinas/cartao-acesso.svelte';
+	import ListaAlunos from '#componentes/disciplinas/lista-alunos.svelte';
 	import FormularioDisciplina from '#componentes/escola/formulario-disciplina.svelte';
 	import ProfessoresDaDisciplina from '#componentes/escola/professores-da-disciplina.svelte';
 	import PageHeader from '#componentes/layout/page-header.svelte';
@@ -7,7 +9,7 @@
 	import type { DisciplinaCriar } from '#tipos/index.ts';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, params }: PageProps = $props();
 
 	const detalhe = useDisciplinaAdmin(() => data.disciplina);
 	const d = $derived(detalhe.disciplina);
@@ -65,3 +67,13 @@
 		onremover={detalhe.removerProfessor}
 	/>
 </div>
+
+<section class="mt-8 flex flex-col gap-4" aria-labelledby="titulo-acesso-e-alunos">
+	<h2 id="titulo-acesso-e-alunos" class="font-display text-xl font-bold tracking-[-0.02em] text-ink">
+		Acesso e alunos
+	</h2>
+	{#key params.id}
+		<CartaoAcesso disciplinaId={params.id} acessoInicial={data.acesso} />
+		<ListaAlunos disciplinaId={params.id} alunosIniciais={data.alunos} />
+	{/key}
+</section>
