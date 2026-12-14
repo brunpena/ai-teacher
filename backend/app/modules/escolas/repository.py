@@ -1,10 +1,10 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Row, func, select
+from sqlalchemy import Row, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.models import Usuario
+from app.modules.auth.models import Sessao, Usuario
 from app.modules.escolas.models import Convite, Escola, EscolaMembro
 
 
@@ -67,6 +67,65 @@ class EscolaRepository:
         elif status == "expirado":
             consulta = consulta.where(Convite.aceito_em.is_(None), Convite.expira_em <= agora)
         return list(await self.db.scalars(consulta))
+
+    # ---------- Membros do admin (sob RLS). O filtro por escola é explícito: a política
+    # `membro_proprio` também deixa o admin ler os próprios vínculos em outras escolas ----------
+
+    async def listar_membros(
+        self, escola_id: uuid.UUID, papel: str | None, ativo: bool | None
+    ) -> list[Row]:
+        consulta = (
+            select(
+                EscolaMembro.usuario_id,
+                Usuario.nome,
+                Usuario.email,
+                EscolaMembro.papel,
+                EscolaMembro.ativo,
+                EscolaMembro.criado_em,
+            )
+            .join(Usuario, Usuario.id == EscolaMembro.usuario_id)
+            .where(EscolaMembro.escola_id == escola_id)
+            .order_by(func.lower(Usuario.nome), Usuario.email)
+        )
+        if papel is not None:
+            consulta = consulta.where(EscolaMembro.papel == papel)
+        if ativo is not None:
+            consulta = consulta.where(EscolaMembro.ativo.is_(ativo))
+        return list(await self.db.execute(consulta))
+
+    async def obter_membro_travado(self, escola_id: uuid.UUID, usuario_id: uuid.UUID) -> EscolaMembro | None:
+        return await self.db.scalar(
+            select(EscolaMembro)
+            .where(EscolaMembro.escola_id == escola_id, EscolaMembro.usuario_id == usuario_id)
+            .with_for_update()
+        )
+
+    async def contar_admins_ativos_travados(self, escola_id: uuid.UUID) -> int:
+        """Trava os admins ativos: duas desativações simultâneas não deixam a escola sem admin."""
+        ids = await self.db.scalars(
+            select(EscolaMembro.usuario_id)
+            .where(
+                EscolaMembro.escola_id == escola_id,
+                EscolaMembro.papel == "admin",
+                EscolaMembro.ativo.is_(True),
+            )
+            .with_for_update()
+        )
+        return len(list(ids))
+
+    async def revogar_sessoes_da_escola(
+        self, usuario_id: uuid.UUID, escola_id: uuid.UUID, agora: datetime
+    ) -> None:
+        """Só as sessões abertas nesta escola. As de outras escolas do usuário continuam valendo."""
+        await self.db.execute(
+            update(Sessao)
+            .where(
+                Sessao.usuario_id == usuario_id,
+                Sessao.escola_id == escola_id,
+                Sessao.revogada_em.is_(None),
+            )
+            .values(revogada_em=agora)
+        )
 
     async def listar_com_resumo(self, agora: datetime) -> list[Row]:
         """Todas as escolas, com admins ativos e convites de admin pendentes.

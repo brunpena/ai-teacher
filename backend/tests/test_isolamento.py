@@ -51,7 +51,7 @@ async def _criar_material(tenant: Tenant = Depends(require("material:criar"))):
 
 app.include_router(router)
 
-ROTAS_POR_ESCOLA = ["/_teste/disciplinas", "/escolas/convites"]
+ROTAS_POR_ESCOLA = ["/_teste/disciplinas", "/escolas/convites", "/escolas/membros"]
 
 
 @pytest.fixture(scope="module")

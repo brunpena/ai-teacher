@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 
 from app.modules.escolas.models import Convite, EscolaMembro
@@ -26,3 +27,20 @@ def status_do_convite(convite: Convite, agora: datetime) -> str:
     if convite.aceito_em is not None:
         return "aceito"
     return "pendente" if convite.expira_em > agora else "expirado"
+
+
+def motivo_para_nao_desativar(
+    alvo_id: uuid.UUID, ator_id: uuid.UUID, alvo_papel: str, alvo_ativo: bool, admins_ativos: int
+) -> str | None:
+    """Código do erro se o membro não pode ser desativado, ou None se pode (RF-16).
+
+    O admin não desativa a si mesmo, e a escola nunca fica sem admin ativo.
+    Quem já está inativo não entra na regra: desativar de novo não muda nada.
+    """
+    if not alvo_ativo:
+        return None
+    if alvo_id == ator_id:
+        return "NAO_PODE_DESATIVAR_A_SI_MESMO"
+    if alvo_papel == "admin" and admins_ativos <= 1:
+        return "ULTIMO_ADMIN"
+    return None

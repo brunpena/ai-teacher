@@ -132,3 +132,17 @@ class ConviteNaLista(ConviteOut):
     status: StatusConvite
     criado_em: datetime
     aceito_em: datetime | None
+
+
+# ---------- Membros (UC-08, RF-16) ----------
+
+PapelMembro = Literal["admin", "professor", "aluno"]
+
+
+class MembroOut(BaseModel):
+    usuario_id: uuid.UUID
+    nome: str
+    email: str
+    papel: PapelMembro
+    ativo: bool
+    criado_em: datetime

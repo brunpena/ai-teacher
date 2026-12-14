@@ -14,6 +14,7 @@ from app.database import definir_escola_ativa
 from app.modules.escolas.models import Convite, Escola, EscolaMembro
 from app.modules.escolas.policies import (
     convite_pendente,
+    motivo_para_nao_desativar,
     slug_reservado,
     status_do_convite,
     vinculo_permite_entrar,
@@ -161,6 +162,52 @@ class EscolaService:
         token = self._renovar_token(convite)
         await self.repository.commit()
         return convite, await self._enviar_convite(escola, convite, token)
+
+    # ---------- Membros do admin (UC-08, RF-16) ----------
+
+    async def listar_membros(self, escola_id: uuid.UUID, papel: str | None, ativo: bool | None) -> list[Row]:
+        return await self.repository.listar_membros(escola_id, papel, ativo)
+
+    async def desativar_membro(
+        self, escola_id: uuid.UUID, usuario_id: uuid.UUID, ator_id: uuid.UUID
+    ) -> Row:
+        """RF-16: tira o acesso sem apagar o histórico (conversas, matrículas).
+
+        Desativar quem já está inativo não muda nada. As sessões do usuário nesta
+        escola são revogadas; o login e o refresh também recusam membro inativo.
+        """
+        membro = await self._membro_ou_404(escola_id, usuario_id)
+        admins = await self.repository.contar_admins_ativos_travados(escola_id)
+        motivo = motivo_para_nao_desativar(usuario_id, ator_id, membro.papel, membro.ativo, admins)
+        if motivo == "NAO_PODE_DESATIVAR_A_SI_MESMO":
+            raise ConflictError("Você não pode desativar a si mesmo.", code=motivo)
+        if motivo == "ULTIMO_ADMIN":
+            raise ConflictError("A escola precisa ter ao menos um admin ativo.", code=motivo)
+        if membro.ativo:
+            membro.ativo = False
+            await self.repository.revogar_sessoes_da_escola(usuario_id, escola_id, datetime.now(UTC))
+        await self.repository.commit()
+        return await self._membro_na_lista(escola_id, usuario_id)
+
+    async def reativar_membro(self, escola_id: uuid.UUID, usuario_id: uuid.UUID) -> Row:
+        """RF-16: devolve o acesso com o mesmo papel. Reativar quem já está ativo não muda nada."""
+        membro = await self._membro_ou_404(escola_id, usuario_id)
+        if not membro.ativo:
+            membro.ativo = True
+        await self.repository.commit()
+        return await self._membro_na_lista(escola_id, usuario_id)
+
+    async def _membro_ou_404(self, escola_id: uuid.UUID, usuario_id: uuid.UUID) -> EscolaMembro:
+        membro = await self.repository.obter_membro_travado(escola_id, usuario_id)
+        if membro is None:  # de outra escola, o RLS e o filtro por escola escondem
+            raise NotFoundError("Membro não encontrado.", code="MEMBRO_NAO_ENCONTRADO")
+        return membro
+
+    async def _membro_na_lista(self, escola_id: uuid.UUID, usuario_id: uuid.UUID) -> Row:
+        for linha in await self.repository.listar_membros(escola_id, None, None):
+            if linha.usuario_id == usuario_id:
+                return linha
+        raise NotFoundError("Membro não encontrado.", code="MEMBRO_NAO_ENCONTRADO")
 
     # ---------- Aceite (UC-01) ----------
 

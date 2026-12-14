@@ -21,6 +21,8 @@ from app.modules.escolas.schemas import (
     ConvitesCriados,
     ConviteOut,
     EmailRecusado,
+    MembroOut,
+    PapelMembro,
     StatusConvite,
 )
 from app.modules.escolas.service import EscolaService
@@ -76,3 +78,34 @@ async def reenviar_convite(
 ):
     convite, enviado = await service.reenviar_convite(tenant.escola_id, convite_id)
     return _enviado(convite, enviado)
+
+
+# ---------- Membros (UC-08, RF-16) ----------
+
+
+@router.get("/membros", response_model=list[MembroOut])
+async def listar_membros(
+    papel: PapelMembro | None = None,
+    ativo: bool | None = None,
+    tenant: Tenant = Depends(require("membro:ver")),
+    service: EscolaService = Depends(get_service),
+):
+    return await service.listar_membros(tenant.escola_id, papel, ativo)
+
+
+@router.post("/membros/{usuario_id}/desativar", response_model=MembroOut)
+async def desativar_membro(
+    usuario_id: uuid.UUID,
+    tenant: Tenant = Depends(require("membro:gerenciar")),
+    service: EscolaService = Depends(get_service),
+):
+    return await service.desativar_membro(tenant.escola_id, usuario_id, tenant.usuario_id)
+
+
+@router.post("/membros/{usuario_id}/reativar", response_model=MembroOut)
+async def reativar_membro(
+    usuario_id: uuid.UUID,
+    tenant: Tenant = Depends(require("membro:gerenciar")),
+    service: EscolaService = Depends(get_service),
+):
+    return await service.reativar_membro(tenant.escola_id, usuario_id)
