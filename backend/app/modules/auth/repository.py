@@ -1,10 +1,14 @@
 import uuid
+from collections import Counter
 from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.auth.models import Sessao, TokenEmail, Usuario
+from app.modules.chat.models import Conversa
+from app.modules.disciplinas.models import DisciplinaProfessor, Matricula
+from app.modules.escolas.models import Convite, EscolaMembro
 
 
 class AuthRepository:
@@ -18,6 +22,9 @@ class AuthRepository:
 
     async def obter_usuario_por_email(self, email: str) -> Usuario | None:
         return await self.db.scalar(select(Usuario).where(Usuario.email == email))
+
+    async def obter_usuario_travado(self, usuario_id: uuid.UUID) -> Usuario | None:
+        return await self.db.scalar(select(Usuario).where(Usuario.id == usuario_id).with_for_update())
 
     async def adicionar_usuario(self, usuario: Usuario) -> Usuario:
         self.db.add(usuario)
@@ -72,6 +79,60 @@ class AuthRepository:
             )
             .values(usado_em=agora)
         )
+
+    # ---------- Exclusão de conta (RNF-05). Atravessa escolas: só na sessão sem RLS ----------
+
+    async def escolas_sem_outro_admin(self, usuario_id: uuid.UUID) -> list[uuid.UUID]:
+        """Escolas em que o usuário é o único admin ativo.
+
+        Trava os vínculos de admin dessas escolas: uma exclusão e uma desativação
+        ao mesmo tempo não deixam a escola sem admin.
+        """
+        escolas = list(
+            await self.db.scalars(
+                select(EscolaMembro.escola_id).where(
+                    EscolaMembro.usuario_id == usuario_id,
+                    EscolaMembro.papel == "admin",
+                    EscolaMembro.ativo.is_(True),
+                )
+            )
+        )
+        if not escolas:
+            return []
+        admins = await self.db.scalars(
+            select(EscolaMembro.escola_id)
+            .where(
+                EscolaMembro.escola_id.in_(escolas),
+                EscolaMembro.papel == "admin",
+                EscolaMembro.ativo.is_(True),
+            )
+            .with_for_update()
+        )
+        por_escola = Counter(admins)
+        return [escola for escola in escolas if por_escola[escola] <= 1]
+
+    async def apagar_dados_do_usuario(self, usuario_id: uuid.UUID, email: str) -> dict[str, int]:
+        """Conversas (mensagens em cascata), matrículas, vínculos, sessões, tokens de e-mail
+        e convites para o e-mail, em todas as escolas. Devolve quantas linhas saíram de cada tabela.
+
+        A linha de `usuarios` fica (anonimizada pelo service): disciplinas, convites e
+        materiais criados pela pessoa apontam para ela.
+        """
+        apagadas: dict[str, int] = {}
+        for nome, comando in (
+            ("conversas", delete(Conversa).where(Conversa.aluno_id == usuario_id)),
+            ("matriculas", delete(Matricula).where(Matricula.usuario_id == usuario_id)),
+            (
+                "disciplina_professores",
+                delete(DisciplinaProfessor).where(DisciplinaProfessor.usuario_id == usuario_id),
+            ),
+            ("escola_membros", delete(EscolaMembro).where(EscolaMembro.usuario_id == usuario_id)),
+            ("convites", delete(Convite).where(Convite.email == email)),
+            ("sessoes", delete(Sessao).where(Sessao.usuario_id == usuario_id)),
+            ("tokens_email", delete(TokenEmail).where(TokenEmail.usuario_id == usuario_id)),
+        ):
+            apagadas[nome] = (await self.db.execute(comando)).rowcount
+        return apagadas
 
     async def commit(self) -> None:
         await self.db.commit()

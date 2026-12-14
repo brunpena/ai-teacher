@@ -3,6 +3,8 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.escolas.service import EscolaService
+from app.modules.estatisticas.schemas import UsoPorEscola
+from app.modules.estatisticas.service import EstatisticaService
 from app.modules.superadmin.schemas import EscolaCadastrada, EscolaCadastrar, EscolaNaLista, EscolaOut
 
 
@@ -11,6 +13,7 @@ class SuperadminService:
 
     def __init__(self, db_admin: AsyncSession):
         self.escolas = EscolaService(db_admin)
+        self.estatisticas = EstatisticaService(db_admin)
 
     async def listar_escolas(self) -> list[EscolaNaLista]:
         return [
@@ -29,3 +32,7 @@ class SuperadminService:
         return EscolaCadastrada.model_validate(
             {"escola": escola, "convite": convite, "convite_enviado": enviado}, from_attributes=True
         )
+
+    async def uso_por_escola(self, dias: int | None) -> UsoPorEscola:
+        """Custo de IA por escola e por aluno ativo (RNF-11)."""
+        return await self.estatisticas.uso_por_escola(dias)

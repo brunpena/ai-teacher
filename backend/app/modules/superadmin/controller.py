@@ -1,15 +1,16 @@
-"""Rotas do superadmin: cadastro de escolas e visão global (UC-06, RF-10).
+"""Rotas do superadmin: cadastro de escolas e visão global (UC-06, RF-10, RNF-11).
 
 Todas exigem `require_superadmin` e usam `get_admin_db` (sem RLS), porque
 atravessam escolas. Nenhuma outra rota pode usar essa sessão.
 """
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import AccessClaims
 from app.core.tenancy import require_superadmin
 from app.database import get_admin_db
+from app.modules.estatisticas.schemas import UsoPorEscola
 from app.modules.superadmin.schemas import EscolaCadastrada, EscolaCadastrar, EscolaNaLista
 from app.modules.superadmin.service import SuperadminService
 
@@ -32,3 +33,12 @@ async def cadastrar_escola(
     service: SuperadminService = Depends(get_service),
 ):
     return await service.cadastrar_escola(dados, claims.usuario_id)
+
+
+@router.get("/uso", response_model=UsoPorEscola)
+async def uso_por_escola(
+    dias: int | None = Query(default=None, description="Período (PERIODOS_PAINEL_DIAS); padrão: o maior"),
+    service: SuperadminService = Depends(get_service),
+):
+    """RNF-11: tokens de IA e alunos ativos de cada escola, sem as conversas de teste."""
+    return await service.uso_por_escola(dias)

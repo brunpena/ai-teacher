@@ -18,6 +18,7 @@ from app.modules.auth.schemas import (
     ConviteToken,
     EntradaPorCodigo,
     EsqueciSenha,
+    ExcluirConta,
     LoginEntrada,
     MensagemOut,
     RedefinirSenha,
@@ -140,6 +141,18 @@ async def reenviar_verificacao(
     service: AuthService = Depends(get_service),
 ):
     return ReenvioOut(enviado=await service.reenviar_verificacao(claims, origem))
+
+
+@router.post("/conta/excluir", response_model=MensagemOut)
+async def excluir_conta(
+    dados: ExcluirConta,
+    claims: AccessClaims = Depends(get_claims),
+    origem: Origem = Depends(get_origem),
+    service: AuthService = Depends(get_service),
+):
+    """RNF-05: o usuário logado exclui a própria conta e as conversas, em todas as escolas."""
+    await service.excluir_conta(claims, dados.senha, origem)
+    return MensagemOut(mensagem="Sua conta foi excluída.")
 
 
 @router.get("/me", response_model=SessaoOut)

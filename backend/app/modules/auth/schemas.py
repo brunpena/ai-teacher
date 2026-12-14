@@ -145,3 +145,12 @@ class EntradaPorCodigo(_CodigoDisciplina):
 
 class TokensComDisciplina(TokensOut):
     disciplina_id: uuid.UUID
+
+
+# ---------- Exclusão de conta (RNF-05) ----------
+
+
+class ExcluirConta(BaseModel):
+    """A senha atual confirma que é o dono da conta quem pede a exclusão."""
+
+    senha: str = Field(min_length=1, max_length=200)

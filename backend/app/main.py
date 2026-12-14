@@ -9,6 +9,7 @@ from app.core.redis import fechar_conexoes
 from app.modules.auth.controller import router as auth_router
 from app.modules.disciplinas.controller import router as disciplinas_router
 from app.modules.escolas.controller import router as escolas_router
+from app.modules.estatisticas.controller import router as estatisticas_router
 from app.modules.superadmin.controller import router as superadmin_router
 
 configurar_logs()
@@ -32,6 +33,7 @@ configurar_middlewares(app)
 app.include_router(auth_router)
 app.include_router(disciplinas_router)
 app.include_router(escolas_router)
+app.include_router(estatisticas_router)
 app.include_router(superadmin_router)
 
 

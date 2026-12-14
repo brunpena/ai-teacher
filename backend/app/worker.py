@@ -4,14 +4,20 @@
 
 As tarefas ficam no `tasks.py` de cada módulo (ex.: app/modules/materiais/tasks.py)
 e são registradas em `functions`. A API enfileira com `core.redis.enfileirar("nome")`.
+Tarefas periódicas entram em `cron_jobs`, com horário no fuso de `FUSO_LIMITE_DIARIO`.
 """
 
 import logging
 from typing import Any
+from zoneinfo import ZoneInfo
 
+from arq import cron
+
+from app.config import get_limits
 from app.core.email import enviar_email
 from app.core.observability import configurar_logs, configurar_sentry
 from app.core.redis import redis_settings
+from app.modules.chat.tasks import apagar_conversas_vencidas
 
 
 async def ping(_ctx: dict[str, Any]) -> str:
@@ -28,6 +34,9 @@ async def startup(_ctx: dict[str, Any]) -> None:
 
 class WorkerSettings:
     functions = [ping, enviar_email]
+    # RN-17: uma vez por dia, de madrugada (horário de Brasília)
+    cron_jobs = [cron(apagar_conversas_vencidas, hour={3}, minute={0}, run_at_startup=False)]
+    timezone = ZoneInfo(get_limits().fuso_limite_diario)
     on_startup = startup
     redis_settings = redis_settings()
     max_jobs = 4

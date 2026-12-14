@@ -87,7 +87,7 @@ A dependência só vai **para baixo**: o controller conhece o service, o service
 1. **Rota de dados de escola sempre recebe o tenant**: `tenant: Tenant = Depends(require("acao"))` (ou `get_tenant` quando qualquer papel serve). Isso define a escola ativa na sessão do `get_db` da mesma requisição.
 2. **Toda tabela nova com dados de escola** tem `escola_id not null`, entra no RLS (policy `tenant_isolation` na migration) e ganha uma rota em `ROTAS_POR_ESCOLA` no `tests/test_isolamento.py`.
 3. **Ao inserir**, o service preenche `escola_id = tenant.escola_id`. O RLS recusa o insert de outra escola (`with check`).
-4. **`get_admin_db` (ignora o RLS)** só em rotas de superadmin (`Depends(require_superadmin)`) e em tarefas que atravessam escolas. Nunca numa rota comum.
+4. **`get_admin_db` (ignora o RLS)** só em rotas de superadmin (`Depends(require_superadmin)`) e em tarefas que atravessam escolas. Nunca numa rota comum. Única exceção: a exclusão da própria conta (`POST /auth/conta/excluir`, RNF-05), que abre a sessão sem RLS dentro do `AuthService` para apagar os dados do usuário em todas as escolas.
 5. **Tarefas do worker** recebem `escola_id` como argumento e chamam `definir_escola_ativa(session, escola_id)` antes de qualquer query.
 6. **Papel x recurso**: `require("material:criar")` responde "professor pode criar material?"; a policy do módulo responde "este professor dá aula nesta disciplina?". As duas são necessárias.
 
@@ -362,6 +362,19 @@ Os outros módulos usam o `DisciplinaService(db)`, nunca o repository, para obte
 | `ids_professores(id)`, `ids_visiveis(tenant)`, `listar_arquivadas_antes(corte)` | Apoio a painéis e retenção | |
 
 Disciplina de outra escola dá 404 `DISCIPLINA_NAO_ENCONTRADA` em todos (o RLS esconde). O `MaterialService` expõe `disciplina_tem_material_pronto(id)`, `contar_prontos(id)` e `contar_prontos_por_disciplina(ids)`; o `disciplinas` o importa dentro do método, porque `materiais` importa o `DisciplinaService` no topo.
+
+### `estatisticas`, retenção e exclusão de conta (fase 6)
+
+| Rota | Permissão | O que faz |
+|---|---|---|
+| `GET /disciplinas/{id}/painel?dias=7\|30` | `estatisticas:disciplina` + `obter_para_gerenciar` | Painel da disciplina (UC-16, RF-38, RF-39): alunos ativos, perguntas, respostas sem fonte, avaliações, perguntas por dia (todos os dias do período, no fuso de `FUSO_LIMITE_DIARIO`), assuntos mais perguntados, perguntas sem fonte e respostas avaliadas negativamente. `dias` só em `PERIODOS_PAINEL_DIAS`; listas até `MAX_ITENS_PAINEL` |
+| `GET /superadmin/uso?dias=7\|30` | `require_superadmin` (`get_admin_db`) | Tokens de entrada e saída, alunos ativos e tokens por aluno ativo de cada escola (RNF-11) |
+| `POST /auth/conta/excluir` `{senha}` | usuário logado (`get_claims`) | Exclusão da própria conta (RNF-05) |
+
+- O módulo `estatisticas` não tem tabela: o repository lê `conversas` e `mensagens` com consultas agregadas, sempre sem as conversas de teste (UC-15). "Pergunta" é mensagem do aluno com `pergunta_nova is not false` (RN-15). O `superadmin` chama o `EstatisticaService` com a sessão sem RLS.
+- **RN-08:** a resposta do painel não tem nome, e-mail nem id de aluno, conversa ou mensagem; só textos, datas e contagens.
+- **Retenção (RN-17):** `app/modules/chat/tasks.py::apagar_conversas_vencidas`, registrada em `cron_jobs` do `app/worker.py` (todo dia às 3h no fuso de `FUSO_LIMITE_DIARIO`). Apaga, em todas as escolas (sessão sem RLS), as conversas das disciplinas arquivadas há mais de `RETENCAO_CONVERSAS_DIAS` e registra no log quantas por escola.
+- **Exclusão de conta (RNF-05):** confere a senha (no mesmo limite do login), recusa superadmin e o único admin ativo de uma escola (`ULTIMO_ADMIN`), apaga conversas, matrículas, atribuições de professor, vínculos, sessões, tokens de e-mail e convites para o e-mail, e anonimiza a linha de `usuarios` (disciplinas, convites e materiais criados pela pessoa apontam para ela). O e-mail de confirmação vai para o endereço original.
 
 ## Rodando e testando
 

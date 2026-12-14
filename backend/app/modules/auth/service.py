@@ -1,7 +1,7 @@
 """Login, refresh, logout, sessão atual, aceite de convite, recuperação de senha e verificação de e-mail.
 
 UC-01, UC-02, UC-03, UC-05, UC-24, RF-01, RF-02, RF-03, RF-04, RF-05, RF-44, RNF-01, RNF-03,
-RNF-04, RN-14, RN-16.
+RNF-04, RNF-05, RN-14, RN-16.
 """
 
 import asyncio
@@ -36,8 +36,9 @@ from app.core.security import (
     verificar_senha,
 )
 from app.database import definir_escola_ativa
+from app.database.session import get_admin_sessionmaker
 from app.modules.auth.models import Sessao, TokenEmail, Usuario
-from app.modules.auth.policies import credenciais_validas, pode_entrar_sem_escola
+from app.modules.auth.policies import credenciais_validas, pode_entrar_sem_escola, pode_excluir_a_propria_conta
 from app.modules.auth.repository import AuthRepository
 from app.modules.auth.schemas import (
     AceitarConvite,
@@ -531,6 +532,73 @@ class AuthService:
             logger.exception("Falha ao enfileirar o e-mail de conta para %s", email.para)
             return False
         return True
+
+    # ---------- Excluir a própria conta (RNF-05, LGPD) ----------
+
+    async def excluir_conta(self, claims: AccessClaims, senha: str, origem: Origem) -> None:
+        """Apaga as conversas e os vínculos do usuário em todas as escolas e anonimiza a conta.
+
+        Atravessa escolas, por isso usa a sessão sem RLS (exceção à regra 4 do
+        backend.md, só para esta operação). A senha atual confirma o pedido e os
+        erros contam no mesmo limite do login. Superadmin e o único admin ativo de
+        uma escola não podem se excluir. O e-mail de confirmação vai para o
+        endereço original, depois do commit.
+        """
+        limits = get_limits()
+        async with get_admin_sessionmaker()() as db_admin:
+            repository = AuthRepository(db_admin)
+            usuario = await repository.obter_usuario_travado(claims.usuario_id)
+            if usuario is None or not usuario.ativo:
+                raise UnauthorizedError("Faça login para continuar.", code="NAO_AUTENTICADO")
+
+            chave = (usuario.email, origem.ip or "sem-ip")
+            if await tentativas_esgotadas(ESCOPO_LOGIN, chave, limits.tentativas_login_por_minuto):
+                raise TooManyRequestsError(
+                    "Muitas tentativas. Aguarde um minuto e tente de novo.", code="LOGIN_BLOQUEADO"
+                )
+            if not await asyncio.to_thread(verificar_senha, senha, usuario.senha_hash):
+                await registrar_falha(ESCOPO_LOGIN, chave, limits.janela_tentativas_segundos)
+                raise ForbiddenError("Senha incorreta.", code="SENHA_INCORRETA")
+            await limpar_falhas(ESCOPO_LOGIN, chave)
+
+            if not pode_excluir_a_propria_conta(usuario):
+                raise ForbiddenError(
+                    "A conta de superadmin não pode ser excluída por aqui.", code="SUPERADMIN_NAO_PODE_EXCLUIR"
+                )
+            if await repository.escolas_sem_outro_admin(usuario.id):
+                raise ConflictError(
+                    "Você é o único admin ativo de uma escola. Passe a administração para outra pessoa"
+                    " antes de excluir a conta.",
+                    code="ULTIMO_ADMIN",
+                )
+
+            nome, email = usuario.nome, usuario.email
+            apagadas = await repository.apagar_dados_do_usuario(usuario.id, email)
+            await self._anonimizar(usuario)
+            await repository.commit()
+
+        logger.info("Conta %s excluída a pedido do usuário (RNF-05): %s", claims.usuario_id, apagadas)
+        texto = (
+            f"Olá, {nome}!\n\n"
+            "Sua conta no aivo foi excluída, como você pediu. Apagamos suas conversas com o tutor,"
+            " suas matrículas e seus vínculos com as escolas, e encerramos todas as sessões.\n\n"
+            "Se você não pediu a exclusão, responda a este e-mail.\n"
+        )
+        await self._enfileirar(Email(para=email, assunto="Sua conta no aivo foi excluída", texto=texto))
+
+    @staticmethod
+    async def _anonimizar(usuario: Usuario) -> None:
+        """A linha fica (disciplinas, convites e materiais criados pela pessoa apontam para ela),
+        mas sem nome, e-mail nem senha que sirvam para alguma coisa."""
+        senha_aleatoria, _ = gerar_token_opaco()
+        usuario.nome = "Conta excluída"
+        usuario.email = f"excluido-{usuario.id}@invalido"
+        usuario.senha_hash = await asyncio.to_thread(hash_senha, senha_aleatoria)
+        usuario.ativo = False
+        usuario.is_superadmin = False
+        usuario.email_verificado_em = None
+        usuario.termos_aceitos_em = None
+        usuario.atualizado_em = datetime.now(UTC)
 
     # ---------- Sessão atual (RF-06) ----------
 
