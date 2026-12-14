@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.auth.models import Sessao, Usuario
+from app.modules.auth.models import Sessao, TokenEmail, Usuario
 
 
 class AuthRepository:
@@ -42,6 +42,35 @@ class AuthRepository:
             update(Sessao)
             .where(Sessao.usuario_id == usuario_id, Sessao.revogada_em.is_(None))
             .values(revogada_em=agora)
+        )
+
+    # ---------- Tokens de e-mail (verificação e recuperação) ----------
+
+    async def adicionar_token_email(self, token: TokenEmail) -> TokenEmail:
+        self.db.add(token)
+        await self.db.flush()
+        return token
+
+    async def obter_token_email_por_hash(self, token_hash: str, tipo: str) -> TokenEmail | None:
+        # `for update`: duas abas com o mesmo link não usam o token duas vezes
+        return await self.db.scalar(
+            select(TokenEmail)
+            .where(TokenEmail.token_hash == token_hash, TokenEmail.tipo == tipo)
+            .with_for_update()
+        )
+
+    async def invalidar_tokens_email(
+        self, usuario_id: uuid.UUID, tipos: tuple[str, ...], agora: datetime
+    ) -> None:
+        """Marca como usados os tokens ainda abertos: só o link mais novo funciona."""
+        await self.db.execute(
+            update(TokenEmail)
+            .where(
+                TokenEmail.usuario_id == usuario_id,
+                TokenEmail.tipo.in_(tipos),
+                TokenEmail.usado_em.is_(None),
+            )
+            .values(usado_em=agora)
         )
 
     async def commit(self) -> None:

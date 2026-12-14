@@ -15,12 +15,17 @@ from app.modules.auth.schemas import (
     AceitarConvite,
     ConviteInfo,
     ConviteToken,
+    EsqueciSenha,
     LoginEntrada,
+    MensagemOut,
+    RedefinirSenha,
+    ReenvioOut,
     RefreshEntrada,
     SessaoOut,
+    TokenEmailEntrada,
     TokensOut,
 )
-from app.modules.auth.service import AuthService, Origem
+from app.modules.auth.service import MSG_ESQUECI_SENHA, AuthService, Origem
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -79,6 +84,39 @@ async def aceitar_convite(
     service: AuthService = Depends(get_service),
 ):
     return await service.aceitar_convite(dados, origem)
+
+
+@router.post("/senha/esqueci", response_model=MensagemOut, status_code=status.HTTP_202_ACCEPTED)
+async def esqueci_senha(
+    dados: EsqueciSenha,
+    origem: Origem = Depends(get_origem),
+    service: AuthService = Depends(get_service),
+):
+    """UC-03 / RF-04. Mesma resposta exista a conta ou não, para não revelar e-mails."""
+    await service.esqueci_senha(dados.email, origem)
+    return MensagemOut(mensagem=MSG_ESQUECI_SENHA)
+
+
+@router.post("/senha/redefinir", response_model=MensagemOut)
+async def redefinir_senha(dados: RedefinirSenha, service: AuthService = Depends(get_service)):
+    await service.redefinir_senha(dados)
+    return MensagemOut(mensagem="Senha alterada. Entre com a senha nova.")
+
+
+@router.post("/email/verificar", response_model=MensagemOut)
+async def verificar_email(dados: TokenEmailEntrada, service: AuthService = Depends(get_service)):
+    """RF-05. Sem login: o link pode ser aberto em outro aparelho."""
+    await service.verificar_email(dados.token)
+    return MensagemOut(mensagem="E-mail confirmado.")
+
+
+@router.post("/email/reenviar-verificacao", response_model=ReenvioOut)
+async def reenviar_verificacao(
+    claims: AccessClaims = Depends(get_claims),
+    origem: Origem = Depends(get_origem),
+    service: AuthService = Depends(get_service),
+):
+    return ReenvioOut(enviado=await service.reenviar_verificacao(claims, origem))
 
 
 @router.get("/me", response_model=SessaoOut)

@@ -1,10 +1,11 @@
-"""Login, refresh, logout, sessão atual e aceite de convite.
+"""Login, refresh, logout, sessão atual, aceite de convite, recuperação de senha e verificação de e-mail.
 
-UC-01, UC-02, UC-05, RF-01, RF-02, RF-03, RF-05, RNF-01, RNF-03, RNF-04.
+UC-01, UC-02, UC-03, UC-05, RF-01, RF-02, RF-03, RF-04, RF-05, RNF-01, RNF-03, RNF-04.
 """
 
 import asyncio
 import ipaddress
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
@@ -12,11 +13,13 @@ from functools import lru_cache
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import get_limits
+from app.config import get_limits, get_settings
+from app.core.email import Email, agendar_email, link_da_escola
 from app.core.exceptions import (
     AppError,
     ConflictError,
     ForbiddenError,
+    GoneError,
     NotFoundError,
     TooManyRequestsError,
     UnauthorizedError,
@@ -31,16 +34,47 @@ from app.core.security import (
     senha_precisa_rehash,
     verificar_senha,
 )
-from app.modules.auth.models import Sessao, Usuario
+from app.modules.auth.models import Sessao, TokenEmail, Usuario
 from app.modules.auth.policies import credenciais_validas, pode_entrar_sem_escola
 from app.modules.auth.repository import AuthRepository
-from app.modules.auth.schemas import AceitarConvite, ConviteInfo, SessaoOut, TokensOut, UsuarioOut
+from app.modules.auth.schemas import (
+    AceitarConvite,
+    ConviteInfo,
+    RedefinirSenha,
+    SessaoOut,
+    TokensOut,
+    UsuarioOut,
+)
 from app.modules.escolas.models import Escola
 from app.modules.escolas.schemas import EscolaResumo
 from app.modules.escolas.service import EscolaService
 
+logger = logging.getLogger(__name__)
+
 ESCOPO_LOGIN = "login"
+ESCOPO_EMAIL_CONTA = "email-conta"  # pedidos de recuperação de senha e de reenvio da verificação
 MSG_CREDENCIAIS = "E-mail ou senha incorretos."
+MSG_ESQUECI_SENHA = (
+    "Se houver uma conta com este e-mail, enviamos um link para criar uma nova senha."
+    " Confira sua caixa de entrada e o spam."
+)
+
+RECUPERACAO = "recuperacao"
+VERIFICACAO = "verificacao"
+
+# Mensagens de link inválido, já usado e vencido, por tipo de token
+_ERROS_TOKEN = {
+    RECUPERACAO: (
+        "Link de redefinição inválido. Peça um novo em \"Esqueci minha senha\".",
+        "Este link já foi usado ou foi trocado por um mais novo. Peça um novo se precisar.",
+        "Este link venceu. Peça um novo em \"Esqueci minha senha\".",
+    ),
+    VERIFICACAO: (
+        "Link de verificação inválido. Peça um novo depois de entrar.",
+        "Este link já foi usado ou foi trocado por um mais novo.",
+        "Este link venceu. Entre e peça um novo e-mail de verificação.",
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -255,6 +289,161 @@ class AuthService:
                 "O acesso a esta escola está temporariamente indisponível.", code="ESCOLA_SUSPENSA"
             )
         return escola
+
+    # ---------- Recuperar senha (UC-03, RF-04) ----------
+
+    async def esqueci_senha(self, email: str, origem: Origem) -> None:
+        """Gera o link de redefinição e enfileira o e-mail. A resposta é sempre a mesma.
+
+        Só envia para quem poderia entrar naquele endereço: membro ativo da escola
+        do subdomínio ou, sem escola, o superadmin. Conta inexistente, desativada ou
+        de fora da escola não recebe nada, e a rota não revela qual foi o caso.
+        Todo pedido conta no limite (e-mail e IP), exista a conta ou não.
+        """
+        await self._conferir_pedidos_email(email, origem)
+        escola = await self._escola_do_subdominio(origem.escola_slug)
+
+        usuario = await self.repository.obter_usuario_por_email(email)
+        if usuario is None or not usuario.ativo:
+            return
+        if escola is not None:
+            if await self.escolas.papel_ativo(escola, usuario.id) is None:
+                return
+        elif not pode_entrar_sem_escola(usuario):
+            return
+
+        minutos = get_limits().validade_recuperacao_senha_minutos
+        token = await self._novo_token_email(usuario, RECUPERACAO, timedelta(minutes=minutos))
+        await self.repository.commit()
+        texto = (
+            f"Olá, {usuario.nome}!\n\n"
+            "Recebemos um pedido para criar uma nova senha para a sua conta no aivo.\n\n"
+            f"Para continuar, abra o link abaixo. Ele vale por {minutos} minutos"
+            " e só pode ser usado uma vez. Ao trocar a senha, todas as sessões abertas serão encerradas.\n\n"
+            f"{self._link(escola, f'/redefinir-senha/{token}')}\n\n"
+            "Se você não pediu, ignore esta mensagem: sua senha continua a mesma.\n"
+        )
+        await self._enfileirar(Email(para=usuario.email, assunto="Redefinir sua senha no aivo", texto=texto))
+
+    async def redefinir_senha(self, dados: RedefinirSenha) -> None:
+        """Troca a senha pelo link do e-mail e encerra todas as sessões abertas do usuário.
+
+        O link chegou no e-mail, então o endereço também fica verificado (RF-05).
+        """
+        token = await self._token_valido(dados.token, RECUPERACAO)
+        minimo = get_limits().senha_min_caracteres
+        if len(dados.senha) < minimo:
+            raise AppError(f"A senha precisa ter pelo menos {minimo} caracteres.", code="SENHA_CURTA")
+
+        usuario = await self.repository.obter_usuario(token.usuario_id)
+        if usuario is None or not usuario.ativo:
+            raise ForbiddenError("Sua conta está desativada.", code="CONTA_DESATIVADA")
+
+        agora = datetime.now(UTC)
+        usuario.senha_hash = await asyncio.to_thread(hash_senha, dados.senha)
+        usuario.atualizado_em = agora
+        if usuario.email_verificado_em is None:
+            usuario.email_verificado_em = agora
+        token.usado_em = agora
+        await self.repository.invalidar_tokens_email(usuario.id, (RECUPERACAO, VERIFICACAO), agora)
+        await self.repository.revogar_sessoes_do_usuario(usuario.id, agora)
+        await self.repository.commit()
+
+    # ---------- Verificar e-mail (RF-05) ----------
+
+    async def verificar_email(self, token_recebido: str) -> None:
+        token = await self._token_valido(token_recebido, VERIFICACAO)
+        usuario = await self.repository.obter_usuario(token.usuario_id)
+        if usuario is None:
+            raise NotFoundError(_ERROS_TOKEN[VERIFICACAO][0], code="TOKEN_INVALIDO")
+
+        agora = datetime.now(UTC)
+        if usuario.email_verificado_em is None:
+            usuario.email_verificado_em = agora
+        token.usado_em = agora
+        await self.repository.invalidar_tokens_email(usuario.id, (VERIFICACAO,), agora)
+        await self.repository.commit()
+
+    async def reenviar_verificacao(self, claims: AccessClaims, origem: Origem) -> bool:
+        """Novo link de verificação para o usuário logado. O link anterior para de funcionar."""
+        usuario = await self.repository.obter_usuario(claims.usuario_id)
+        if usuario is None or not usuario.ativo:
+            raise UnauthorizedError("Faça login para continuar.", code="NAO_AUTENTICADO")
+        if usuario.email_verificado_em is not None:
+            raise ConflictError("Seu e-mail já está verificado.", code="EMAIL_JA_VERIFICADO")
+        await self._conferir_pedidos_email(usuario.email, origem)
+        escola = await self.escolas.obter(claims.escola_id) if claims.escola_id else None
+        return await self.enviar_verificacao(usuario, escola)
+
+    async def enviar_verificacao(self, usuario: Usuario, escola: Escola | None) -> bool:
+        """Gera o token (invalidando os anteriores), faz commit e enfileira o e-mail.
+
+        Também serve para a conta criada pelo código da disciplina (UC-24), que
+        não chega por um link de e-mail e por isso precisa verificar o endereço.
+        Devolve se o e-mail entrou na fila.
+        """
+        horas = get_limits().validade_verificacao_email_horas
+        token = await self._novo_token_email(usuario, VERIFICACAO, timedelta(hours=horas))
+        await self.repository.commit()
+        texto = (
+            f"Olá, {usuario.nome}!\n\n"
+            "Confirme que este e-mail é seu para concluir o cadastro no aivo.\n\n"
+            f"Abra o link abaixo. Ele vale por {horas} horas.\n\n"
+            f"{self._link(escola, f'/verificar-email/{token}')}\n\n"
+            "Se você não criou uma conta no aivo, pode ignorar esta mensagem.\n"
+        )
+        return await self._enfileirar(
+            Email(para=usuario.email, assunto="Confirme seu e-mail no aivo", texto=texto)
+        )
+
+    async def _conferir_pedidos_email(self, email: str, origem: Origem) -> None:
+        """Limite de pedidos de e-mail de conta por e-mail e IP. Todo pedido conta."""
+        limits = get_limits()
+        chave = (email, origem.ip or "sem-ip")
+        if await tentativas_esgotadas(ESCOPO_EMAIL_CONTA, chave, limits.pedidos_email_conta):
+            raise TooManyRequestsError(
+                "Muitos pedidos para este e-mail. Aguarde um pouco e tente de novo.",
+                code="PEDIDOS_EMAIL_BLOQUEADOS",
+            )
+        await registrar_falha(ESCOPO_EMAIL_CONTA, chave, limits.janela_pedidos_email_segundos)
+
+    async def _novo_token_email(self, usuario: Usuario, tipo: str, validade: timedelta) -> str:
+        """Grava só o hash e devolve o token, que vai no e-mail. Um token aberto por tipo. Sem commit."""
+        agora = datetime.now(UTC)
+        await self.repository.invalidar_tokens_email(usuario.id, (tipo,), agora)
+        token, token_hash = gerar_token_opaco()
+        await self.repository.adicionar_token_email(
+            TokenEmail(usuario_id=usuario.id, tipo=tipo, token_hash=token_hash, expira_em=agora + validade)
+        )
+        return token
+
+    async def _token_valido(self, token: str, tipo: str) -> TokenEmail:
+        invalido, usado, vencido = _ERROS_TOKEN[tipo]
+        registro = await self.repository.obter_token_email_por_hash(hash_token(token), tipo)
+        if registro is None:
+            raise NotFoundError(invalido, code="TOKEN_INVALIDO")
+        if registro.usado_em is not None:
+            raise ConflictError(usado, code="TOKEN_JA_USADO")
+        if registro.expira_em <= datetime.now(UTC):
+            raise GoneError(vencido, code="TOKEN_EXPIRADO")
+        return registro
+
+    @staticmethod
+    def _link(escola: Escola | None, caminho: str) -> str:
+        """Link no subdomínio da escola; sem escola (superadmin), no endereço base do front."""
+        if escola is not None:
+            return link_da_escola(escola.slug, caminho)
+        return get_settings().frontend_url.rstrip("/") + caminho
+
+    @staticmethod
+    async def _enfileirar(email: Email) -> bool:
+        """Falha na fila não derruba a rota: o token está salvo e dá para pedir de novo."""
+        try:
+            await agendar_email(email)
+        except Exception:
+            logger.exception("Falha ao enfileirar o e-mail de conta para %s", email.para)
+            return False
+        return True
 
     # ---------- Sessão atual (RF-06) ----------
 

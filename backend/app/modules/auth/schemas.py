@@ -71,3 +71,36 @@ class TokensOut(BaseModel):
     access_expira_em: datetime
     refresh_expira_em: datetime
     sessao: SessaoOut
+
+
+# ---------- Recuperação de senha e verificação de e-mail (UC-03, RF-04, RF-05) ----------
+
+
+class EsqueciSenha(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def _normalizar_email(cls, valor: str) -> str:
+        return valor.strip().lower()
+
+
+class TokenEmailEntrada(BaseModel):
+    """O token do link vai no corpo, não na URL da API, para não aparecer em logs de acesso."""
+
+    token: str = Field(min_length=10, max_length=200)
+
+
+class RedefinirSenha(TokenEmailEntrada):
+    # O mínimo vem de `senha_min_caracteres` e é conferido no service (RNF-16)
+    senha: str = Field(min_length=1, max_length=200)
+
+
+class MensagemOut(BaseModel):
+    mensagem: str
+
+
+class ReenvioOut(BaseModel):
+    """`enviado` falso: o link foi gerado, mas a fila de e-mail falhou. Dá para pedir de novo."""
+
+    enviado: bool

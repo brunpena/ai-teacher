@@ -94,6 +94,19 @@ São 24 casos de uso, 20 deles obrigatórios para o piloto. A tabela lista todos
     - Conta existe, mas não é membro da escola: mesma mensagem genérica.
     - Escola suspensa: aviso de que o acesso está temporariamente indisponível.
 
+### UC-03 — Recuperar senha
+
+- **Ator:** qualquer membro (e o superadmin, no endereço sem escola).
+- **Fluxo principal:**
+    1. Na tela de login da escola, o usuário pede para redefinir a senha e informa o e-mail.
+    2. O sistema responde sempre com a mesma mensagem, exista a conta ou não.
+    3. Se a conta está ativa e pode entrar naquele endereço (membro ativo da escola do subdomínio ou, sem escola, superadmin), o sistema envia um link de uso único, com prazo do arquivo de limites (padrão: 60 minutos).
+    4. O usuário abre o link e define a senha nova (mínimo do arquivo de limites).
+    5. O sistema troca a senha, encerra todas as sessões abertas e marca o e-mail como verificado.
+- **Fluxos alternativos:**
+    - Link vencido, já usado ou trocado por um pedido mais novo: aviso e opção de pedir outro.
+    - Pedidos demais para o mesmo e-mail e IP dentro da janela do arquivo de limites: bloqueio temporário, igual para conta existente ou não.
+
 ### UC-12 — Configurar o tutor da disciplina
 
 - **Ator:** professor responsável pela disciplina.
@@ -300,6 +313,10 @@ Os limites ficam em `backend/app/config/limits.py`, uma classe de configuração
 | `TENTATIVAS_CODIGO_POR_MINUTO` | 5 | Tentativas de código e senha de disciplina por aluno e IP |
 | `SENHA_MIN_CARACTERES` | 8 | Tamanho mínimo da senha ao criar a conta |
 | `VALIDADE_CONVITE_DIAS` | 7 | Prazo para aceitar um convite |
+| `VALIDADE_RECUPERACAO_SENHA_MINUTOS` | 60 | Prazo do link de redefinir senha (RF-04) |
+| `VALIDADE_VERIFICACAO_EMAIL_HORAS` | 48 | Prazo do link de verificação de e-mail (RF-05) |
+| `PEDIDOS_EMAIL_CONTA` | 5 | Pedidos de recuperação de senha ou de reenvio da verificação por e-mail e IP, dentro da janela abaixo |
+| `JANELA_PEDIDOS_EMAIL_SEGUNDOS` | 3600 | Janela dos pedidos de e-mail de conta |
 | `MAX_CONVITES_POR_ENVIO` | 200 | E-mails que o admin pode convidar de uma vez (lista colada) |
 | `RETENCAO_CONVERSAS_DIAS` | 180 | Tempo que as conversas ficam guardadas depois que a disciplina é arquivada |
 | `MAX_TENTATIVAS_PROCESSAMENTO` | 3 | Novas tentativas do worker antes de marcar um material como erro |

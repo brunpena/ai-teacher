@@ -42,6 +42,10 @@ class Limits(BaseSettings):
     janela_tentativas_segundos: int = Field(default=60, gt=0)  # o "por minuto" acima
     # E-mails de uma lista colada no convite do admin (RF-11)
     max_convites_por_envio: int = Field(default=200, gt=0)
+    # Pedidos de e-mail de conta (recuperar senha, reenviar verificação) por e-mail e IP
+    # dentro da janela abaixo: segura o envio em massa para a caixa de alguém (RF-04, RF-05)
+    pedidos_email_conta: int = Field(default=5, gt=0)
+    janela_pedidos_email_segundos: int = Field(default=3600, gt=0)
 
     # ---------- Prazos ----------
     access_token_expire_minutes: int = Field(default=15, gt=0)
@@ -50,6 +54,8 @@ class Limits(BaseSettings):
     # corrida entre abas (só recusa). Depois dele, como roubo: revoga todas as sessões.
     refresh_reuso_tolerancia_segundos: int = Field(default=30, ge=0)
     validade_convite_dias: int = Field(default=7, gt=0)  # RN-09
+    validade_recuperacao_senha_minutos: int = Field(default=60, gt=0)  # RF-04
+    validade_verificacao_email_horas: int = Field(default=48, gt=0)  # RF-05
     retencao_conversas_dias: int = Field(default=180, gt=0)  # RN-17
     # Falha temporária no SMTP: espera 1x, 2x, 3x este valor antes de tentar de novo
     espera_reenvio_email_segundos: int = Field(default=60, ge=0)
