@@ -29,16 +29,38 @@ class Limits(BaseSettings):
     max_arquivos_por_disciplina: int = Field(default=100, gt=0)
     tipos_aceitos: list[str] = ["pdf"]
     max_tentativas_processamento: int = Field(default=3, ge=0)
+    # URL pré-assinada para o navegador enviar o arquivo direto ao storage
+    validade_url_upload_minutos: int = Field(default=15, gt=0)
+    # Trechos do material (UC-22)
+    tamanho_trecho_tokens: int = Field(default=800, gt=0)
+    sobreposicao_trecho_tokens: int = Field(default=100, ge=0)
 
     # ---------- Chat (RN-07) ----------
     # Padrão por escola; a coluna escolas.limite_msgs_aluno_dia ajusta cada uma
     msgs_por_aluno_dia: int = Field(default=50, gt=0)
     max_caracteres_mensagem: int = Field(default=4000, gt=0)
+    # Fuso da meia-noite em que o contador diário zera (RN-07: horário de Brasília)
+    fuso_limite_diario: str = "America/Sao_Paulo"
+    # Busca no material (RN-04, RN-05): top-k e similaridade mínima para um trecho contar como fonte
+    trechos_por_resposta: int = Field(default=6, gt=0)
+    similaridade_minima: float = Field(default=0.35, ge=0, le=1)
+    # Últimas mensagens da conversa usadas no prompt e na reescrita da pergunta (RF-43)
+    mensagens_historico_prompt: int = Field(default=10, ge=0)
+    max_tokens_resposta: int = Field(default=1500, gt=0)
+
+    # ---------- Tutor (UC-12) ----------
+    max_caracteres_instrucoes_tutor: int = Field(default=4000, gt=0)
+
+    # ---------- Painel da disciplina (UC-16) ----------
+    periodos_painel_dias: list[int] = [7, 30]
+    max_itens_painel: int = Field(default=50, gt=0)  # assuntos, perguntas sem fonte, negativas
 
     # ---------- Acesso (RNF-03, RN-16) ----------
     tentativas_login_por_minuto: int = Field(default=5, gt=0)
     tentativas_codigo_por_minuto: int = Field(default=5, gt=0)
     senha_min_caracteres: int = Field(default=8, gt=0)  # cadastro por convite ou código (RF-01)
+    # Senha de acesso da disciplina: tamanho da gerada e mínimo da definida pelo professor (RF-15)
+    senha_disciplina_caracteres: int = Field(default=6, gt=0)
     janela_tentativas_segundos: int = Field(default=60, gt=0)  # o "por minuto" acima
     # E-mails de uma lista colada no convite do admin (RF-11)
     max_convites_por_envio: int = Field(default=200, gt=0)

@@ -17,9 +17,7 @@ import boto3
 from botocore.client import BaseClient
 from botocore.config import Config
 
-from app.config import get_settings
-
-URL_EXPIRA_SEGUNDOS = 15 * 60
+from app.config import get_limits, get_settings
 
 
 def _client(endpoint_url: str | None) -> BaseClient:
@@ -50,20 +48,27 @@ def chave_material(escola_id: UUID, material_id: UUID, nome_arquivo: str) -> str
     return f"escolas/{escola_id}/materiais/{material_id}.{extensao}"
 
 
-def gerar_url_upload(chave: str, content_type: str, expira_em: int = URL_EXPIRA_SEGUNDOS) -> str:
-    """URL para o navegador enviar o arquivo com `PUT` e o mesmo `Content-Type`."""
+def _validade_url_segundos() -> int:
+    return get_limits().validade_url_upload_minutos * 60
+
+
+def gerar_url_upload(chave: str, content_type: str, expira_em: int | None = None) -> str:
+    """URL para o navegador enviar o arquivo com `PUT` e o mesmo `Content-Type`.
+
+    Validade padrão: `VALIDADE_URL_UPLOAD_MINUTOS` (config/limits.py).
+    """
     return get_s3_publico().generate_presigned_url(
         "put_object",
         Params={"Bucket": get_settings().s3_bucket, "Key": chave, "ContentType": content_type},
-        ExpiresIn=expira_em,
+        ExpiresIn=expira_em or _validade_url_segundos(),
     )
 
 
-def gerar_url_download(chave: str, expira_em: int = URL_EXPIRA_SEGUNDOS) -> str:
+def gerar_url_download(chave: str, expira_em: int | None = None) -> str:
     return get_s3_publico().generate_presigned_url(
         "get_object",
         Params={"Bucket": get_settings().s3_bucket, "Key": chave},
-        ExpiresIn=expira_em,
+        ExpiresIn=expira_em or _validade_url_segundos(),
     )
 
 

@@ -82,7 +82,10 @@ def escolas() -> dict[str, tuple[UUID, UUID]]:
                     {"e": escola, "u": aluno},
                 )
                 await s.execute(
-                    text("insert into disciplinas (escola_id, nome, criado_por) values (:e, :n, :u)"),
+                    text(
+                        "insert into disciplinas (escola_id, nome, codigo_acesso, criado_por)"
+                        " values (:e, :n, 'LP-1', :u)"
+                    ),
                     {"e": escola, "n": f"Lógica {slug}", "u": aluno},
                 )
                 ids[slug] = (escola, aluno)

@@ -203,7 +203,7 @@ O MVP tem 34 requisitos obrigatórios. Os desejáveis e futuros estão no fim de
 | RF-12 | Expirar convites não aceitos e permitir reenviar | Obrigatório |
 | RF-13 | Permitir ao admin criar, editar e arquivar disciplinas (nome, código, período) | Obrigatório |
 | RF-14 | Permitir ao admin atribuir um ou mais professores a uma disciplina | Obrigatório |
-| RF-15 | Gerar para cada disciplina um código de acesso único na escola e uma senha, que o professor ou o admin podem ver e trocar a qualquer momento | Obrigatório |
+| RF-15 | Gerar para cada disciplina um código de acesso único na escola e uma senha, que o professor ou o admin podem ver ao gerar e trocar a qualquer momento (a senha fica guardada só como hash, RN-16; o código pode ser visto sempre) | Obrigatório |
 | RF-16 | Permitir ao admin desativar um membro sem apagar o histórico | Obrigatório |
 | RF-17 | Importar alunos por planilha CSV | Desejável |
 | RF-18 | Permitir ao superadmin suspender uma escola e alterar o limite de mensagens | Desejável |
@@ -307,10 +307,22 @@ Os limites ficam em `backend/app/config/limits.py`, uma classe de configuração
 | `MAX_PAGINAS_POR_ARQUIVO` | 500 | Páginas de um PDF ou slides de uma apresentação |
 | `MAX_ARQUIVOS_POR_DISCIPLINA` | 100 | Materiais que uma disciplina pode ter ao mesmo tempo |
 | `TIPOS_ACEITOS` | pdf | Formatos aceitos no envio de material |
+| `VALIDADE_URL_UPLOAD_MINUTOS` | 15 | Validade da URL pré-assinada para enviar o arquivo ao storage |
+| `TAMANHO_TRECHO_TOKENS` | 800 | Tamanho de cada trecho do material (UC-22) |
+| `SOBREPOSICAO_TRECHO_TOKENS` | 100 | Sobreposição entre trechos (UC-22) |
 | `MSGS_POR_ALUNO_DIA` | 50 | Mensagens que um aluno pode enviar por dia |
 | `MAX_CARACTERES_MENSAGEM` | 4000 | Tamanho máximo de uma pergunta |
+| `FUSO_LIMITE_DIARIO` | America/Sao_Paulo | Fuso da meia-noite em que o limite diário zera (RN-07) |
+| `TRECHOS_POR_RESPOSTA` | 6 | Trechos do material buscados para cada resposta |
+| `SIMILARIDADE_MINIMA` | 0.35 | Similaridade mínima para um trecho contar como fonte (RN-05) |
+| `MENSAGENS_HISTORICO_PROMPT` | 10 | Últimas mensagens da conversa usadas no prompt e na reescrita da pergunta (RF-43) |
+| `MAX_TOKENS_RESPOSTA` | 1500 | Tamanho máximo da resposta do tutor |
+| `MAX_CARACTERES_INSTRUCOES_TUTOR` | 4000 | Tamanho máximo das instruções do professor ao tutor (UC-12) |
+| `PERIODOS_PAINEL_DIAS` | 7, 30 | Períodos aceitos no painel da disciplina (UC-16) |
+| `MAX_ITENS_PAINEL` | 50 | Itens das listas do painel (assuntos, perguntas sem fonte, avaliações negativas) |
 | `TENTATIVAS_LOGIN_POR_MINUTO` | 5 | Tentativas de login por e-mail e IP |
 | `TENTATIVAS_CODIGO_POR_MINUTO` | 5 | Tentativas de código e senha de disciplina por aluno e IP |
+| `SENHA_DISCIPLINA_CARACTERES` | 6 | Tamanho da senha de acesso gerada para a disciplina e mínimo da senha definida pelo professor (RF-15) |
 | `SENHA_MIN_CARACTERES` | 8 | Tamanho mínimo da senha ao criar a conta |
 | `VALIDADE_CONVITE_DIAS` | 7 | Prazo para aceitar um convite |
 | `VALIDADE_RECUPERACAO_SENHA_MINUTOS` | 60 | Prazo do link de redefinir senha (RF-04) |

@@ -13,6 +13,8 @@ from app.core.exceptions import ForbiddenError
 from app.core.tenancy import Tenant, get_tenant
 
 PERMISSOES: dict[str, frozenset[str]] = {
+    # O admin não configura tutor nem envia material: não é professor da disciplina
+    # (RN-14: um papel por escola). Ele vê tudo da escola (RN-03).
     "admin": frozenset(
         {
             "escola:gerenciar",
@@ -22,28 +24,36 @@ PERMISSOES: dict[str, frozenset[str]] = {
             "disciplina:ver",
             "disciplina:criar",
             "disciplina:editar",
+            "disciplina:arquivar",
+            "disciplina:atribuir_professor",
+            "disciplina:acesso",
             "matricula:gerenciar",
-            "tutor:configurar",
+            "tutor:ver",
             "material:ver",
-            "material:criar",
             "estatisticas:disciplina",
             "estatisticas:escola",
         }
     ),
+    # Sempre só nas disciplinas a que foi atribuído (RN-03), conferido no policies.py
     "professor": frozenset(
         {
             "disciplina:ver",
-            "disciplina:editar",
+            "disciplina:acesso",
             "matricula:gerenciar",
+            "tutor:ver",
             "tutor:configurar",
+            "tutor:testar",
             "material:ver",
             "material:criar",
+            "material:remover",
             "estatisticas:disciplina",
         }
     ),
+    # Sempre só nas disciplinas com matrícula ativa (RN-02), conferido no policies.py
     "aluno": frozenset(
         {
             "disciplina:ver",
+            "disciplina:entrar",
             "chat:usar",
         }
     ),
