@@ -5,7 +5,8 @@
 	/**
 	 * Modal para o aluno já logado entrar em outra disciplina com código e senha (UC-24).
 	 * Envia para a action `?/entrar` da página, que fala com a API no servidor. Os erros da
-	 * API (código inválido, entradas fechadas, limite de tentativas) aparecem no topo.
+	 * API (código inválido, entradas fechadas, limite de tentativas) aparecem no topo; o foco
+	 * volta para o código. Ao abrir de novo, o erro da tentativa anterior não aparece.
 	 */
 	let {
 		aberto = $bindable(false),
@@ -21,6 +22,13 @@
 	} = $props();
 
 	let carregando = $state(false);
+	/** Esconde o erro da tentativa anterior até o próximo envio. */
+	let erroAntigo = $state(false);
+	const erroVisivel = $derived(erroAntigo ? null : erro);
+
+	$effect(() => {
+		if (!aberto) erroAntigo = true;
+	});
 </script>
 
 <Modal
@@ -33,20 +41,23 @@
 		method="POST"
 		action="?/entrar"
 		class="flex flex-col gap-4"
-		use:enhance={() => {
+		use:enhance={({ formElement }) => {
 			carregando = true;
+			erroAntigo = false;
 			return async ({ result, update }) => {
 				await update({ reset: result.type === 'success' });
 				carregando = false;
 				if (result.type === 'success') {
 					aberto = false;
 					onentrou?.(String(result.data?.nome ?? ''));
+				} else {
+					formElement.querySelector<HTMLInputElement>('#entrar-codigo')?.focus();
 				}
 			};
 		}}
 	>
-		{#if erro}
-			<Aviso>{erro}</Aviso>
+		{#if erroVisivel}
+			<Aviso>{erroVisivel}</Aviso>
 		{/if}
 		<Campo
 			id="entrar-codigo"
@@ -55,6 +66,11 @@
 			value={codigo}
 			autocomplete="off"
 			autocapitalize="characters"
+			autocorrect="off"
+			spellcheck={false}
+			inputmode="text"
+			enterkeyhint="next"
+			autofocus
 			placeholder="Ex.: ALG-2026"
 			maxlength={40}
 			required
@@ -65,6 +81,7 @@
 			rotulo="Senha da disciplina"
 			type="password"
 			autocomplete="off"
+			enterkeyhint="go"
 			placeholder="Senha passada pelo professor"
 			required
 		/>

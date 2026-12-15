@@ -30,13 +30,13 @@
 			tamanho={16}
 		/>
 	</span>
-	<p class="flex-1 text-sm text-ink">{mensagem}</p>
+	<p class="min-w-0 flex-1 text-sm break-words text-ink">{mensagem}</p>
 	{#if onfechar}
 		<button
 			type="button"
 			onclick={onfechar}
 			aria-label="Fechar aviso"
-			class="grid size-8 shrink-0 place-items-center rounded-full text-ink-3 transition-colors duration-150 ease-out hover:bg-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+			class="relative grid size-8 shrink-0 place-items-center rounded-full text-ink-3 transition-colors duration-150 ease-out after:absolute after:-inset-1.5 after:rounded-full hover:bg-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
 		>
 			<Icone nome="fechar" tamanho={16} />
 		</button>

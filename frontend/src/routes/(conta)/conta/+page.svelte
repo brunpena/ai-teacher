@@ -29,20 +29,23 @@
 <PageHeader titulo="Minha conta" subtitulo="Seus dados, o tema da tela e a sua sessão." />
 
 {#if data.erro}
-	<Aviso>{data.erro}</Aviso>
+	<div class="flex flex-col items-start gap-4">
+		<Aviso class="w-full">{data.erro}</Aviso>
+		<Botao href="/conta" variante="secundario">Tentar de novo</Botao>
+	</div>
 {:else if conta}
-	<div class="grid gap-5 lg:grid-cols-2">
-		<Card class="flex flex-col gap-5">
+	<div class="grid gap-4 md:gap-5 lg:grid-cols-2">
+		<Card class="flex min-w-0 flex-col gap-5">
 			<h2 class="font-display text-xl font-bold tracking-[-0.02em] text-ink">Seus dados</h2>
 			<dl class="grid gap-4 text-sm">
 				<div>
 					<dt class="text-ink-3">Nome</dt>
-					<dd class="mt-0.5 font-medium text-ink">{conta.usuario.nome}</dd>
+					<dd class="mt-0.5 font-medium [overflow-wrap:anywhere] text-ink">{conta.usuario.nome}</dd>
 				</div>
 				<div>
 					<dt class="text-ink-3">E-mail</dt>
 					<dd class="mt-0.5 flex flex-wrap items-center gap-2 font-medium text-ink">
-						{conta.usuario.email}
+						<span class="min-w-0 [overflow-wrap:anywhere]">{conta.usuario.email}</span>
 						{#if conta.usuario.email_verificado}
 							<Badge variante="accent">E-mail confirmado</Badge>
 						{:else}
@@ -56,7 +59,7 @@
 				</div>
 				<div>
 					<dt class="text-ink-3">Escola</dt>
-					<dd class="mt-0.5 font-medium text-ink">
+					<dd class="mt-0.5 font-medium [overflow-wrap:anywhere] text-ink">
 						{conta.escola?.nome ?? 'Painel da plataforma'}
 					</dd>
 				</div>
@@ -82,15 +85,20 @@
 						<Aviso tipo="info">Enviamos um novo link de confirmação para o seu e-mail.</Aviso>
 					{/if}
 					<div>
-						<Botao type="submit" variante="secundario" carregando={enviandoReenvio}>
-							Reenviar e-mail de confirmação
+						<Botao
+							type="submit"
+							variante="secundario"
+							carregando={enviandoReenvio}
+							class="max-sm:w-full"
+						>
+							{enviandoReenvio ? 'Enviando…' : 'Reenviar e-mail de confirmação'}
 						</Botao>
 					</div>
 				</form>
 			{/if}
 		</Card>
 
-		<div class="flex flex-col gap-5">
+		<div class="flex min-w-0 flex-col gap-4 md:gap-5">
 			<Card class="flex flex-col gap-4">
 				<h2 class="font-display text-xl font-bold tracking-[-0.02em] text-ink">
 					Preferências e sessão
@@ -114,7 +122,7 @@
 					ação não pode ser desfeita.
 				</p>
 				<div>
-					<Botao variante="secundario" onclick={() => (modalAberto = true)}>
+					<Botao variante="secundario" onclick={() => (modalAberto = true)} class="max-sm:w-full">
 						Excluir minha conta
 					</Botao>
 				</div>
@@ -161,10 +169,12 @@
 				required
 			/>
 
-			<div class="flex flex-wrap justify-end gap-2">
-				<Botao variante="ghost" onclick={() => (modalAberto = false)}>Cancelar</Botao>
-				<Botao type="submit" variante="secundario" carregando={enviandoExclusao}>
-					Excluir conta
+			<div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+				<Botao variante="ghost" onclick={() => (modalAberto = false)} class="max-sm:w-full">
+					Cancelar
+				</Botao>
+				<Botao type="submit" variante="perigo" carregando={enviandoExclusao} class="max-sm:w-full">
+					{enviandoExclusao ? 'Excluindo…' : 'Excluir conta'}
 				</Botao>
 			</div>
 		</form>

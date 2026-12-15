@@ -63,6 +63,8 @@
 		bind:value={nome}
 		erro={erroNome}
 		disabled={desabilitado}
+		autocomplete="off"
+		oninput={() => (erroNome = null)}
 	/>
 	<div class="grid gap-4 sm:grid-cols-2">
 		<Campo
@@ -70,6 +72,9 @@
 			rotulo="Código (opcional)"
 			bind:value={codigo}
 			placeholder="LP-2027-1"
+			autocapitalize="characters"
+			autocomplete="off"
+			spellcheck={false}
 			disabled={desabilitado}
 		/>
 		<Campo
@@ -77,6 +82,7 @@
 			rotulo="Período (opcional)"
 			bind:value={periodo}
 			placeholder="2027/1"
+			autocomplete="off"
 			disabled={desabilitado}
 		/>
 	</div>
@@ -87,6 +93,8 @@
 		disabled={desabilitado}
 	/>
 	<div class="flex justify-end">
-		<Botao type="submit" carregando={salvando} disabled={desabilitado}>{rotuloEnviar}</Botao>
+		<Botao type="submit" class="max-sm:w-full" carregando={salvando} disabled={desabilitado}>
+			{rotuloEnviar}
+		</Botao>
 	</div>
 </form>

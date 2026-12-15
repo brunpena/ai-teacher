@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Badge, Botao, Card, EstadoVazio, Selecao } from '#componentes/ui/index.ts';
+	import { Badge, Botao, Card, EstadoVazio, Icone, Selecao } from '#componentes/ui/index.ts';
 	import type { Disciplina } from '#tipos/index.ts';
 
 	/** Disciplinas da escola para o admin (UC-09): filtro de arquivadas e arquivar/desarquivar. */
@@ -26,7 +26,7 @@
 	);
 </script>
 
-<div class="flex flex-col gap-4">
+<div class="flex flex-col gap-3 md:gap-4">
 	<Selecao
 		id="filtro-disciplinas{sufixoId}"
 		rotulo="Situação"
@@ -41,52 +41,59 @@
 	{#if filtradas.length === 0}
 		<EstadoVazio
 			titulo="Nenhuma disciplina"
-			descricao="Crie a primeira disciplina da escola ou ajuste o filtro."
+			descricao={disciplinas.length === 0
+				? 'Crie a primeira disciplina da escola em “Nova disciplina”.'
+				: 'Nenhuma disciplina nesta situação. Troque o filtro para ver as outras.'}
 		/>
 	{:else}
 		<Card semPadding>
-			<ul class="divide-y divide-line px-5 py-2 sm:px-6">
+			<p class="px-4 pt-4 text-xs text-ink-2 tabular-nums sm:px-6" aria-live="polite">
+				{filtradas.length}
+				{filtradas.length === 1 ? 'disciplina' : 'disciplinas'}
+			</p>
+			<ul class="divide-y divide-line px-4 pb-2 sm:px-6">
 				{#each filtradas as d (d.id)}
 					<li
-						class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+						class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
 					>
+						<!-- A área do nome é o link para o detalhe: alvo de toque com no mínimo 44px. -->
 						<a
 							href="/escola/disciplinas/{d.id}"
-							class="min-w-0 rounded-tile focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+							class="group flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-tile focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
 						>
-							<span class="block truncate text-sm font-medium text-ink hover:underline">
-								{d.nome}
+							<span class="min-w-0 flex-1">
+								<span class="block truncate text-sm font-medium text-ink group-hover:underline">
+									{d.nome}
+								</span>
+								<span class="block truncate text-xs text-ink-2">
+									{[d.codigo, d.periodo].filter(Boolean).join(' · ') || 'Sem código ou período'}
+								</span>
 							</span>
-							<span class="block truncate text-xs text-ink-2">
-								{[d.codigo, d.periodo].filter(Boolean).join(' · ') || 'Sem código ou período'}
-							</span>
+							<Icone nome="seta-direita" tamanho={18} class="shrink-0 text-ink-3 sm:hidden" />
 						</a>
-						<div class="flex flex-wrap items-center gap-2 sm:shrink-0">
+						<div class="flex items-center justify-between gap-2 sm:shrink-0 sm:justify-end">
 							<Badge variante={d.arquivada ? 'neutra' : 'accent'}>
 								{d.arquivada ? 'Arquivada' : 'Ativa'}
 							</Badge>
-							<Botao href="/escola/disciplinas/{d.id}" variante="ghost" class="h-9 px-4">
-								Abrir
-							</Botao>
-							{#if d.arquivada}
+							<div class="flex items-center gap-2">
+								<Botao
+									href="/escola/disciplinas/{d.id}"
+									variante="ghost"
+									class="h-9 px-4 max-sm:hidden"
+								>
+									Abrir
+								</Botao>
 								<Botao
 									variante="secundario"
-									class="h-9 px-4"
+									class="h-11 px-4 sm:h-9"
+									aria-label="{d.arquivada ? 'Desarquivar' : 'Arquivar'} {d.nome}"
 									carregando={ocupado === d.id}
-									onclick={() => ondesarquivar(d.id)}
+									disabled={ocupado !== null && ocupado !== d.id}
+									onclick={() => (d.arquivada ? ondesarquivar(d.id) : onarquivar(d.id))}
 								>
-									Desarquivar
+									{d.arquivada ? 'Desarquivar' : 'Arquivar'}
 								</Botao>
-							{:else}
-								<Botao
-									variante="secundario"
-									class="h-9 px-4"
-									carregando={ocupado === d.id}
-									onclick={() => onarquivar(d.id)}
-								>
-									Arquivar
-								</Botao>
-							{/if}
+							</div>
 						</div>
 					</li>
 				{/each}

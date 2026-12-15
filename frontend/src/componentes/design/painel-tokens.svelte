@@ -16,6 +16,7 @@
 				'primary-hover',
 				'primary-soft',
 				'primary-soft-ink',
+				'primary-ink',
 				'accent',
 				'accent-hover',
 				'accent-ink',
@@ -24,7 +25,8 @@
 				'strong',
 				'strong-ink',
 				'lavender-soft',
-				'danger'
+				'danger',
+				'danger-ink'
 			]
 		},
 		{

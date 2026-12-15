@@ -26,7 +26,7 @@
 	};
 </script>
 
-<div class="flex flex-col gap-4">
+<div class="flex flex-col gap-3 md:gap-4">
 	<Selecao id="filtro-status{sufixoId}" rotulo="Status" bind:value={status} class="sm:max-w-xs">
 		<option value="">Todos</option>
 		<option value="pendente">Pendentes</option>
@@ -35,16 +35,25 @@
 	</Selecao>
 
 	{#if filtrados.length === 0}
-		<EstadoVazio titulo="Nenhum convite" descricao="Os convites enviados aparecem aqui." />
+		<EstadoVazio
+			titulo="Nenhum convite"
+			descricao={status
+				? 'Nenhum convite com este status. Troque o filtro para ver os outros.'
+				: 'Os convites enviados aparecem aqui.'}
+		/>
 	{:else}
 		<Card semPadding>
-			<ul class="divide-y divide-line px-5 py-2 sm:px-6">
+			<p class="px-4 pt-4 text-xs text-ink-2 tabular-nums sm:px-6" aria-live="polite">
+				{filtrados.length}
+				{filtrados.length === 1 ? 'convite' : 'convites'}
+			</p>
+			<ul class="divide-y divide-line px-4 pb-2 sm:px-6">
 				{#each filtrados as c (c.id)}
 					<li
 						class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
 					>
 						<div class="min-w-0">
-							<p class="truncate text-sm font-medium text-ink">{c.email}</p>
+							<p class="text-sm font-medium wrap-anywhere text-ink sm:truncate">{c.email}</p>
 							<p class="text-xs text-ink-2 tabular-nums">
 								Enviado em {formatarData(c.criado_em)}
 								{#if c.status === 'aceito' && c.aceito_em}
@@ -54,14 +63,18 @@
 								{/if}
 							</p>
 						</div>
-						<div class="flex flex-wrap items-center gap-2 sm:shrink-0">
-							<Badge>{ROTULO_PAPEL[c.papel] ?? c.papel}</Badge>
-							<Badge variante={variantes[c.status]}>{ROTULO_STATUS_CONVITE[c.status]}</Badge>
+						<div class="flex items-center justify-between gap-2 sm:shrink-0 sm:justify-end">
+							<div class="flex flex-wrap items-center gap-2">
+								<Badge>{ROTULO_PAPEL[c.papel] ?? c.papel}</Badge>
+								<Badge variante={variantes[c.status]}>{ROTULO_STATUS_CONVITE[c.status]}</Badge>
+							</div>
 							{#if c.status !== 'aceito'}
 								<Botao
 									variante="secundario"
-									class="h-9 px-4"
+									class="h-11 shrink-0 px-4 sm:h-9"
+									aria-label="Reenviar convite para {c.email}"
 									carregando={reenviando === c.id}
+									disabled={reenviando !== null && reenviando !== c.id}
 									onclick={() => onreenviar(c.id)}
 								>
 									Reenviar

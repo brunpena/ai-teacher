@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+	import { cn } from '#lib/classes.ts';
 	import { page } from '$app/state';
 
 	/**
@@ -26,7 +27,7 @@
 	}
 </script>
 
-<nav aria-label={rotulo} class={['max-w-full overflow-x-auto', classe]}>
+<nav aria-label={rotulo} class={cn('max-w-full overflow-x-auto [scrollbar-width:none]', classe)}>
 	<ul class="inline-flex gap-1 rounded-full border border-line bg-card p-1">
 		{#each itens as item (item.href)}
 			{@const selecionado = estaAtivo(item.href)}
@@ -35,7 +36,8 @@
 					href={item.href}
 					aria-current={selecionado ? 'page' : undefined}
 					class={[
-						'inline-flex h-9 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-out',
+						// 44px no mobile (alvo de toque), 36px do md para cima
+						'inline-flex h-11 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 ease-out md:h-9',
 						'focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none',
 						selecionado ? 'bg-strong text-strong-ink' : 'text-ink-2 hover:bg-muted hover:text-ink'
 					]}

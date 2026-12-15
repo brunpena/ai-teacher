@@ -23,7 +23,7 @@
 	const avaliacoes = $derived(painel.avaliacoes_positivas + painel.avaliacoes_negativas);
 </script>
 
-<div class="mt-6 flex flex-col gap-6">
+<div class="flex flex-col gap-4 md:gap-6">
 	<PageHeader
 		titulo={data.disciplina.nome}
 		subtitulo="Perguntas e dúvidas da turma nos últimos {painel.dias} dias, sem identificar alunos."
@@ -37,7 +37,8 @@
 						})}?dias={dias}"
 						aria-current={painel.dias === dias ? 'page' : undefined}
 						class={[
-							'rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+							'inline-flex h-11 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap tabular-nums transition-colors duration-150 ease-out md:h-8 md:px-3.5 md:text-xs',
+							'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
 							painel.dias === dias ? 'bg-strong text-strong-ink' : 'text-ink-2 hover:text-ink'
 						]}
 					>
@@ -48,14 +49,16 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+	<div class="grid gap-3 min-[360px]:grid-cols-2 md:gap-4 xl:grid-cols-4">
 		<StatCard
+			class="max-sm:p-4"
 			titulo="Alunos ativos"
 			valor={formatarNumero(painel.alunos_ativos)}
 			icone="usuarios"
 			meta="no período"
 		/>
 		<StatCard
+			class="max-sm:p-4"
 			titulo="Perguntas"
 			valor={formatarNumero(painel.perguntas)}
 			icone="chat"
@@ -63,21 +66,23 @@
 			meta="feitas ao tutor"
 		/>
 		<StatCard
+			class="max-sm:p-4"
 			titulo="Respostas sem fonte"
 			valor={formatarNumero(painel.respostas_sem_fonte)}
 			icone="documento"
 			meta="o material não cobriu"
 		/>
 		<StatCard
+			class="max-sm:p-4"
 			titulo="Avaliações úteis"
-			valor={avaliacoes ? formatarNumero(painel.avaliacoes_positivas) : '0'}
+			valor={formatarNumero(painel.avaliacoes_positivas)}
 			icone="check"
 			tom="accent"
 			meta="de {formatarNumero(avaliacoes)} avaliações"
 		/>
 	</div>
 
-	<div class="grid gap-4 lg:grid-cols-3">
+	<div class="grid gap-3 md:gap-4 lg:grid-cols-3">
 		<BarChartCard
 			class="lg:col-span-2"
 			titulo="Perguntas por dia"
@@ -93,7 +98,7 @@
 		/>
 	</div>
 
-	<div class="grid gap-4 lg:grid-cols-2">
+	<div class="grid gap-3 md:gap-4 lg:grid-cols-2">
 		<ListCard titulo="Perguntas sem fonte" subtitulo="O material não trouxe base para responder">
 			{#each painel.sem_fonte as p, i (i)}
 				<LinhaLista

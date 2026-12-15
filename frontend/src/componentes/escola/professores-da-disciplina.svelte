@@ -42,7 +42,7 @@
 	}
 </script>
 
-<Card class="flex flex-col gap-4">
+<Card class="flex flex-col gap-4 max-sm:p-4">
 	<h2 class="text-[15px] font-semibold text-ink">Professores</h2>
 
 	{#if professores.length === 0}
@@ -57,7 +57,8 @@
 					</span>
 					<Botao
 						variante="secundario"
-						class="h-9 shrink-0 px-4"
+						class="h-11 shrink-0 px-4 sm:h-9"
+						aria-label="Remover {p.nome} da disciplina"
 						disabled={ocupado || desabilitado}
 						onclick={() => onremover(p.usuario_id)}
 					>
@@ -80,9 +81,16 @@
 				{disponiveis.length === 0 ? 'Nenhum professor disponível' : 'Escolha um professor'}
 			</option>
 			{#each disponiveis as m (m.usuario_id)}
-				<option value={m.usuario_id}>{m.nome} ({m.email})</option>
+				<option value={m.usuario_id}>{m.nome} · {m.email}</option>
 			{/each}
 		</Selecao>
-		<Botao type="submit" carregando={ocupado} disabled={!escolhido || desabilitado}>Atribuir</Botao>
+		<Botao
+			type="submit"
+			class="shrink-0"
+			carregando={ocupado}
+			disabled={!escolhido || desabilitado}
+		>
+			Atribuir
+		</Botao>
 	</form>
 </Card>

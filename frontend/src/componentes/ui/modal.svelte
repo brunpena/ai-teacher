@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { cn } from '#lib/classes.ts';
 	import type { Snippet } from 'svelte';
 	import BotaoIcone from './botao-icone.svelte';
 
 	/**
 	 * Modal sobre o `<dialog>` nativo: foco preso dentro dele, Esc fecha, o foco volta ao
 	 * elemento que abriu e o fundo fica inerte. Clique no fundo escurecido também fecha.
-	 * Use `bind:aberto`.
+	 * No mobile vira uma folha que sobe de baixo (docs/design/MOBILE.md, seção 5). Use `bind:aberto`.
 	 */
 	let {
 		aberto = $bindable(false),
@@ -52,15 +53,19 @@
 	onclick={cliqueNoFundo}
 	aria-labelledby="{uid}-titulo"
 	aria-describedby={descricao ? `${uid}-descricao` : undefined}
-	class={[
-		'm-auto w-[calc(100%-2rem)] max-w-lg rounded-card border border-line bg-card-raised p-0 text-ink shadow-card-hover',
+	class={cn(
+		'folha-mobile m-auto w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-card border border-line bg-card-raised p-0 text-ink shadow-card-hover',
+		'max-md:mx-0 max-md:mb-0 max-md:max-h-[90dvh] max-md:w-full max-md:max-w-none max-md:rounded-b-none max-md:border-b-0',
 		'backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]',
 		classe
-	]}
+	)}
 >
-	<div class="flex flex-col gap-5 p-6">
+	<div
+		class="flex flex-col gap-5 p-6 max-md:pt-3 max-md:pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
+	>
+		<span aria-hidden="true" class="mx-auto h-1 w-9 rounded-full bg-line md:hidden"></span>
 		<header class="flex items-start justify-between gap-4">
-			<div>
+			<div class="min-w-0">
 				<h2 id="{uid}-titulo" class="font-display text-xl font-bold tracking-[-0.02em] text-ink">
 					{titulo}
 				</h2>
@@ -74,7 +79,10 @@
 			<div>{@render children()}</div>
 		{/if}
 		{#if rodape}
-			<footer class="flex flex-wrap justify-end gap-2">{@render rodape()}</footer>
+			<!-- no mobile as ações empilham em largura total, com a principal (a última) em cima -->
+			<footer class="flex flex-wrap justify-end gap-2 max-md:flex-col-reverse max-md:*:w-full">
+				{@render rodape()}
+			</footer>
 		{/if}
 	</div>
 </dialog>

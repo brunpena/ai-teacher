@@ -25,7 +25,15 @@ class StoreTema {
 	}
 
 	private aplicar() {
-		document.documentElement.classList.toggle('dark', this.atual === 'escuro');
+		const raiz = document.documentElement;
+		raiz.classList.toggle('dark', this.atual === 'escuro');
+		// A barra do navegador no celular acompanha o tema escolhido (cor do token `canvas`)
+		const canvas = getComputedStyle(raiz).getPropertyValue('--canvas').trim();
+		if (canvas) {
+			for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+				meta.content = canvas;
+			}
+		}
 	}
 }
 

@@ -41,7 +41,7 @@
 		<span class={['grid size-10 shrink-0 place-items-center rounded-tile', tiles[tom]]}>
 			<Icone nome={icone} tamanho={20} />
 		</span>
-		<h3 class="text-[15px] font-semibold text-ink">{titulo}</h3>
+		<h3 class="min-w-0 text-[15px] font-semibold text-ink">{titulo}</h3>
 	</div>
 	<div class="flex flex-wrap items-end gap-x-3 gap-y-1">
 		<p
@@ -52,6 +52,7 @@
 		{#if variacao}
 			<Badge variante={variacao.positiva ? 'accent' : 'neutra'}>
 				<Icone nome="seta-cima-direita" tamanho={12} class={variacao.positiva ? '' : 'rotate-90'} />
+				<span class="sr-only">{variacao.positiva ? 'Alta de' : 'Queda de'}</span>
 				{variacao.texto}
 			</Badge>
 		{/if}

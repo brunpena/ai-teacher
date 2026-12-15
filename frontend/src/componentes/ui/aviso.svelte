@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '#lib/classes.ts';
 	import type { Snippet } from 'svelte';
 	import Icone from './icone.svelte';
 
@@ -15,7 +16,7 @@
 
 <div
 	role={tipo === 'erro' ? 'alert' : 'status'}
-	class={['flex items-start gap-3 rounded-tile border border-line bg-muted p-3.5', classe]}
+	class={cn('flex items-start gap-3 rounded-tile border border-line bg-muted p-3.5', classe)}
 >
 	<Icone
 		nome="alerta"

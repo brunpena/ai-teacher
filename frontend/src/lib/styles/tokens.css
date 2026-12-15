@@ -23,6 +23,7 @@
 	--primary-hover: #1f1fd6;
 	--primary-soft: #ecebff;
 	--primary-soft-ink: #2121c9;
+	--primary-ink: #ffffff;
 	--accent: #b6bd00;
 	--accent-hover: #a3a900;
 	--accent-ink: #171322;
@@ -32,6 +33,7 @@
 	--strong-ink: #ffffff;
 	--lavender-soft: #f3f0ff;
 	--danger: #e5484d;
+	--danger-ink: #171322;
 
 	--chart-1: #2929ff;
 	--chart-2: #615cff;
@@ -39,6 +41,14 @@
 	--chart-4: #b6bd00;
 	--chart-base: #e4e1f0;
 	--chart-grid: #eceaf4;
+
+	/* avatar do tutor: o livro (DESIGN.md, seção 7.2) */
+	--livro-capa: #2929ff;
+	--livro-lombada: #615cff;
+	--livro-pagina: #ffffff;
+	--livro-pagina-borda: #c3b5ff;
+	--livro-estrela: #c3b5ff;
+	--livro-brilho: #615cff;
 
 	--shadow-card: 0 1px 2px rgb(23 19 34 / 0.04), 0 8px 24px -12px rgb(23 19 34 / 0.1);
 	--shadow-card-hover: 0 2px 4px rgb(23 19 34 / 0.05), 0 16px 32px -12px rgb(23 19 34 / 0.14);
@@ -64,6 +74,7 @@
 	--primary-hover: #7773ff;
 	--primary-soft: #26224a;
 	--primary-soft-ink: #c3b5ff;
+	--primary-ink: #ffffff;
 	--accent: #b6bd00;
 	--accent-hover: #c6cd1a;
 	--accent-ink: #171322;
@@ -73,6 +84,7 @@
 	--strong-ink: #171322;
 	--lavender-soft: #2a2440;
 	--danger: #ff6369;
+	--danger-ink: #171322;
 
 	--chart-1: #615cff;
 	--chart-2: #8f8bff;
@@ -80,6 +92,13 @@
 	--chart-4: #b6bd00;
 	--chart-base: #2c2640;
 	--chart-grid: #241f35;
+
+	--livro-capa: #2929ff;
+	--livro-lombada: #615cff;
+	--livro-pagina: #ffffff;
+	--livro-pagina-borda: #c3b5ff;
+	--livro-estrela: #c3b5ff;
+	--livro-brilho: #c3b5ff;
 
 	--shadow-card: none;
 	--shadow-card-hover: none;
@@ -101,6 +120,7 @@
 	--color-primary-hover: var(--primary-hover);
 	--color-primary-soft: var(--primary-soft);
 	--color-primary-soft-ink: var(--primary-soft-ink);
+	--color-primary-ink: var(--primary-ink);
 	--color-accent: var(--accent);
 	--color-accent-hover: var(--accent-hover);
 	--color-accent-ink: var(--accent-ink);
@@ -110,6 +130,7 @@
 	--color-strong-ink: var(--strong-ink);
 	--color-lavender-soft: var(--lavender-soft);
 	--color-danger: var(--danger);
+	--color-danger-ink: var(--danger-ink);
 	--color-chart-1: var(--chart-1);
 	--color-chart-2: var(--chart-2);
 	--color-chart-3: var(--chart-3);
@@ -133,7 +154,129 @@
 		background-color: var(--canvas);
 		color: var(--ink);
 		font-family: var(--font-sans);
+		-webkit-tap-highlight-color: transparent;
+		/* barra de rolagem nativa no tom do tema (o color-scheme acima cuida do resto) */
+		scrollbar-color: var(--ink-3) transparent;
 	}
+
+	/*
+	 * Base para controles nativos que escapem dos componentes de ui/ (Campo, Selecao,
+	 * AreaTexto, CaixaMarcacao). Fica na camada base: qualquer classe utilitária vence.
+	 */
+	:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
+	::placeholder {
+		color: var(--ink-3);
+		opacity: 1;
+	}
+	input,
+	select,
+	textarea,
+	progress {
+		accent-color: var(--primary);
+	}
+	select option,
+	select optgroup {
+		background-color: var(--card-raised);
+		color: var(--ink);
+	}
+	textarea {
+		resize: vertical;
+	}
+	:disabled {
+		cursor: not-allowed;
+	}
+
+	/* number sem as setinhas do navegador (o teclado numérico do celular já basta) */
+	input[type='number'] {
+		appearance: textfield;
+		-moz-appearance: textfield;
+	}
+	input[type='number']::-webkit-inner-spin-button,
+	input[type='number']::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
+
+	/* search: sem lupa/decoração do WebKit; o X de limpar vira um traço em ink-3 */
+	input[type='search']::-webkit-search-decoration,
+	input[type='search']::-webkit-search-results-button,
+	input[type='search']::-webkit-search-results-decoration {
+		-webkit-appearance: none;
+	}
+	input[type='search']::-webkit-search-cancel-button {
+		-webkit-appearance: none;
+		width: 16px;
+		height: 16px;
+		cursor: pointer;
+		background-color: var(--ink-3);
+		-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")
+			center / contain no-repeat;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E")
+			center / contain no-repeat;
+	}
+
+	/* date/time: o ícone do calendário segue o color-scheme; só ganha cursor e foco */
+	::-webkit-calendar-picker-indicator {
+		cursor: pointer;
+		opacity: 0.7;
+	}
+	::-webkit-calendar-picker-indicator:hover {
+		opacity: 1;
+	}
+
+	/* input type=file: botão em pílula muted, como o Ghost */
+	::file-selector-button {
+		margin-inline-end: 0.75rem;
+		border: 1px solid var(--line);
+		border-radius: 9999px;
+		background-color: var(--muted);
+		color: var(--ink);
+		padding: 0.5rem 1rem;
+		font: inherit;
+		font-size: 0.875rem;
+		font-weight: 600;
+		cursor: pointer;
+		transition: background-color 150ms ease-out;
+	}
+	::file-selector-button:hover {
+		background-color: var(--primary-soft);
+		color: var(--primary-soft-ink);
+	}
+
+	/* iOS dá zoom em campo com fonte < 16px: no mobile, controles nativos ficam em 16px */
+	@media (max-width: 767.98px) {
+		input,
+		select,
+		textarea {
+			font-size: max(16px, 1em);
+		}
+	}
+}
+
+/*
+ * Autofill do Chrome/Safari: troca o fundo amarelo/azul pelo do campo. Fica fora das
+ * camadas para vencer o `transition-colors` dos componentes só neste estado.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+	-webkit-text-fill-color: var(--ink);
+	caret-color: var(--ink);
+	-webkit-box-shadow: 0 0 0 1000px var(--muted) inset;
+	transition:
+		background-color 600000s 0s,
+		color 600000s 0s;
+}
+input:-webkit-autofill:focus {
+	-webkit-box-shadow:
+		0 0 0 1000px var(--card) inset,
+		0 0 0 2px var(--card),
+		0 0 0 4px var(--primary);
 }
 
 /* utilitários de marca */
@@ -147,6 +290,69 @@
 		rgb(255 255 255 / 0.22) 0 2px,
 		transparent 2px 7px
 	);
+}
+
+/* navegação mobile (docs/design/MOBILE.md, seções 3.2 e 5) */
+@keyframes gaveta-entrar {
+	from {
+		transform: translateX(-100%);
+	}
+}
+@keyframes gaveta-sair {
+	to {
+		transform: translateX(-100%);
+	}
+}
+@keyframes fundo-entrar {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes fundo-sair {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes item-entrar {
+	from {
+		opacity: 0;
+		transform: translateX(-8px);
+	}
+}
+/* chat flutuante sobre o arquivo: surge do livro, no canto inferior esquerdo */
+@keyframes chat-surgir {
+	from {
+		opacity: 0;
+		transform: translateY(8px) scale(0.98);
+	}
+}
+@keyframes folha-subir {
+	from {
+		transform: translateY(100%);
+	}
+}
+.gaveta[open] {
+	animation: gaveta-entrar 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.gaveta[open]::backdrop {
+	animation: fundo-entrar 200ms ease-out;
+}
+.gaveta.fechando {
+	animation: gaveta-sair 220ms ease-in forwards;
+}
+.gaveta.fechando::backdrop {
+	animation: fundo-sair 180ms ease-in forwards;
+}
+.item-gaveta {
+	animation: item-entrar 240ms ease-out backwards;
+}
+@media (max-width: 767.98px) {
+	.folha-mobile[open] {
+		animation: folha-subir 280ms cubic-bezier(0.32, 0.72, 0, 1);
+	}
+	.folha-mobile[open]::backdrop {
+		animation: fundo-entrar 200ms ease-out;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

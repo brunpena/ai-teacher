@@ -22,7 +22,7 @@
 	} = $props();
 
 	const base =
-		'flex min-h-14 items-center gap-3 py-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none';
+		'flex min-h-14 items-center gap-3 py-2 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none';
 </script>
 
 {#snippet conteudo()}
@@ -48,7 +48,10 @@
 	{#if href}
 		<a
 			{href}
-			class={[base, 'rounded-tile transition-colors duration-150 ease-out hover:bg-muted/60']}
+			class={[
+				base,
+				'-mx-2 rounded-tile px-2 transition-colors duration-150 ease-out hover:bg-muted active:bg-muted'
+			]}
 		>
 			{@render conteudo()}
 		</a>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '#lib/classes.ts';
 	import type { Snippet } from 'svelte';
 
 	/**
@@ -22,11 +23,11 @@
 </script>
 
 <span
-	class={[
+	class={cn(
 		'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap',
 		estilos[variante],
 		classe
-	]}
+	)}
 >
 	{#if variante === 'danger'}
 		<span aria-hidden="true" class="size-2 rounded-full bg-danger"></span>

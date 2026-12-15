@@ -16,14 +16,18 @@
 	const porAluno = $derived(alunosTotal > 0 ? Math.round(tokensTotal / alunosTotal) : null);
 </script>
 
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+<!-- O total de tokens tem muitos dígitos: no mobile ocupa a linha toda e os outros dois
+     KPIs dividem a linha seguinte (MOBILE.md, seção 5). -->
+<div class="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-3">
 	<StatCard
+		class="col-span-2 max-sm:p-4 xl:col-span-1"
 		titulo="Tokens de IA"
 		valor={formatarNumero(tokensTotal)}
 		icone="chat"
 		meta="entrada e saída, todas as escolas"
 	/>
 	<StatCard
+		class="max-sm:p-4"
 		titulo="Alunos ativos"
 		valor={formatarNumero(alunosTotal)}
 		icone="usuarios"
@@ -31,7 +35,8 @@
 		meta="no período"
 	/>
 	<StatCard
-		titulo="Tokens por aluno ativo"
+		class="max-sm:p-4"
+		titulo="Tokens por aluno"
 		valor={formatarNumero(porAluno)}
 		icone="grafico"
 		tom="accent"

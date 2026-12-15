@@ -25,6 +25,7 @@
 		senhaMinima?: number;
 	} = $props();
 
+	const uid = $props.id();
 	let carregando = $state(false);
 </script>
 
@@ -44,48 +45,44 @@
 	{/if}
 
 	<Campo
-		id="email"
+		id="{uid}-email"
 		rotulo="E-mail do convite"
 		type="email"
 		value={email}
 		readonly
 		autocomplete="username"
-		class="[&_input]:cursor-default [&_input]:text-ink-2"
+		class="[&_input]:cursor-default"
 	/>
 
 	{#if !contaExistente}
 		<Campo
-			id="nome"
+			id="{uid}-nome"
 			name="nome"
 			rotulo="Seu nome"
 			value={nome}
 			erro={erros.nome ?? null}
 			autocomplete="name"
+			autocapitalize="words"
 			placeholder="Como quer ser chamado"
 			maxlength={120}
 			required
 		/>
 	{/if}
 
-	<div class="flex flex-col gap-1.5">
-		<Campo
-			id="senha"
-			name="senha"
-			rotulo={contaExistente ? 'Sua senha atual' : 'Crie uma senha'}
-			type="password"
-			erro={erros.senha ?? null}
-			autocomplete={contaExistente ? 'current-password' : 'new-password'}
-			placeholder={contaExistente ? 'Sua senha' : `Mínimo de ${senhaMinima} caracteres`}
-			aria-describedby={contaExistente ? undefined : 'dica-senha'}
-			required
-		/>
-		{#if !contaExistente && !erros.senha}
-			<p id="dica-senha" class="text-xs text-ink-3">Use pelo menos {senhaMinima} caracteres.</p>
-		{/if}
-	</div>
+	<Campo
+		id="{uid}-senha"
+		name="senha"
+		rotulo={contaExistente ? 'Sua senha atual' : 'Crie uma senha'}
+		type="password"
+		erro={erros.senha ?? null}
+		autocomplete={contaExistente ? 'current-password' : 'new-password'}
+		placeholder={contaExistente ? 'Sua senha' : `Mínimo de ${senhaMinima} caracteres`}
+		dica={contaExistente ? null : `Use pelo menos ${senhaMinima} caracteres.`}
+		required
+	/>
 
 	{#if !contaExistente}
-		<CaixaMarcacao id="termos" name="termos" erro={erros.termos ?? null} required>
+		<CaixaMarcacao id="{uid}-termos" name="termos" erro={erros.termos ?? null} required>
 			Li e aceito o termo de uso da plataforma.
 		</CaixaMarcacao>
 	{/if}

@@ -30,31 +30,41 @@
 
 <PageHeader titulo="Painel da escola" subtitulo="Uma visão geral de quem e do que há na escola." />
 
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+<!-- Só contagens: nada aqui identifica um aluno (RN-08). No mobile, o primeiro KPI ocupa a
+     linha toda e os outros dois dividem a seguinte (MOBILE.md, seção 5). -->
+<div class="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-3">
 	<StatCard
+		class="col-span-2 max-sm:p-4 xl:col-span-1"
 		titulo="Membros ativos"
 		valor={data.membrosAtivos}
 		icone="usuarios"
 		meta="{data.professores} professores · {data.alunos} alunos"
 	/>
 	<StatCard
+		class="max-sm:p-4"
 		titulo="Convites pendentes"
 		valor={data.convitesPendentes}
 		icone="envelope"
 		tom="lavender"
 		meta="aguardando aceite"
 	/>
-	<StatCard titulo="Disciplinas ativas" valor={data.disciplinasAtivas} icone="livro" tom="accent" />
+	<StatCard
+		class="max-sm:p-4"
+		titulo="Disciplinas ativas"
+		valor={data.disciplinasAtivas}
+		icone="livro"
+		tom="accent"
+	/>
 </div>
 
-<ul class="grid gap-4 md:grid-cols-3">
+<ul class="grid gap-3 md:gap-4 lg:grid-cols-3" aria-label="Atalhos da administração">
 	{#each atalhos as a (a.href)}
 		<li>
 			<a
 				href={a.href}
 				class="block rounded-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none"
 			>
-				<Card interativo class="flex h-full items-start gap-4">
+				<Card interativo class="flex h-full items-start gap-4 max-sm:p-4">
 					<span
 						class="grid size-10 shrink-0 place-items-center rounded-tile bg-primary-soft text-primary-soft-ink"
 					>

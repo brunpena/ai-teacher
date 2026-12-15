@@ -13,7 +13,7 @@
 
 <a
 	href="/minhas-disciplinas/{disciplina.id}"
-	class="group flex flex-col gap-4 rounded-card border border-line bg-card p-5 shadow-card transition-shadow duration-200 ease-out hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none motion-reduce:transition-none sm:p-6"
+	class="group flex flex-col gap-4 rounded-card border border-line bg-card p-4 shadow-card transition-shadow duration-200 ease-out hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none motion-reduce:transition-none sm:p-6"
 >
 	<div class="flex items-start justify-between gap-3">
 		<span
@@ -27,7 +27,7 @@
 	</div>
 
 	<div class="min-w-0">
-		<h2 class="text-[15px] font-semibold text-ink">{disciplina.nome}</h2>
+		<h2 class="text-[15px] font-semibold break-words text-ink">{disciplina.nome}</h2>
 		<p class="mt-1 text-sm text-ink-2">
 			{professores ? `Prof. ${professores}` : 'Professor não informado'}
 		</p>

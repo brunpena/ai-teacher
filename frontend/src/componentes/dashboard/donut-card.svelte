@@ -57,6 +57,17 @@
 		});
 	});
 
+	// Mouse: o hover destaca a fatia. Toque: tocar alterna o destaque (não há "sair" no toque).
+	function entrar(e: PointerEvent, i: number) {
+		if (e.pointerType === 'mouse') hover = i;
+	}
+	function sair(e: PointerEvent) {
+		if (e.pointerType === 'mouse') hover = null;
+	}
+	function tocar(e: PointerEvent, i: number) {
+		if (e.pointerType !== 'mouse') hover = hover === i ? null : i;
+	}
+
 	const ativa = $derived(hover !== null ? fatias[hover] : null);
 	const resumo = $derived(
 		fatias.length
@@ -65,7 +76,7 @@
 	);
 </script>
 
-<Card class="flex flex-col gap-4 {classe}">
+<Card class="flex flex-col gap-4 max-sm:p-4 {classe}">
 	<div>
 		<h3 class="text-[15px] font-semibold text-ink">{titulo}</h3>
 		{#if subtitulo}<p class="mt-0.5 text-xs text-ink-2">{subtitulo}</p>{/if}
@@ -99,8 +110,9 @@
 								stroke-dashoffset={-f.inicio - (fatias.length > 1 ? ESPACO / 2 : 0)}
 								class="fatia"
 								role="presentation"
-								onpointerenter={() => (hover = i)}
-								onpointerleave={() => (hover = null)}
+								onpointerenter={(e) => entrar(e, i)}
+								onpointerleave={sair}
+								onpointerup={(e) => tocar(e, i)}
 							/>
 						{/each}
 					</g>
@@ -120,9 +132,10 @@
 			<ul class="flex w-full flex-col gap-2">
 				{#each fatias as f, i (f.rotulo)}
 					<li
-						class="flex items-center gap-2.5 text-sm"
-						onpointerenter={() => (hover = i)}
-						onpointerleave={() => (hover = null)}
+						class="flex min-h-8 items-center gap-2.5 text-sm"
+						onpointerenter={(e) => entrar(e, i)}
+						onpointerleave={sair}
+						onpointerup={(e) => tocar(e, i)}
 					>
 						<span
 							aria-hidden="true"

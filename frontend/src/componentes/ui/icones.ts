@@ -26,6 +26,7 @@ export const CAMINHOS = {
 	casa: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-8Z',
 	fechar: 'M6 6l12 12M18 6L6 18',
 	check: 'M5 12.5l4.5 4.5L19 7.5',
+	menos: 'M6 12h12',
 	envelope: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM3 7l9 6 9-6',
 	mais: 'M12 5v14M5 12h14',
 	reticencias: 'M5 12h.01M12 12h.01M19 12h.01',

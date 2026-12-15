@@ -34,7 +34,7 @@
 		</Botao>
 	</div>
 {:else}
-	<ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+	<ul class="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
 		{#each data.disciplinas as disciplina (disciplina.id)}
 			<li class="flex"><CardDisciplina {disciplina} /></li>
 		{/each}

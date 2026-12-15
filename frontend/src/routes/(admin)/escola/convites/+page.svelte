@@ -16,8 +16,8 @@
 	subtitulo="Convide professores e alunos por e-mail e acompanhe quem já aceitou."
 />
 
-<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-	<div class="flex flex-col gap-4">
+<div class="grid items-start gap-3 md:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+	<div class="flex flex-col gap-3 md:gap-4">
 		<FormularioConvite enviando={convites.enviando} onenviar={convites.convidar} />
 		{#if convites.resultado}
 			<ResultadoConvites resultado={convites.resultado} onfechar={convites.limparResultado} />

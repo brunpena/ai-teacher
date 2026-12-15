@@ -22,6 +22,7 @@
 		senhaMinima?: number;
 	} = $props();
 
+	const uid = $props.id();
 	let carregando = $state(false);
 	const nova = $derived(modo === 'nova');
 	const abas = $derived([
@@ -39,8 +40,9 @@
 			href={aba.href}
 			aria-current={aba.ativo ? 'page' : undefined}
 			data-sveltekit-replacestate
+			data-sveltekit-noscroll
 			class={[
-				'rounded-full px-3 py-2 text-center transition-colors duration-150 ease-out',
+				'flex min-h-11 items-center justify-center rounded-full px-3 text-center leading-tight transition-colors duration-150 ease-out',
 				'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
 				aba.ativo ? 'bg-strong text-strong-ink' : 'text-ink-2 hover:text-ink'
 			]}
@@ -69,19 +71,20 @@
 
 	<div class="grid gap-5 sm:grid-cols-2">
 		<Campo
-			id="codigo"
+			id="{uid}-codigo"
 			name="codigo"
 			rotulo="Código da disciplina"
 			value={valores.codigo ?? ''}
 			erro={erros.codigo ?? null}
 			autocomplete="off"
 			autocapitalize="characters"
+			spellcheck={false}
 			placeholder="Ex.: ALG-2026"
 			maxlength={40}
 			required
 		/>
 		<Campo
-			id="senha-disciplina"
+			id="{uid}-senha-disciplina"
 			name="senha_disciplina"
 			rotulo="Senha da disciplina"
 			type="password"
@@ -96,11 +99,12 @@
 
 	{#if nova}
 		<Campo
-			id="nome"
+			id="{uid}-nome"
 			name="nome"
 			rotulo="Seu nome"
 			value={valores.nome ?? ''}
 			autocomplete="name"
+			autocapitalize="words"
 			placeholder="Como quer ser chamado"
 			minlength={2}
 			maxlength={120}
@@ -108,35 +112,32 @@
 		/>
 	{/if}
 	<Campo
-		id="email"
+		id="{uid}-email"
 		name="email"
 		rotulo="E-mail"
 		type="email"
 		value={valores.email ?? ''}
-		autocomplete="email"
+		autocomplete={nova ? 'email' : 'username'}
 		inputmode="email"
+		autocapitalize="none"
+		spellcheck={false}
 		placeholder="voce@escola.edu.br"
 		required
 	/>
-	<div class="flex flex-col gap-1.5">
-		<Campo
-			id="senha"
-			name="senha"
-			rotulo={nova ? 'Crie uma senha' : 'Senha da sua conta'}
-			type="password"
-			erro={erros.senha ?? null}
-			autocomplete={nova ? 'new-password' : 'current-password'}
-			placeholder={nova ? `Mínimo de ${senhaMinima} caracteres` : 'Sua senha'}
-			aria-describedby={nova ? 'dica-senha' : undefined}
-			required
-		/>
-		{#if nova && !erros.senha}
-			<p id="dica-senha" class="text-xs text-ink-3">Use pelo menos {senhaMinima} caracteres.</p>
-		{/if}
-	</div>
+	<Campo
+		id="{uid}-senha"
+		name="senha"
+		rotulo={nova ? 'Crie uma senha' : 'Senha da sua conta'}
+		type="password"
+		erro={erros.senha ?? null}
+		autocomplete={nova ? 'new-password' : 'current-password'}
+		placeholder={nova ? `Mínimo de ${senhaMinima} caracteres` : 'Sua senha'}
+		dica={nova ? `Use pelo menos ${senhaMinima} caracteres.` : null}
+		required
+	/>
 
 	{#if nova || erros.termos}
-		<CaixaMarcacao id="termos" name="termos" erro={erros.termos ?? null} required>
+		<CaixaMarcacao id="{uid}-termos" name="termos" erro={erros.termos ?? null} required>
 			Li e aceito o termo de uso da plataforma.
 		</CaixaMarcacao>
 	{/if}

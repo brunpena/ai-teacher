@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '#lib/classes.ts';
 	import type { Snippet } from 'svelte';
 
 	/**
@@ -14,13 +15,13 @@
 </script>
 
 <section
-	class={[
+	class={cn(
 		'rounded-card border border-line bg-card shadow-card',
-		!semPadding && 'p-5 sm:p-6',
+		!semPadding && 'p-4 sm:p-6',
 		interativo &&
 			'transition-shadow duration-200 ease-out hover:shadow-card-hover motion-reduce:transition-none',
 		classe
-	]}
+	)}
 >
 	{@render children()}
 </section>

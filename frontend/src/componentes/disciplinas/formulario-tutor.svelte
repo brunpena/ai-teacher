@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Aviso, Botao, CaixaMarcacao, Campo, Card } from '#componentes/ui/index.ts';
+	import { AreaTexto, Aviso, Botao, CaixaMarcacao, Campo, Card } from '#componentes/ui/index.ts';
 	import { useTutorDisciplina } from '#hooks/use-tutor-disciplina.svelte.ts';
 	import type { NivelAjuda, Tutor } from '#tipos/index.ts';
 
@@ -33,7 +33,7 @@
 		</Aviso>
 	{/if}
 
-	<Card class="flex flex-col gap-5">
+	<Card class="flex flex-col gap-5 max-sm:p-4">
 		<Campo
 			id="tutor-nome"
 			rotulo="Nome do tutor"
@@ -44,35 +44,22 @@
 			erro={f.erroNome}
 		/>
 
-		<div class="flex flex-col gap-1.5">
-			<label for="tutor-instrucoes" class="text-sm font-medium text-ink">
-				Instruções de estilo
-			</label>
-			<textarea
-				id="tutor-instrucoes"
-				rows="6"
-				bind:value={f.instrucoes}
-				placeholder="Como o tutor deve explicar: linguagem, exemplos preferidos, o que cobrar do aluno."
-				aria-invalid={f.erroInstrucoes ? true : undefined}
-				aria-describedby={f.erroInstrucoes ? 'tutor-instrucoes-erro' : undefined}
-				class={[
-					'w-full resize-y rounded-tile border bg-muted px-4 py-3 text-[15px] text-ink placeholder:text-ink-3',
-					'transition-colors duration-150 ease-out',
-					'focus-visible:border-primary focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary/25 focus-visible:outline-none',
-					f.erroInstrucoes ? 'border-danger' : 'border-transparent'
-				]}></textarea>
-			{#if f.erroInstrucoes}
-				<p id="tutor-instrucoes-erro" class="text-xs text-ink">{f.erroInstrucoes}</p>
-			{/if}
-		</div>
+		<AreaTexto
+			id="tutor-instrucoes"
+			rotulo="Instruções de estilo"
+			rows={6}
+			placeholder="Como o tutor deve explicar: linguagem, exemplos preferidos, o que cobrar do aluno."
+			bind:value={f.instrucoes}
+			erro={f.erroInstrucoes}
+		/>
 
 		<fieldset class="flex flex-col gap-3">
 			<legend class="mb-1 text-sm font-medium text-ink">Nível de ajuda</legend>
-			<div class="grid gap-3 sm:grid-cols-3">
+			<div class="grid gap-2 sm:grid-cols-3 sm:gap-3">
 				{#each niveis as n (n.valor)}
 					<label
 						class={[
-							'flex cursor-pointer flex-col gap-1 rounded-tile border p-4 transition-colors duration-150 ease-out',
+							'flex min-h-11 cursor-pointer flex-col gap-1 rounded-tile border p-4 transition-colors duration-150 ease-out',
 							'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-card',
 							f.nivelAjuda === n.valor
 								? 'border-primary bg-primary-soft'
@@ -85,7 +72,7 @@
 								name="nivel-ajuda"
 								value={n.valor}
 								bind:group={f.nivelAjuda}
-								class="size-4 accent-primary focus:outline-none"
+								class="size-5 accent-primary focus:outline-none sm:size-4"
 							/>
 							<span
 								class={[
@@ -116,6 +103,13 @@
 	{/if}
 
 	<div class="flex justify-end">
-		<Botao type="submit" carregando={f.salvando} disabled={!f.alterado}>Salvar tutor</Botao>
+		<Botao
+			type="submit"
+			carregando={f.salvando}
+			disabled={!f.alterado}
+			class="max-sm:w-full"
+		>
+			{f.salvando ? 'Salvando…' : 'Salvar tutor'}
+		</Botao>
 	</div>
 </form>

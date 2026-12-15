@@ -43,7 +43,7 @@
 	}
 </script>
 
-<Card>
+<Card class="max-sm:p-4">
 	<form onsubmit={enviar} class="flex flex-col gap-4" novalidate>
 		<h2 class="text-[15px] font-semibold text-ink">Novo convite</h2>
 		<AreaTexto
@@ -53,17 +53,26 @@
 			{erro}
 			dica="Um por linha, ou separados por vírgula. Cole a lista inteira de uma vez, se quiser."
 			placeholder="ana@escola.com.br&#10;bruno@escola.com.br"
+			inputmode="email"
+			autocapitalize="off"
+			autocomplete="off"
+			spellcheck={false}
+			rows={4}
+			disabled={enviando}
+			oninput={() => (erro = null)}
 		/>
-		<Selecao id="convite-papel{sufixoId}" rotulo="Papel" bind:value={papel}>
+		<Selecao id="convite-papel{sufixoId}" rotulo="Papel" bind:value={papel} disabled={enviando}>
 			<option value="aluno">Aluno</option>
 			<option value="professor">Professor</option>
 		</Selecao>
-		<div class="flex items-center justify-between gap-3">
-			<p class="text-xs text-ink-2 tabular-nums" aria-live="polite">
+		<div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+			<p class="text-xs text-ink-2 tabular-nums max-sm:text-center" aria-live="polite">
 				{quantidade}
 				{quantidade === 1 ? 'e-mail' : 'e-mails'}
 			</p>
-			<Botao type="submit" carregando={enviando} seta>Enviar convites</Botao>
+			<Botao type="submit" class="max-sm:w-full" carregando={enviando} seta>
+				Enviar convites
+			</Botao>
 		</div>
 	</form>
 </Card>

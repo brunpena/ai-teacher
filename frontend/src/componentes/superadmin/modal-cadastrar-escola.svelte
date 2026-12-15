@@ -40,6 +40,12 @@
 		return achados;
 	}
 
+	/** Ao fechar sem cadastrar, some com os erros; os valores digitados ficam para a próxima vez. */
+	function aoFechar() {
+		erros = {};
+		avisoGeral = null;
+	}
+
 	async function enviar(evento: SubmitEvent) {
 		evento.preventDefault();
 		avisoGeral = null;
@@ -87,6 +93,7 @@
 
 <Modal
 	bind:aberto
+	onfechar={aoFechar}
 	titulo="Cadastrar escola"
 	descricao="Cria a escola e envia o convite para o primeiro admin."
 >
@@ -113,13 +120,16 @@
 				rotulo="Subdomínio"
 				bind:value={slug}
 				erro={erros.slug ?? null}
+				aria-describedby={erros.slug ? `${uid}-slug-erro` : `${uid}-slug-dica`}
 				autocapitalize="off"
+				autocomplete="off"
+				autocorrect="off"
 				spellcheck={false}
 				maxlength={40}
 				placeholder="Ex.: alfa"
 			/>
 			{#if !erros.slug}
-				<p class="text-xs text-ink-3">
+				<p id="{uid}-slug-dica" class="text-xs text-ink-2">
 					Letras minúsculas, números e hífen. Vira o endereço da escola.
 				</p>
 			{/if}
@@ -133,12 +143,21 @@
 			bind:value={email}
 			erro={erros.email ?? null}
 			autocomplete="off"
+			autocapitalize="off"
+			spellcheck={false}
 			placeholder="admin@escola.edu.br"
 		/>
 	</form>
 
 	{#snippet rodape()}
-		<Botao variante="ghost" onclick={() => (aberto = false)} disabled={carregando}>Cancelar</Botao>
-		<Botao type="submit" form="{uid}-form" {carregando}>Cadastrar escola</Botao>
+		<Botao
+			variante="ghost"
+			class="max-sm:flex-1"
+			onclick={() => (aberto = false)}
+			disabled={carregando}
+		>
+			Cancelar
+		</Botao>
+		<Botao type="submit" form="{uid}-form" class="max-sm:flex-1" {carregando}>Cadastrar</Botao>
 	{/snippet}
 </Modal>

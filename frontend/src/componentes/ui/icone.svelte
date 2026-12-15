@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '#lib/classes.ts';
 	import { CAMINHOS, type NomeIcone } from './icones.ts';
 
 	let {
@@ -18,7 +19,7 @@
 	stroke-width="1.8"
 	stroke-linecap="round"
 	stroke-linejoin="round"
-	class={['shrink-0', classe]}
+	class={cn('shrink-0', classe)}
 >
 	<path d={CAMINHOS[nome]} />
 </svg>

@@ -43,6 +43,7 @@
 	const MARGEM = { topo: 16, base: 28, esquerda: 32, direita: 8 };
 
 	let largura = $state(640);
+	let larguraTip = $state(160);
 	let hover = $state<number | null>(null);
 
 	const maximo = $derived(Math.max(1, ...dados.map((d) => d.valor)));
@@ -59,8 +60,9 @@
 	const passo = $derived(dados.length ? areaL / dados.length : areaL);
 	const larguraBarra = $derived(Math.min(36, Math.max(4, passo * 0.62)));
 	const raio = $derived(Math.min(8, larguraBarra / 2));
-	// Mostra no máximo ~8 rótulos no eixo.
-	const cadaN = $derived(Math.max(1, Math.ceil(dados.length / 8)));
+	// Um rótulo a cada ~44px de eixo (no máximo 8), para não se sobreporem no celular.
+	const maxRotulos = $derived(Math.max(2, Math.min(8, Math.floor(areaL / 44))));
+	const cadaN = $derived(Math.max(1, Math.ceil(dados.length / maxRotulos)));
 
 	const grade = $derived([0, 1, 2, 3, 4].map((i) => (teto / 4) * i));
 	const y = (v: number) => MARGEM.topo + areaA - (v / teto) * areaA;
@@ -87,16 +89,20 @@
 	const tip = $derived(
 		hover !== null
 			? {
-					esquerda: Math.min(Math.max(x(hover) + larguraBarra / 2, 70), largura - 70),
+					// Presa dentro do card: no celular não cria rolagem horizontal na página
+					esquerda: Math.min(
+						Math.max(x(hover) + larguraBarra / 2, larguraTip / 2),
+						Math.max(larguraTip / 2, largura - larguraTip / 2)
+					),
 					topo: Math.max(0, y(dados[hover].valor) - 40)
 				}
 			: null
 	);
 </script>
 
-<Card class="flex flex-col gap-4 {classe}">
+<Card class="flex flex-col gap-4 max-sm:p-4 {classe}">
 	<div class="flex flex-wrap items-start justify-between gap-3">
-		<div>
+		<div class="min-w-0">
 			<h3 class="text-[15px] font-semibold text-ink">{titulo}</h3>
 			{#if subtitulo}<p class="mt-0.5 text-xs text-ink-2">{subtitulo}</p>{/if}
 		</div>
@@ -113,8 +119,11 @@
 				viewBox="0 0 {largura} {ALTURA}"
 				role="img"
 				aria-label={resumo}
-				class="block overflow-visible"
-				onpointerleave={() => (hover = null)}
+				class="block w-full overflow-visible"
+				onpointerleave={(e) => {
+					// No toque a barra tocada continua em foco até tocar em outra
+					if (e.pointerType === 'mouse') hover = null;
+				}}
 			>
 				<defs>
 					<pattern
@@ -182,6 +191,7 @@
 			{#if tip && hover !== null}
 				<div
 					role="presentation"
+					bind:clientWidth={larguraTip}
 					class="pointer-events-none absolute -translate-x-1/2 rounded-full bg-strong px-3 py-1.5 text-xs font-medium whitespace-nowrap text-strong-ink tabular-nums"
 					style="left: {tip.esquerda}px; top: {tip.topo}px"
 				>

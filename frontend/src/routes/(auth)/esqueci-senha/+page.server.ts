@@ -21,6 +21,6 @@ export const actions: Actions = {
 
 		const resultado = await esqueciSenha(event, email);
 		if (!resultado.ok) return fail(resultado.status, { email, erro: resultado.erro.message });
-		return { email: '', mensagem: resultado.dados.mensagem };
+		return { email, mensagem: resultado.dados.mensagem };
 	}
 };
