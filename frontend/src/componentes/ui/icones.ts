@@ -1,6 +1,7 @@
 /** Traços em grade de 24px, cor pelo `currentColor` (o token vem da classe do pai). */
 export const CAMINHOS = {
 	'seta-direita': 'M5 12h14M13 6l6 6-6 6',
+	'chevron-baixo': 'M6 9l6 6 6-6',
 	olho: 'M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
 	'olho-fechado':
 		'M3 3l18 18M10.6 5.1A9.7 9.7 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-2.6 3.6M6.6 6.6C3.9 8.3 2.5 12 2.5 12s3.5 7 9.5 7c1.9 0 3.5-.7 4.9-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2',
