@@ -11,6 +11,7 @@ from datetime import datetime
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ordenacao import por_nome
 from app.modules.auth.models import Usuario
 from app.modules.disciplinas.models import Disciplina, DisciplinaProfessor, Matricula, Tutor
 
@@ -41,7 +42,7 @@ class DisciplinaRepository:
         self, arquivada: bool | None, ids: list[uuid.UUID] | None = None
     ) -> list[Disciplina]:
         """Disciplinas da escola ativa. `ids` restringe a lista (professor, aluno)."""
-        consulta = select(Disciplina).order_by(func.lower(Disciplina.nome), Disciplina.periodo)
+        consulta = select(Disciplina).order_by(por_nome(Disciplina.nome), Disciplina.periodo)
         if ids is not None:
             consulta = consulta.where(Disciplina.id.in_(ids))
         if arquivada is not None:
@@ -81,7 +82,7 @@ class DisciplinaRepository:
                 select(DisciplinaProfessor.disciplina_id, Usuario.id, Usuario.nome, Usuario.email)
                 .join(Usuario, Usuario.id == DisciplinaProfessor.usuario_id)
                 .where(DisciplinaProfessor.disciplina_id.in_(disciplina_ids))
-                .order_by(func.lower(Usuario.nome), Usuario.email)
+                .order_by(por_nome(Usuario.nome), Usuario.email)
             )
         )
 
@@ -138,7 +139,7 @@ class DisciplinaRepository:
             )
             .join(Usuario, Usuario.id == Matricula.usuario_id)
             .where(Matricula.disciplina_id == disciplina_id)
-            .order_by(func.lower(Usuario.nome), Usuario.email)
+            .order_by(por_nome(Usuario.nome), Usuario.email)
         )
         if ativa is not None:
             consulta = consulta.where(Matricula.ativa.is_(ativa))

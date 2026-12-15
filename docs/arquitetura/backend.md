@@ -31,6 +31,7 @@ backend/
 │   │   ├── storage.py         # S3: URLs pré-assinadas, download, bucket
 │   │   ├── email.py           # agendar_email() (fila) + tarefa enviar_email (SMTP) + link_da_escola()
 │   │   ├── observability.py   # Logs JSON, request_id, Sentry, X-Internal-Key
+│   │   ├── ordenacao.py       # por_nome(): ordem alfabética do português (collation ICU pt-BR)
 │   │   └── ai/                # Clientes de LLM e embeddings (ver docs/ia)
 │   ├── config/
 │   │   ├── settings.py        # Settings lidas do .env (get_settings())

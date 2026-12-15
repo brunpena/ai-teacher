@@ -3,7 +3,6 @@
 Precisa do Postgres e do Redis do docker compose (o login conta tentativas no Redis).
 """
 
-import re
 from uuid import UUID
 
 import pytest
@@ -12,6 +11,7 @@ from apoio import banco_disponivel, novo_client, rodar
 from sqlalchemy import text
 
 from app.config import get_settings
+from app.core.ordenacao import COLLATION_PT_BR
 from app.core.security import criar_access_token, hash_senha
 from app.database.session import get_admin_sessionmaker
 from app.main import app
@@ -183,13 +183,28 @@ def test_lista_os_membros_da_escola_por_nome(client, dados):
     emails = [m["email"] for m in corpo]
     esperados = sorted(f"{k}{DOMINIO}" for k, (slug, _, _) in MEMBROS.items() if slug == "memb-a")
     assert sorted(emails) == esperados
-    # O Postgres ordena pela collation do idioma, que ignora a pontuação ("admin2-a" antes de "admin-a")
-    nomes = [re.sub(r"[^a-z0-9]", "", m["nome"].lower()) for m in corpo]
-    assert nomes == sorted(nomes)
+    # Ordem da collation pt-BR (core/ordenacao.py), igual em qualquer Postgres
+    assert [m["nome"] for m in corpo] == ["Admin-a", "Admin2-a", "Aluno-a", "Duplo", "Prof-a", "Saiu-a"]
     assert not any(e.startswith(("admin-b", "aluno-b")) for e in emails)  # RN-01
     saiu = next(m for m in corpo if m["email"] == f"saiu-a{DOMINIO}")
     assert saiu["usuario_id"] == str(dados["saiu-a"])
     assert saiu["papel"] == "aluno" and saiu["ativo"] is False and saiu["criado_em"]
+
+
+def test_ordem_alfabetica_do_portugues():
+    """Acento fica junto da letra base e maiúscula não muda a ordem, seja qual for a
+    collation padrão do banco (a `C` poria "Ágata" depois de "Zeca")."""
+    nomes = ["Zeca", "ana", "Ágata", "Álvaro", "Bruno", "Ana Clara"]
+
+    async def _ordenar() -> list[str]:
+        async with get_admin_sessionmaker()() as s:
+            consulta = text(
+                "select nome from unnest(cast(:nomes as text[])) as t(nome)"
+                f' order by nome collate "{COLLATION_PT_BR}"'
+            )
+            return list((await s.execute(consulta, {"nomes": nomes})).scalars())
+
+    assert rodar(_ordenar()) == ["Ágata", "Álvaro", "ana", "Ana Clara", "Bruno", "Zeca"]
 
 
 def test_filtra_por_papel_e_por_situacao(client, dados):

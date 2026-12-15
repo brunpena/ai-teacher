@@ -4,6 +4,7 @@ from datetime import datetime
 from sqlalchemy import Row, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ordenacao import por_nome
 from app.modules.auth.models import Sessao, Usuario
 from app.modules.escolas.models import Convite, Escola, EscolaMembro
 
@@ -85,7 +86,7 @@ class EscolaRepository:
             )
             .join(Usuario, Usuario.id == EscolaMembro.usuario_id)
             .where(EscolaMembro.escola_id == escola_id)
-            .order_by(func.lower(Usuario.nome), Usuario.email)
+            .order_by(por_nome(Usuario.nome), Usuario.email)
         )
         if papel is not None:
             consulta = consulta.where(EscolaMembro.papel == papel)
