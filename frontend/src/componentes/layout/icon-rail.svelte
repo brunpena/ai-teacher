@@ -1,19 +1,17 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import simbolo from '#lib/assets/brand/aivo-simbolo.svg';
-	import { ITEM_CONTA, type ItemNavegacao } from '#lib/navegacao.ts';
+	import { ITEM_CONTA, itemAtivo, type ItemNavegacao } from '#lib/navegacao.ts';
 	import { AlternarTema, Icone } from '#componentes/ui/index.ts';
 
 	/**
 	 * Sidebar de ícones (DESIGN.md, seção 7): pílula vertical `card` de ~72px com o símbolo aivo
-	 * no topo, os itens do papel, e embaixo tema, conta (avatar) e sair. No mobile vira bottom bar.
+	 * no topo, os itens do papel, e embaixo tema, conta (avatar) e sair. Só do `md` para cima: no
+	 * mobile a navegação é a bolinha + gaveta (docs/design/MOBILE.md).
 	 */
 	let { itens, class: classe = '' }: { itens: ItemNavegacao[]; class?: string } = $props();
 
-	function ativo(href: string): boolean {
-		const caminho = page.url.pathname;
-		return caminho === href || caminho.startsWith(`${href}/`);
-	}
+	const ativo = (href: string) => itemAtivo(page.url.pathname, href);
 
 	const base =
 		'grid size-10 place-items-center rounded-full transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none';
@@ -21,24 +19,24 @@
 
 <aside
 	class={[
-		// mobile: bottom bar fixa; desktop: pílula vertical que acompanha a rolagem
-		'fixed inset-x-3 bottom-3 z-40 md:sticky md:inset-auto md:top-4 md:bottom-auto md:z-auto md:h-[calc(100dvh-2rem-2rem)] md:w-[72px] md:shrink-0 md:self-start',
+		// pílula vertical que acompanha a rolagem; some no mobile
+		'sticky top-4 hidden h-[calc(100dvh-2rem-2rem)] w-[72px] shrink-0 self-start md:block',
 		classe
 	]}
 >
 	<nav
 		aria-label="Navegação principal"
-		class="flex items-center justify-between gap-1 rounded-full border border-line bg-card px-3 py-2 shadow-card md:h-full md:flex-col md:justify-start md:px-0 md:py-4"
+		class="flex h-full flex-col items-center gap-1 rounded-full border border-line bg-card py-4 shadow-card"
 	>
 		<a
 			href="/"
 			aria-label="aivo, início"
-			class="grid size-10 shrink-0 place-items-center rounded-tile bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none max-md:hidden"
+			class="grid size-10 shrink-0 place-items-center rounded-tile bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
 		>
 			<img src={simbolo} alt="" width="26" height="26" />
 		</a>
 
-		<ul class="flex items-center gap-1 md:mt-6 md:flex-col md:gap-2">
+		<ul class="mt-6 flex flex-col items-center gap-2">
 			{#each itens as item (item.href)}
 				{@const selecionado = ativo(item.href)}
 				<li>
@@ -58,9 +56,7 @@
 			{/each}
 		</ul>
 
-		<div
-			class="flex items-center gap-1 md:mt-auto md:flex-col md:gap-2 md:border-t md:border-line md:pt-4"
-		>
+		<div class="mt-auto flex flex-col items-center gap-2 border-t border-line pt-4">
 			<AlternarTema class="border-transparent bg-transparent" />
 			<a
 				href={ITEM_CONTA.href}

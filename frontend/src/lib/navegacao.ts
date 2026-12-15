@@ -36,6 +36,11 @@ export interface ItemNavegacao {
 	icone: NomeIcone;
 }
 
+/** O item está ativo quando o caminho é o dele ou fica abaixo dele. */
+export function itemAtivo(caminho: string, href: string): boolean {
+	return caminho === href || caminho.startsWith(`${href}/`);
+}
+
 /** Itens do rail de cada papel (caminhos fixos: as telas de cada área dependem deles). */
 export const ITENS_POR_PAPEL: Record<Papel, ItemNavegacao[]> = {
 	aluno: [{ rotulo: 'Minhas disciplinas', href: '/minhas-disciplinas', icone: 'livro' }],

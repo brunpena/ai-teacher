@@ -11,7 +11,7 @@
 	const html = $derived(renderizarMarkdown(texto));
 </script>
 
-<div class="md text-sm leading-relaxed text-ink">
+<div class="md text-sm leading-relaxed text-ink max-md:text-[15px]">
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- HTML sanitizado em lib/markdown.ts -->
 	{@html html}
 </div>

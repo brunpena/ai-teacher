@@ -20,7 +20,8 @@
 	];
 </script>
 
-<div role="group" aria-label="Avaliar resposta" class="flex items-center gap-1">
+<!-- Ícones de 32px; no toque a área clicável chega a 44px (MOBILE.md, seção 3.3) -->
+<div role="group" aria-label="Avaliar resposta" class="flex items-center gap-1 max-md:gap-3">
 	{#each opcoes as opcao (opcao.v)}
 		{@const marcado = valor === opcao.v}
 		<button
@@ -31,7 +32,8 @@
 			disabled={desabilitado}
 			onclick={() => onavaliar(opcao.v)}
 			class={[
-				'grid size-8 place-items-center rounded-full transition-colors duration-150 ease-out',
+				'relative grid size-8 place-items-center rounded-full transition-colors duration-150 ease-out',
+				'max-md:after:absolute max-md:after:-inset-1.5',
 				'focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none',
 				'disabled:cursor-not-allowed disabled:opacity-60',
 				marcado

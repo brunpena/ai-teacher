@@ -47,7 +47,8 @@
 	});
 </script>
 
-<PageHeader titulo="Testar tutor" subtitulo={disciplina.nome} />
+<!-- No mobile a conversa ocupa a tela: o título vai para a barra superior (MOBILE.md, seção 4) -->
+<PageHeader titulo="Testar tutor" subtitulo={disciplina.nome} compacto />
 
 <ChatTutor {chat} {nomeTutor} {bloqueio} rotuloAutor="Professor" onabrirfonte={abrirFonte}>
 	{#snippet topo()}

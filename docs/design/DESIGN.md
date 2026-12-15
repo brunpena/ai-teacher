@@ -62,6 +62,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
 | `primary-hover` | `#1F1FD6` | `#7773FF` | Hover do primary |
 | `primary-soft` | `#ECEBFF` | `#26224A` | Fundo de ícone tintado, item selecionado, badge informativo |
 | `primary-soft-ink` | `#2121C9` | `#C3B5FF` | Texto sobre `primary-soft` |
+| `primary-ink` | `#FFFFFF` | `#FFFFFF` | Texto e ícone sobre `primary` (botão enviar, check marcado) |
 | `accent` | `#B6BD00` | `#B6BD00` | CTA principal (fundo), conquistas, destaques pontuais |
 | `accent-hover` | `#A3A900` | `#C6CD1A` | Hover do CTA lime |
 | `accent-ink` | `#171322` | `#171322` | Texto **sobre** lime (sempre Deep Plum) |
@@ -70,7 +71,8 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
 | `strong` | `#171322` | `#FFFFFF` | Item ativo da sidebar, bolha do aluno (fundo) |
 | `strong-ink` | `#FFFFFF` | `#171322` | Ícone/texto sobre `strong` |
 | `lavender-soft` | `#F3F0FF` | `#2A2440` | Ícone tintado alternativo, card da resposta da IA |
-| `danger` | `#E5484D` | `#FF6369` | Erro, ponto de notificação |
+| `danger` | `#E5484D` | `#FF6369` | Erro, ponto de notificação, fundo do botão de perigo |
+| `danger-ink` | `#171322` | `#171322` | Texto **sobre** `danger` (Deep Plum: branco não passa AA) |
  
 ### 3.3 Gráficos (ordem fixa)
  
@@ -83,7 +85,20 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
 | `chart-base` (barras inativas) | `#E4E1F0` | `#2C2640` |
 | `chart-grid` | `#ECEAF4` | `#241F35` |
  
-### 3.4 Regras de contraste (obrigatórias)
+### 3.4 Avatar do tutor (livro)
+
+Cores próprias do livro da seção 7.2, tiradas da paleta da marca. Só o componente `avatar-livro` usa.
+
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `livro-capa` | `#2929FF` | `#2929FF` | Capa e base do livro aberto, estrela da página |
+| `livro-lombada` | `#615CFF` | `#615CFF` | Contracapa vista de lado (livro fechado) |
+| `livro-pagina` | `#FFFFFF` | `#FFFFFF` | Páginas, reflexo da capa |
+| `livro-pagina-borda` | `#C3B5FF` | `#C3B5FF` | Contorno, espessura e dobra das páginas |
+| `livro-estrela` | `#C3B5FF` | `#C3B5FF` | ✦ da capa |
+| `livro-brilho` | `#615CFF` | `#C3B5FF` | Halo, faíscas e anel |
+
+### 3.5 Regras de contraste (obrigatórias)
  
 - Lime **nunca** é cor de texto nem de ícone sobre fundo claro. Lime é **fundo**, com texto `accent-ink` (Deep Plum).
 - Lavender **nunca** é texto sobre branco. Use como fundo, borda ou segmento de gráfico.
@@ -132,7 +147,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
 - Topo: símbolo aivo (o "A" com ✦) em tile de 40px com o gradiente de marca.
 - Item ativo: quadrado arredondado com fundo `strong` (Deep Plum) e ícone branco. Inativo: ícone `ink-2`; hover com fundo `muted`.
 - Embaixo: ajuda, configurações, avatar redondo e logout separado por divisor.
-- No mobile vira bottom bar.
+- Só do `md` (768px) para cima. No mobile a navegação é a **bolinha + gaveta lateral** (seção 7.1 e [MOBILE.md](MOBILE.md)).
  
 **PageHeader**
 - Esquerda: saudação grande (Jost Bold) + subtítulo.
@@ -159,18 +174,43 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
 - **Secundário:** transparente, borda `ink` (claro) / branca (escuro), texto `ink`, pílula.
 - **Ação de produto** (enviar, buscar, confirmar dentro de formulário): `primary` com texto branco.
 - **Ghost:** texto `ink-2`, hover com fundo `muted`.
+- **Perigo:** fundo `danger`, texto `danger-ink` (Deep Plum), pílula. Só na confirmação final de uma ação que apaga ou desativa (dentro do modal); o botão que abre o modal continua secundário.
 - Ícone-botão: círculo de 40px.
  
 **Toast** — card com borda `line`, check em quadrado `accent` com ícone `accent-ink`, texto `ink`, X `ink-3` ("Tutor criado com sucesso!").
  
 **Chat com o tutor**
-- Conversa dentro de um card branco grande.
+- Conversa dentro de um card branco grande (do `md` para cima; no mobile, tela cheia sem card, ver [MOBILE.md](MOBILE.md)).
 - Bolha do aluno: fundo `strong`, texto `strong-ink`, avatar à esquerda.
-- Resposta da IA: fundo `lavender-soft`, borda `line`, avatar = símbolo aivo.
+- Resposta da IA: fundo `lavender-soft`, borda `line`, avatar = o livro (seção 7.2).
 - **Chip de fonte:** card pequeno com ícone de documento, "Fonte: Aula 3 — Lógica de Programação", borda `line`, clicável.
 - Indicador de digitação: três pontos `primary` em pílula `primary-soft`.
-- Input em pílula `muted` + botão circular `primary` com ícone de enviar.
+- Input em pílula `muted` + botão circular `primary` com ícone de enviar. No mobile o input fica preso embaixo, em pílula `card` com `shadow-card`.
  
+### 7.1 Navegação mobile (abaixo de `md`)
+
+Detalhes, medidas e animações em [MOBILE.md](MOBILE.md). Resumo:
+
+- **Tela cheia:** sem moldura `surface`; fundo `canvas` de borda a borda, conteúdo numa coluna centralizada de até 680px.
+- **Barra superior flutuante** (56px, `canvas` 80% + blur, divisor `line` ao rolar): à esquerda a **bolinha** (círculo de 44px, `card`, borda `line`, `shadow-card`, ícone de menu `ink`); no centro o título da página (aparece ao rolar, ou fixo no chat); à direita a ação da página (ex.: nova conversa).
+- **Gaveta lateral** (`<dialog>`, `card-raised`, largura `min(85vw, 320px)`, raio `22px` à direita): marca, itens do papel (linhas de 48px, ativo `strong`/`strong-ink`), a seção emprestada pela página (conversas do chat) e, no rodapé, conta, tema e sair. Entra pela esquerda em 280ms (`cubic-bezier(0.32, 0.72, 0, 1)`), fecha em 220ms; fundo `ink` a 40%. Fecha pelo ✕, toque no fundo, Esc/voltar, arrasto para a esquerda ou ao navegar.
+- **Modais** viram folhas que sobem de baixo, com alça `line`.
+
+### 7.2 Avatar do tutor (livro)
+
+O tutor aparece como um livro com o ✦ da marca (`componentes/chat/avatar-livro.svelte`, esquema em `docs/design/image.png`). SVG próprio, cores só dos tokens `livro-*` (seção 3.4).
+
+| Estado | Visual | Quando |
+|---|---|---|
+| `inativo` | Livro fechado, capa `livro-capa` com ✦ `livro-estrela` | Chat vazio ("aguardando sua pergunta") e resposta pronta |
+| `processando` | Livro aberto, halo, faíscas pulsando, anel girando em volta, livro flutuando | Tutor buscando no material, antes do primeiro trecho da resposta |
+| `respondendo` | Livro aberto com halo e faíscas paradas | Texto da resposta chegando |
+
+- **Abertura:** a capa gira na lombada (200ms) e o livro aberto cresce a partir da base (300ms, `cubic-bezier(0.32, 0.72, 0, 1)`). **Fechamento:** a ordem inversa. O estado inicial aparece sem animação.
+- Tamanhos: 32px na resposta do tutor, 64px no estado vazio do chat.
+- Decorativo (`aria-hidden`): o estado já é dito em texto (indicador de digitação, `aria-busy`). Com `rotulo`, vira imagem com nome.
+- Com `prefers-reduced-motion`, troca de estado sem animação e sem anel girando.
+
 **Motivo ✦** — padrão de sparkles `chart-3` com opacidade de 30–50%, só em estados vazios, onboarding e no card de destaque.
  
 ---
@@ -214,6 +254,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
   --primary-hover: #1F1FD6;
   --primary-soft: #ECEBFF;
   --primary-soft-ink: #2121C9;
+  --primary-ink: #FFFFFF;
   --accent: #B6BD00;
   --accent-hover: #A3A900;
   --accent-ink: #171322;
@@ -223,6 +264,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
   --strong-ink: #FFFFFF;
   --lavender-soft: #F3F0FF;
   --danger: #E5484D;
+  --danger-ink: #171322;
  
   --chart-1: #2929FF;
   --chart-2: #615CFF;
@@ -230,6 +272,13 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
   --chart-4: #B6BD00;
   --chart-base: #E4E1F0;
   --chart-grid: #ECEAF4;
+
+  --livro-capa: #2929FF;
+  --livro-lombada: #615CFF;
+  --livro-pagina: #FFFFFF;
+  --livro-pagina-borda: #C3B5FF;
+  --livro-estrela: #C3B5FF;
+  --livro-brilho: #615CFF;
  
   --shadow-card: 0 1px 2px rgb(23 19 34 / 0.04), 0 8px 24px -12px rgb(23 19 34 / 0.10);
   --shadow-card-hover: 0 2px 4px rgb(23 19 34 / 0.05), 0 16px 32px -12px rgb(23 19 34 / 0.14);
@@ -250,6 +299,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
   --primary-hover: #7773FF;
   --primary-soft: #26224A;
   --primary-soft-ink: #C3B5FF;
+  --primary-ink: #FFFFFF;
   --accent: #B6BD00;
   --accent-hover: #C6CD1A;
   --accent-ink: #171322;
@@ -259,6 +309,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
   --strong-ink: #171322;
   --lavender-soft: #2A2440;
   --danger: #FF6369;
+  --danger-ink: #171322;
  
   --chart-1: #615CFF;
   --chart-2: #8F8BFF;
@@ -266,6 +317,13 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
   --chart-4: #B6BD00;
   --chart-base: #2C2640;
   --chart-grid: #241F35;
+
+  --livro-capa: #2929FF;
+  --livro-lombada: #615CFF;
+  --livro-pagina: #FFFFFF;
+  --livro-pagina-borda: #C3B5FF;
+  --livro-estrela: #C3B5FF;
+  --livro-brilho: #C3B5FF;
  
   --shadow-card: none;
   --shadow-card-hover: none;
@@ -285,6 +343,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-primary-soft-ink: var(--primary-soft-ink);
+  --color-primary-ink: var(--primary-ink);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-ink: var(--accent-ink);
@@ -294,6 +353,7 @@ Os componentes usam **somente tokens semânticos**, nunca hex soltos. Cada token
   --color-strong-ink: var(--strong-ink);
   --color-lavender-soft: var(--lavender-soft);
   --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -334,6 +394,7 @@ import '@fontsource-variable/jost';
  
 - Tailwind v4 entra pelo plugin `@tailwindcss/vite` em `frontend/vite.config.ts`.
 - Componentes próprios em Svelte, em `frontend/src/componentes/ui/` (base) e `frontend/src/componentes/<feature>/`, usando só as classes dos tokens (`bg-card`, `text-ink`, `rounded-card`…).
+- Os componentes de `ui/` juntam as classes base com o `class` de quem os chama usando `cn()` (`frontend/src/lib/classes.ts`, sobre o `tailwind-merge`): em conflito, a classe do chamador vence (`h-12` da base + `h-9` passado → `h-9`). Token novo de raio, sombra ou fonte precisa entrar também na configuração do `cn()`.
 - Tema claro/escuro pela classe `.dark` no `<html>`: `frontend/src/store/store-tema.svelte.ts` guarda a escolha (padrão claro) e um script no `app.html` aplica a classe antes da pintura. A classe `.light` força o tema claro dentro de uma página escura.
 - Gráficos em SVG próprio ou biblioteca Svelte, lendo as cores de `var(--chart-*)`.
 - Logos e símbolo em SVG, vindos da pasta de identidade (copiar para `frontend/src/lib/assets/brand/`); nunca redesenhar.
@@ -350,5 +411,5 @@ import '@fontsource-variable/jost';
 - [ ] Títulos e números em Jost Bold (`font-display`), com `tabular-nums` nos números
 - [ ] Funciona e tem contraste AA no tema claro **e** no escuro
 - [ ] Gradiente de marca e ✦ só onde a seção 7 permite
-- [ ] Responsivo: rail vira bottom bar e os cards empilham no mobile
+- [ ] Responsivo: no mobile o rail vira bolinha + gaveta (MOBILE.md), o conteúdo fica numa coluna centralizada e os cards empilham
  

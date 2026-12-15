@@ -2,6 +2,8 @@
 	// Style guide interno (docs/design/DESIGN.md, seção 9). Todo componente novo entra aqui.
 	import PainelTokens from '#componentes/design/painel-tokens.svelte';
 	import VitrineComponentes from '#componentes/design/vitrine-componentes.svelte';
+	import GavetaNavegacao from '#componentes/layout/gaveta-navegacao.svelte';
+	import { ITENS_POR_PAPEL } from '#lib/navegacao.ts';
 	import { storeTema } from '#store/store-tema.svelte.ts';
 </script>
 
@@ -36,3 +38,6 @@
 		</div>
 	</div>
 </main>
+
+<!-- Gaveta de exemplo, aberta pela bolinha da vitrine (layout mobile) -->
+<GavetaNavegacao itens={ITENS_POR_PAPEL.admin} id="gaveta-demo" />

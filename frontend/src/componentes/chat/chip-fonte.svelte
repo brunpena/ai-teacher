@@ -14,7 +14,7 @@
 	);
 	const clicavel = $derived(!!onabrir && !fonte.removido);
 	const classes = $derived([
-		'inline-flex max-w-full items-center gap-2 rounded-tile border border-line bg-card px-3 py-2 text-left text-xs',
+		'inline-flex max-w-full items-center gap-2 rounded-tile border border-line bg-card px-3 py-2 text-left text-xs max-md:min-h-11',
 		clicavel &&
 			'transition-colors duration-150 ease-out hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none'
 	]);

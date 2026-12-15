@@ -5,6 +5,7 @@
 	import BarChartCard from '#componentes/dashboard/bar-chart-card.svelte';
 	import DonutCard from '#componentes/dashboard/donut-card.svelte';
 	import AvaliacaoResposta from '#componentes/chat/avaliacao-resposta.svelte';
+	import AvatarLivro from '#componentes/chat/avatar-livro.svelte';
 	import AvisoTeste from '#componentes/chat/aviso-teste.svelte';
 	import BolhaAluno from '#componentes/chat/bolha-aluno.svelte';
 	import CaixaMensagem from '#componentes/chat/caixa-mensagem.svelte';
@@ -12,8 +13,10 @@
 	import IndicadorDigitacao from '#componentes/chat/indicador-digitacao.svelte';
 	import ListaConversas from '#componentes/chat/lista-conversas.svelte';
 	import RespostaTutor from '#componentes/chat/resposta-tutor.svelte';
-	import type { Conversa, Fonte } from '#tipos/index.ts';
+	import type { Conversa, EstadoAvatar, Fonte } from '#tipos/index.ts';
 	import BotaoSair from '#componentes/auth/botao-sair.svelte';
+	import CabecalhoAcesso from '#componentes/auth/cabecalho-acesso.svelte';
+	import MolduraAcesso from '#componentes/auth/moldura-acesso.svelte';
 	import ConviteIndisponivel from '#componentes/auth/convite-indisponivel.svelte';
 	import MarcaAivo from '#componentes/auth/marca-aivo.svelte';
 	import PainelMarca from '#componentes/auth/painel-marca.svelte';
@@ -32,12 +35,18 @@
 	import ListaMembros from '#componentes/escola/lista-membros.svelte';
 	import ProfessoresDaDisciplina from '#componentes/escola/professores-da-disciplina.svelte';
 	import ResultadoConvites from '#componentes/escola/resultado-convites.svelte';
+	import BarraSuperiorMobile from '#componentes/layout/barra-superior-mobile.svelte';
 	import PageHeader from '#componentes/layout/page-header.svelte';
 	import AreaEnvio from '#componentes/materiais/area-envio.svelte';
 	import AvisoSemMaterial from '#componentes/materiais/aviso-sem-material.svelte';
 	import ItemEnvio from '#componentes/materiais/item-envio.svelte';
 	import ItemMaterial from '#componentes/materiais/item-material.svelte';
 	import ModalRemoverMaterial from '#componentes/materiais/modal-remover-material.svelte';
+	import DestinosMaterial from '#componentes/materiais/destinos-material.svelte';
+	import ModalAdicionarDoAcervo from '#componentes/materiais/modal-adicionar-do-acervo.svelte';
+	import ModalDestinosMaterial from '#componentes/materiais/modal-destinos-material.svelte';
+	import ListaArquivos from '#componentes/aluno/lista-arquivos.svelte';
+	import AvatarAivo from '#componentes/chat/avatar-aivo.svelte';
 	import {
 		Abas,
 		AlternarTema,
@@ -50,6 +59,7 @@
 		Campo,
 		Card,
 		Carregando,
+		EstadoVazio,
 		Icone,
 		LinhaLista,
 		ListCard,
@@ -61,7 +71,7 @@
 	import { CAMINHOS, type NomeIcone } from '#componentes/ui/icones.ts';
 	import { ITENS_POR_PAPEL } from '#lib/navegacao.ts';
 	import { storeToast } from '#store/store-toast.svelte.ts';
-	import type { EscolaNaLista, UsoPorEscola } from '#tipos/index.ts';
+	import type { EscolaNaLista, MaterialPublicado, UsoPorEscola } from '#tipos/index.ts';
 
 	// Componentes base e de acesso num tema. Usado na rota /design.
 	let { titulo, escuro = false }: { titulo: string; escuro?: boolean } = $props();
@@ -81,7 +91,8 @@
 	const acessoExemplo = {
 		codigo_acesso: 'LP-2027-1',
 		entradas_abertas: true,
-		senha_definida: true
+		senha_definida: true,
+		senha_minimo: 6
 	};
 	const alunosExemplo = [
 		{
@@ -174,8 +185,42 @@
 		tamanho_bytes: 2_400_000,
 		mime: 'application/pdf',
 		criado_em: '2026-12-14T10:00:00Z',
-		processado_em: null
+		processado_em: null,
+		no_tutor: true,
+		em_listas: status === 'pronto',
+		em_acompanhamento: false,
+		em_provas_antigas: status === 'erro',
+		prova_visivel_aluno: false
 	});
+	// Acervo (UC-25 a UC-27)
+	let modalDestinosAberto = $state(false);
+	let modalAcervoAberto = $state(false);
+	const arquivosAlunoDemo: MaterialPublicado[] = [
+		{
+			id: 'l1',
+			disciplina_id: 'd',
+			titulo: 'Lista 2 — Laços de repetição',
+			tipo: 'lista',
+			secoes: ['listas'],
+			paginas: 3,
+			tamanho_bytes: 180_000,
+			mime: 'application/pdf',
+			criado_em: '2026-12-14T10:00:00Z',
+			tutor_conhece: true
+		},
+		{
+			id: 'l2',
+			disciplina_id: 'd',
+			titulo: 'Lista 3 — Vetores',
+			tipo: 'lista',
+			secoes: ['listas'],
+			paginas: 2,
+			tamanho_bytes: 120_000,
+			mime: 'application/pdf',
+			criado_em: '2026-12-15T10:00:00Z',
+			tutor_conhece: false
+		}
+	];
 	let credenciaisAbertas = $state(false);
 	const sfx = $derived(escuro ? '-escuro' : '-claro');
 	const membrosDemo = [
@@ -290,6 +335,16 @@
 	// Exemplos do chat (UC-18 a UC-21, UC-15)
 	let textoDemo = $state('');
 	let avaliacaoDemo = $state<number | null>(1);
+	const ciclo: EstadoAvatar[] = ['inativo', 'processando', 'respondendo'];
+	const nomesEstado: Record<EstadoAvatar, string> = {
+		inativo: 'Inativo (fechado)',
+		processando: 'Processando',
+		respondendo: 'Respondendo'
+	};
+	let estadoAvatarDemo = $state<EstadoAvatar>('inativo');
+	function proximoEstadoAvatar() {
+		estadoAvatarDemo = ciclo[(ciclo.indexOf(estadoAvatarDemo) + 1) % ciclo.length];
+	}
 	const fontesDemo: Fonte[] = [
 		{
 			chunk_id: 1,
@@ -316,6 +371,7 @@
 			disciplina_id: 'd',
 			titulo: 'Como funciona o laço for?',
 			teste: false,
+			material_id: null,
 			criado_em: '2026-12-14T10:00:00Z',
 			atualizado_em: '2026-12-14T10:05:00Z'
 		},
@@ -324,6 +380,7 @@
 			disciplina_id: 'd',
 			titulo: 'Diferença entre vetor e matriz',
 			teste: false,
+			material_id: null,
 			criado_em: '2026-12-13T15:00:00Z',
 			atualizado_em: '2026-12-13T15:20:00Z'
 		}
@@ -351,6 +408,7 @@
 			<Botao seta>Primário</Botao>
 			<Botao variante="secundario">Secundário</Botao>
 			<Botao variante="ghost">Ghost</Botao>
+			<Botao variante="perigo">Perigo</Botao>
 			<Botao carregando>Entrando…</Botao>
 			<Botao href="/login" variante="secundario">Como link</Botao>
 			<BotaoIcone icone="olho" rotulo="Ícone-botão" />
@@ -382,6 +440,82 @@
 	</div>
 
 	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">
+			Formulário: estados (dica, erro, desabilitado, somente leitura)
+		</p>
+		<div class="grid gap-4 sm:grid-cols-2">
+			<Campo
+				id="demo-dica{sfx}"
+				rotulo="Com dica"
+				placeholder="Nome da disciplina"
+				dica="Aparece para os alunos no painel."
+			/>
+			<Campo id="demo-desab{sfx}" rotulo="Desabilitado" value="Não editável" disabled />
+			<Campo id="demo-leitura{sfx}" rotulo="Somente leitura" value="LP-2027-1" readonly />
+			<Campo
+				id="demo-senha-desab{sfx}"
+				rotulo="Senha desabilitada"
+				type="password"
+				value="segredo"
+				disabled
+			/>
+			<Campo id="demo-numero{sfx}" rotulo="Número (sem setas)" type="number" value="42" />
+			<Campo id="demo-busca{sfx}" rotulo="Busca" type="search" value="recursão" />
+			<Campo id="demo-data{sfx}" rotulo="Data" type="date" value="2026-12-15" />
+			<Selecao
+				id="demo-selecao-erro{sfx}"
+				rotulo="Seleção com erro"
+				value=""
+				erro="Escolha um papel."
+			>
+				<option value="" disabled>Escolha…</option>
+				<option value="aluno">Aluno</option>
+				<option value="professor">Professor</option>
+			</Selecao>
+			<Selecao id="demo-selecao-desab{sfx}" rotulo="Seleção desabilitada" disabled>
+				<option>Ativas</option>
+			</Selecao>
+			<Selecao id="demo-selecao-grupo{sfx}" rotulo="Com grupos" dica="Opções agrupadas.">
+				<optgroup label="2026">
+					<option>2026/1</option>
+					<option>2026/2</option>
+				</optgroup>
+				<optgroup label="2027">
+					<option>2027/1</option>
+				</optgroup>
+			</Selecao>
+			<AreaTexto
+				id="demo-area-erro{sfx}"
+				rotulo="Área com erro"
+				value="sem-arroba"
+				erro="Há um e-mail inválido na lista."
+			/>
+			<AreaTexto id="demo-area-desab{sfx}" rotulo="Área desabilitada" value="Texto" disabled />
+			<div class="flex flex-col gap-3">
+				<CaixaMarcacao id="demo-marcada{sfx}" checked>Marcada</CaixaMarcacao>
+				<CaixaMarcacao id="demo-indet{sfx}" indeterminado>
+					Indeterminada (parte marcada)
+				</CaixaMarcacao>
+				<CaixaMarcacao id="demo-desab-cx{sfx}" disabled>Desabilitada</CaixaMarcacao>
+				<CaixaMarcacao id="demo-desab-cx2{sfx}" checked disabled dica="Com dica abaixo.">
+					Marcada e desabilitada
+				</CaixaMarcacao>
+			</div>
+			<div class="flex flex-col gap-1.5">
+				<label for="demo-arquivo{sfx}" class="text-sm font-medium text-ink">
+					Arquivo (input nativo)
+				</label>
+				<input id="demo-arquivo{sfx}" type="file" class="text-sm text-ink-2" />
+			</div>
+		</div>
+		<div class="flex flex-wrap items-center gap-3">
+			<Botao disabled>Desabilitado</Botao>
+			<Botao variante="secundario" carregando>Salvando…</Botao>
+			<BotaoIcone icone="fechar" rotulo="Ícone-botão desabilitado" disabled />
+		</div>
+	</div>
+
+	<div class="flex flex-col gap-3">
 		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Layout: PageHeader e rail</p>
 		<PageHeader titulo="Olá, Bruno!" subtitulo="Resumo das suas disciplinas.">
 			{#snippet acoes()}
@@ -403,6 +537,16 @@
 				</span>
 			{/each}
 		</nav>
+	</div>
+
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">
+			Layout mobile: barra superior, bolinha e gaveta
+		</p>
+		<div class="rounded-card border border-line bg-canvas p-2">
+			<BarraSuperiorMobile idGaveta="gaveta-demo" demonstracao />
+		</div>
+		<p class="text-xs text-ink-3">Toque na bolinha para abrir a gaveta de exemplo.</p>
 	</div>
 
 	<div class="flex flex-col gap-3">
@@ -434,6 +578,10 @@
 			<Badge variante="accent">Pronto</Badge>
 			<Badge variante="danger">Falhou</Badge>
 		</div>
+		<EstadoVazio
+			titulo="Nenhum material ainda"
+			descricao="Envie o primeiro PDF da disciplina para o tutor começar a responder."
+		/>
 	</div>
 
 	<div class="flex flex-col gap-3">
@@ -504,6 +652,37 @@
 		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Acesso</p>
 		<MarcaAivo />
 		<PainelMarca class="min-h-[420px]" />
+		<p class="text-xs text-ink-2">CabecalhoAcesso: selo, ícone e título do card de acesso.</p>
+		<div class="grid gap-4 sm:grid-cols-2">
+			<div class="rounded-card border border-line bg-card p-6">
+				<CabecalhoAcesso titulo="Entrar" selo="Escola Alfa">
+					Use o e-mail e a senha da sua escola.
+				</CabecalhoAcesso>
+			</div>
+			<div class="rounded-card border border-line bg-card p-6">
+				<CabecalhoAcesso titulo="Conta criada!" icone="sucesso" selo="Aluno" tomSelo="neutra">
+					Você já pode entrar na disciplina.
+				</CabecalhoAcesso>
+			</div>
+			<div class="rounded-card border border-line bg-card p-6">
+				<CabecalhoAcesso titulo="Verifique seu e-mail" icone="marca" />
+			</div>
+		</div>
+		<p class="text-xs text-ink-2">
+			MolduraAcesso: moldura das telas de acesso (painel de marca do lg para cima; tela cheia no
+			mobile). Exemplo dentro de uma janela com rolagem.
+		</p>
+		<div class="h-[640px] overflow-auto rounded-card border border-line">
+			<MolduraAcesso exemplo>
+				<CabecalhoAcesso titulo="Entrar" selo="Escola Alfa">
+					Use o e-mail e a senha da sua escola.
+				</CabecalhoAcesso>
+				<Campo id="demo-moldura-email{sfx}" rotulo="E-mail" placeholder="voce@escola.edu.br" />
+				{#snippet rodape()}
+					Ao entrar você aceita o termo de uso.
+				{/snippet}
+			</MolduraAcesso>
+		</div>
 	</div>
 
 	<div class="flex flex-col gap-3">
@@ -573,7 +752,8 @@
 					tamanho: 3_100_000,
 					progresso: 60,
 					etapa: 'enviando',
-					erro: null
+					erro: null,
+					duplicado: null
 				}}
 				ondescartar={() => {}}
 			/>
@@ -584,12 +764,31 @@
 					tamanho: 3_100_000,
 					progresso: 0,
 					etapa: 'erro',
-					erro: 'Arquivo acima do limite.'
+					erro: 'Arquivo acima do limite.',
+					duplicado: null
 				}}
 				ondescartar={() => {}}
 			/>
+			<ItemEnvio
+				envio={{
+					chave: 3,
+					nome: 'Lista 2.pdf',
+					tamanho: 180_000,
+					progresso: 0,
+					etapa: 'erro',
+					erro: 'Este arquivo já foi enviado nesta disciplina como "Lista 2". Deseja substituir?',
+					duplicado: { materialId: 'pronto', titulo: 'Lista 2' }
+				}}
+				ondescartar={() => {}}
+				onusarexistente={() => {}}
+			/>
 			{#each ['pendente', 'processando', 'pronto', 'erro'] as const as status (status)}
-				<ItemMaterial material={materialExemplo(status)} onremover={() => {}} />
+				<ItemMaterial
+					material={materialExemplo(status)}
+					atual={status === 'pronto' ? 'listas' : 'tutor'}
+					onconfigurar={() => (modalDestinosAberto = true)}
+					onremover={() => {}}
+				/>
 			{/each}
 		</ul>
 		<div>
@@ -602,6 +801,45 @@
 			onconfirmar={() => (modalRemoverAberto = false)}
 			oncancelar={() => (modalRemoverAberto = false)}
 		/>
+	</div>
+
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">
+			Acervo: listas, acompanhamento e provas antigas
+		</p>
+		<div class="flex flex-wrap items-center gap-3">
+			<DestinosMaterial material={materialExemplo('pronto')} />
+			<DestinosMaterial material={{ ...materialExemplo('erro'), prova_visivel_aluno: true }} />
+		</div>
+		<div class="flex flex-wrap gap-2">
+			<Botao variante="secundario" onclick={() => (modalDestinosAberto = true)}>
+				Abrir "Onde aparece"
+			</Botao>
+			<Botao variante="secundario" onclick={() => (modalAcervoAberto = true)}>
+				Abrir "Adicionar do acervo"
+			</Botao>
+		</div>
+		<ModalDestinosMaterial
+			material={modalDestinosAberto ? materialExemplo('pronto') : null}
+			onsalvar={() => (modalDestinosAberto = false)}
+			oncancelar={() => (modalDestinosAberto = false)}
+		/>
+		<ModalAdicionarDoAcervo
+			bind:aberto={modalAcervoAberto}
+			materiais={[materialExemplo('pendente'), materialExemplo('erro')]}
+			destino="listas"
+			rotuloDestino="Listas de exercícios"
+			onconfirmar={async () => {}}
+		/>
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Aluno: listas e o aivo</p>
+		<ListaArquivos disciplinaId="d" arquivos={arquivosAlunoDemo} secao="listas" />
+		<div class="flex items-center gap-4">
+			<AvatarAivo />
+			<AvatarAivo pensando />
+			<span class="text-xs text-ink-2">
+				AvatarAivo: lugar da "cara" do aivo no painel ao lado das listas.
+			</span>
+		</div>
 	</div>
 
 	<div class="flex flex-col gap-4">
@@ -671,6 +909,26 @@
 				dados={barrasExemplo}
 			/>
 			<DonutCard titulo="Assuntos mais perguntados" dados={fatiasExemplo} />
+		</div>
+	</div>
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Avatar do tutor (livro)</p>
+		<div class="flex flex-wrap items-end gap-8 rounded-card border border-line bg-card p-4">
+			{#each ciclo as e (e)}
+				<div class="flex flex-col items-center gap-2">
+					<AvatarLivro estado={e} tamanho={64} />
+					<span class="text-xs text-ink-2">{nomesEstado[e]}</span>
+				</div>
+			{/each}
+			<div class="flex flex-col items-center gap-2">
+				<AvatarLivro estado={estadoAvatarDemo} tamanho={64} />
+				<Botao variante="secundario" onclick={proximoEstadoAvatar}>
+					{nomesEstado[estadoAvatarDemo]} → próximo
+				</Botao>
+			</div>
+			<div class="flex items-end gap-3">
+				{#each [24, 32, 48] as t (t)}<AvatarLivro tamanho={t} />{/each}
+			</div>
 		</div>
 	</div>
 	<div class="flex flex-col gap-3">
