@@ -1,15 +1,13 @@
 <script lang="ts">
 	/**
 	 * Indicador de que o tutor está escrevendo (DESIGN.md, seção 7): três pontos `primary` numa
-	 * pílula `primary-soft` e o ✦ pulsando. Sem animação com `prefers-reduced-motion`.
+	 * pílula `primary-soft`. O livro ao lado já mostra o estado. Sem animação com
+	 * `prefers-reduced-motion`.
 	 */
 	let { rotulo = 'O tutor está escrevendo…' }: { rotulo?: string } = $props();
 </script>
 
-<div role="status" class="inline-flex items-center gap-2">
-	<span aria-hidden="true" class="animate-pulse text-base text-primary motion-reduce:animate-none">
-		✦
-	</span>
+<div role="status" class="inline-flex items-center">
 	<span
 		aria-hidden="true"
 		class="inline-flex items-center gap-1 rounded-full bg-primary-soft px-3 py-2"

@@ -6,6 +6,8 @@ export interface Conversa {
 	disciplina_id: string;
 	titulo: string | null;
 	teste: boolean;
+	/** Arquivo aberto ao lado do chat quando a conversa começou (UC-27). */
+	material_id: string | null;
 	criado_em: string;
 	atualizado_em: string;
 }
@@ -82,3 +84,6 @@ export interface EventoErro {
 	mensagem_id: number;
 	pode_tentar_novamente: boolean;
 }
+
+/** Estado do avatar do tutor, o livro (DESIGN.md, seção 7.2). Só do front. */
+export type EstadoAvatar = 'inativo' | 'processando' | 'respondendo';
