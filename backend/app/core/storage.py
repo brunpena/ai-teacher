@@ -11,6 +11,7 @@ então ela precisa ser gerada com o endereço que o navegador enxerga.
 
 import asyncio
 from functools import lru_cache
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import boto3
@@ -92,6 +93,12 @@ async def info_arquivo(chave: str) -> dict | None:
     return await asyncio.to_thread(_head)
 
 
+def origens_do_front(frontend_url: str) -> list[str]:
+    """O front sem subdomínio e o de qualquer escola: `http://localhost:5173` e `http://*.localhost:5173`."""
+    base = urlsplit(frontend_url.rstrip("/"))
+    return [f"{base.scheme}://{base.netloc}", f"{base.scheme}://*.{base.netloc}"]
+
+
 def garantir_bucket() -> None:
     """Cria o bucket (se faltar) e libera o upload direto do navegador (CORS).
 
@@ -109,7 +116,8 @@ def garantir_bucket() -> None:
         CORSConfiguration={
             "CORSRules": [
                 {
-                    "AllowedOrigins": [settings.frontend_url],
+                    # Cada escola tem o próprio subdomínio (utfpr.localhost:5173)
+                    "AllowedOrigins": origens_do_front(settings.frontend_url),
                     "AllowedMethods": ["PUT", "GET"],
                     "AllowedHeaders": ["*"],
                     "MaxAgeSeconds": 3000,
