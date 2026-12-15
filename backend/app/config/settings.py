@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     # Endereço do front sem subdomínio; links de escola viram https://<slug>.<host>
     frontend_url: str = "http://localhost:5173"
 
+    # Superadmin garantido a cada subida da API (SuperadminService.garantir_superadmin_do_env).
+    # Vazio: não cria nada. A senha só vale na criação; depois, troque pela tela de conta.
+    superadmin_email: str | None = None
+    superadmin_senha: str | None = None
+
     # Observabilidade
     sentry_dsn: str | None = None
     langfuse_public_key: str | None = None

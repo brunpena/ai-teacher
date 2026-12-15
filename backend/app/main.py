@@ -13,6 +13,7 @@ from app.modules.escolas.controller import router as escolas_router
 from app.modules.estatisticas.controller import router as estatisticas_router
 from app.modules.materiais.controller import router as materiais_router
 from app.modules.superadmin.controller import router as superadmin_router
+from app.modules.superadmin.service import garantir_superadmin_do_env
 
 configurar_logs()
 configurar_sentry()
@@ -20,6 +21,7 @@ configurar_sentry()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    await garantir_superadmin_do_env()
     yield
     await fechar_conexoes()
 
