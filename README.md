@@ -175,7 +175,7 @@ python -m venv .venv
 .venv\Scripts\activate          # Linux/Mac: source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env
-cd .. && npm run dev:back       # ou npm run dev para back e front juntos
+cd .. && npm run dev:back       # ou npm run dev para API, worker e front juntos
 ```
 
 Antes, pare as réplicas do Docker para liberar a porta 8000: `docker compose -f infra/docker-compose.yml stop lb api`.
@@ -477,7 +477,7 @@ python -m venv .venv
 .venv\Scripts\activate          # Linux/Mac: source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env
-cd .. && npm run dev:back       # or npm run dev for back and front together
+cd .. && npm run dev:back       # or npm run dev for API, worker and front together
 ```
 
 ### Tests

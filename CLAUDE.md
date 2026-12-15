@@ -8,7 +8,7 @@ Professor IA: tutor de IA baseado no material do professor (RAG). Visão geral, 
 
 - `backend/`: FastAPI (Python), ambiente virtual em `backend/.venv`
 - `frontend/`: SvelteKit + TypeScript
-- `npm run dev` na raiz sobe os dois juntos (via `concurrently`)
+- `npm run dev` na raiz sobe API, worker e front juntos (via `concurrently`); o worker precisa do Redis do Docker
 
 ## Casos de uso e requisitos (obrigatório)
 
