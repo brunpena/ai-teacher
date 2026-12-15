@@ -71,3 +71,50 @@ def titulo_padrao(nome_arquivo: str) -> str:
     base = nome_arquivo.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
     titulo = base.rsplit(".", 1)[0] if "." in base else base
     return titulo.strip()[:200] or "Material"
+
+
+# =====================================================================
+# Destinos no acervo (UC-25, UC-26, RN-19, RN-21)
+# =====================================================================
+
+CAMPOS_DESTINO = ("no_tutor", "em_listas", "em_acompanhamento", "em_provas_antigas", "prova_visivel_aluno")
+
+
+def normalizar_destinos(destinos: dict[str, bool]) -> dict[str, bool]:
+    """RN-21: ao menos um destino. A prova só fica visível ao aluno dentro de "Provas antigas":
+    tirar dali também esconde dos alunos."""
+    if not (
+        destinos["no_tutor"]
+        or destinos["em_listas"]
+        or destinos["em_acompanhamento"]
+        or destinos["em_provas_antigas"]
+    ):
+        raise AppError(
+            "O arquivo precisa ficar em pelo menos um lugar: tutor, listas, materiais de"
+            " acompanhamento ou provas antigas. Para tirá-lo de tudo, remova o arquivo.",
+            code="SEM_DESTINO",
+        )
+    if not destinos["em_provas_antigas"]:
+        destinos = {**destinos, "prova_visivel_aluno": False}
+    return destinos
+
+
+def destinos_de(material: Material) -> dict[str, bool]:
+    return {campo: bool(getattr(material, campo)) for campo in CAMPOS_DESTINO}
+
+
+def unir_destinos(a: dict[str, bool], b: dict[str, bool]) -> dict[str, bool]:
+    """Ao substituir um arquivo, o novo continua onde o antigo estava (UC-25)."""
+    return {campo: a[campo] or b[campo] for campo in CAMPOS_DESTINO}
+
+
+def secoes_do_aluno(material: Material) -> list[str]:
+    """RN-19: onde o aluno vê o arquivo. Lista vazia = o aluno não vê."""
+    secoes = []
+    if material.em_listas:
+        secoes.append("listas")
+    if material.em_acompanhamento:
+        secoes.append("acompanhamento")
+    if material.em_provas_antigas and material.prova_visivel_aluno:
+        secoes.append("provas_antigas")
+    return secoes

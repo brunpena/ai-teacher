@@ -14,13 +14,16 @@ function base(disciplinaId: string, teste: boolean): string {
 }
 
 export const chatApi = {
-	/** GET /disciplinas/{id}/conversas (RF-34) */
-	listarConversas: (disciplinaId: string, teste = false) =>
-		api.get<Conversa[]>(base(disciplinaId, teste)),
+	/** GET /disciplinas/{id}/conversas (RF-34). Com `materialId`, só as do arquivo aberto (UC-27). */
+	listarConversas: (disciplinaId: string, teste = false, materialId: string | null = null) =>
+		api.get<Conversa[]>(base(disciplinaId, teste), { material_id: materialId }),
 
-	/** POST /disciplinas/{id}/conversas */
-	criarConversa: (disciplinaId: string, teste = false) =>
-		api.post<Conversa>(base(disciplinaId, teste)),
+	/** POST /disciplinas/{id}/conversas. Com `materialId`, a conversa é sobre o arquivo aberto (UC-27). */
+	criarConversa: (disciplinaId: string, teste = false, materialId: string | null = null) =>
+		api.post<Conversa>(
+			base(disciplinaId, teste),
+			materialId ? { material_id: materialId } : undefined
+		),
 
 	/** GET /disciplinas/{id}/conversas/{conversaId}/mensagens: histórico com fontes (UC-19) */
 	listarMensagens: (disciplinaId: string, conversaId: string, teste = false) =>

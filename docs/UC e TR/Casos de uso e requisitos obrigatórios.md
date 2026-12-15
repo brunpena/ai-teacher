@@ -30,8 +30,8 @@ São quatro pessoas e um ator automático. O papel vale por escola: a mesma cont
 | --- | --- | --- | --- |
 | Superadmin | Você (dono da plataforma) | Criar e suspender escolas, definir plano e limites, ver métricas globais | Ler conversas de alunos pelo painel comum |
 | Admin da escola | Coordenação ou responsável de TI da escola | Convidar membros, criar disciplinas, atribuir professores, ver estatísticas da escola | Configurar o tutor de uma disciplina que não é sua |
-| Professor | Docente de uma ou mais disciplinas | Configurar o tutor, enviar materiais, definir o código e a senha de acesso das suas disciplinas, ver o painel delas | Ver disciplinas de outros professores |
-| Aluno | Estudante matriculado | Entrar em disciplinas com código e senha, conversar com o tutor delas, ver fontes, avaliar respostas, ver o próprio histórico | Ver conversas de outros alunos ou disciplinas em que não está matriculado |
+| Professor | Docente de uma ou mais disciplinas | Configurar o tutor, enviar materiais, organizar listas de exercícios, materiais de acompanhamento e provas antigas, definir o código e a senha de acesso das suas disciplinas, ver o painel delas | Ver disciplinas de outros professores |
+| Aluno | Estudante matriculado | Entrar em disciplinas com código e senha, conversar com o tutor delas, ver fontes, avaliar respostas, ver o próprio histórico, abrir as listas e os materiais publicados com o tutor ao lado | Ver conversas de outros alunos, disciplinas em que não está matriculado ou arquivos que o professor não publicou |
 | Sistema (worker) | Processos automáticos | Processar materiais, enviar e-mails, aplicar limites de uso | Agir em nome de uma pessoa |
 
 Um visitante sem conta só consegue entrar pelo link de um convite (professores e admins) ou com o código e a senha de uma disciplina (alunos). Não existe cadastro aberto no MVP.
@@ -45,13 +45,13 @@ O valor do sistema está em três casos: o professor envia o material (UC-13), o
 | Todos os membros | UC-01 Aceitar convite · UC-02 Entrar no sistema · UC-03 Recuperar senha · UC-04 Trocar de escola *(desejável)* · UC-05 Sair e encerrar sessões |
 | Superadmin | UC-06 Cadastrar escola · UC-07 Suspender escola *(desejável)* |
 | Admin da escola | UC-08 Convidar membros · UC-09 Gerenciar disciplinas · UC-10 Código e senha · UC-11 Estatísticas da escola *(desejável)* |
-| Professor | UC-10 Código e senha · UC-12 Configurar o tutor · **UC-13 Enviar material** · UC-14 Gerenciar materiais · UC-15 Testar o tutor · UC-16 Painel da disciplina |
-| Aluno | UC-17 Minhas disciplinas · **UC-18 Conversar com o tutor** · UC-19 Ver as fontes · UC-20 Avaliar resposta · UC-21 Retomar conversas *(desejável)* · UC-24 Entrar com código e senha |
+| Professor | UC-10 Código e senha · UC-12 Configurar o tutor · **UC-13 Enviar material** · UC-14 Gerenciar materiais · UC-15 Testar o tutor · UC-16 Painel da disciplina · UC-25 Organizar o acervo |
+| Aluno | UC-17 Minhas disciplinas · **UC-18 Conversar com o tutor** · UC-19 Ver as fontes · UC-20 Avaliar resposta · UC-21 Retomar conversas *(desejável)* · UC-24 Entrar com código e senha · UC-26 Ver listas e materiais · UC-27 Resolver com o tutor ao lado |
 | Sistema (worker) | **UC-22 Processar material** · UC-23 Aplicar limites de uso |
 
 ## Casos de uso
 
-São 24 casos de uso, 20 deles obrigatórios para o piloto. A tabela lista todos; os seis que concentram o valor e o risco do sistema estão detalhados logo abaixo.
+São 27 casos de uso, 23 deles obrigatórios para o piloto. A tabela lista todos; os seis que concentram o valor e o risco do sistema estão detalhados logo abaixo.
 
 | ID | Caso de uso | Ator | Prioridade |
 | --- | --- | --- | --- |
@@ -79,6 +79,9 @@ São 24 casos de uso, 20 deles obrigatórios para o piloto. A tabela lista todos
 | UC-22 | Processar material | Sistema | Obrigatório |
 | UC-23 | Aplicar limites de uso | Sistema | Obrigatório |
 | UC-24 | Entrar na disciplina com código e senha | Aluno | Obrigatório |
+| UC-25 | Organizar o acervo: tutor, listas, acompanhamento e provas antigas | Professor | Obrigatório |
+| UC-26 | Ver listas de exercícios e materiais de acompanhamento | Aluno | Obrigatório |
+| UC-27 | Resolver uma lista com o tutor ao lado | Aluno | Obrigatório |
 
 ### UC-02 — Entrar no sistema
 
@@ -125,14 +128,15 @@ São 24 casos de uso, 20 deles obrigatórios para o piloto. A tabela lista todos
 - **Ator:** professor responsável pela disciplina.
 - **Pré-condição:** disciplina criada.
 - **Fluxo principal:**
-    1. O professor escolhe um ou mais arquivos (PDF, TXT ou Markdown), ou cola um texto com um título, e indica o tipo de cada um (slide, apostila, lista, prova, código, outro). O texto colado vira um arquivo TXT e segue o mesmo fluxo.
+    1. O professor escolhe um ou mais arquivos (PDF, TXT ou Markdown), ou cola um texto com um título, e indica o tipo de cada um (slide, apostila, lista, prova, código, outro). O texto colado vira um arquivo TXT e segue o mesmo fluxo. O envio pode ser feito por qualquer aba do acervo (UC-25): o arquivo já entra naquela aba e, se o professor marcar, também no tutor.
     2. O arquivo vai direto para o armazenamento, com barra de progresso.
     3. O material aparece na lista como "pendente" e o processamento começa sozinho (UC-22).
     4. Quando termina, o status muda para "pronto" e o conteúdo já pode ser usado nas respostas.
 - **Fluxos alternativos:**
     - Formato não aceito ou arquivo acima do limite: recusado antes do envio, com o motivo.
     - PDF escaneado, sem texto: status "erro" com a mensagem "não foi possível ler o texto deste arquivo".
-    - Mesmo arquivo enviado duas vezes: o sistema avisa e pergunta se deve substituir.
+    - Mesmo arquivo enviado duas vezes: o sistema avisa e oferece usar o arquivo que já está no acervo nesta aba, sem enviar de novo. Se o professor substituir, o novo continua em todas as abas onde o antigo estava.
+    - Arquivo só para listas, acompanhamento ou provas antigas (sem o tutor): não é processado e fica "pronto" na hora; ele não libera o tutor (RN-10).
 
 ### UC-18 — Conversar com o tutor
 
@@ -151,6 +155,36 @@ São 24 casos de uso, 20 deles obrigatórios para o piloto. A tabela lista todos
     - Pergunta fora do tema da disciplina: o tutor responde que só ajuda com o conteúdo da disciplina.
     - Limite diário atingido: aviso com o horário em que o limite volta (UC-23).
     - Falha no provedor de IA: mensagem de erro e opção de tentar de novo, sem perder a pergunta.
+
+### UC-25 — Organizar o acervo da disciplina
+
+- **Ator:** professor responsável pela disciplina.
+- **Pré-condição:** disciplina criada e não arquivada.
+- **Ideia:** cada arquivo é enviado uma vez e fica no acervo da disciplina. O professor escolhe onde ele aparece: **tutor** (vira fonte das respostas), **listas de exercícios** (os alunos veem), **materiais de acompanhamento** (os alunos veem) e **provas antigas** (só o professor, a não ser que ele libere). Nem tudo que vai para o tutor aparece aos alunos, e nem tudo que os alunos veem precisa ir para o tutor.
+- **Fluxo principal:**
+    1. O professor abre uma das abas: Material do tutor, Listas, Acompanhamento ou Provas antigas.
+    2. Envia arquivos (UC-13) por ali, ou traz do acervo arquivos que já enviou por outra aba ("Adicionar do acervo").
+    3. Em cada arquivo, abre "Onde aparece" e liga ou desliga os destinos. Em provas antigas, escolhe se a prova fica visível aos alunos.
+    4. Ligar ao tutor processa o arquivo (UC-22); desligar tira os trechos das respostas na hora (RN-18).
+- **Fluxos alternativos:**
+    - Desligar o último destino: recusado com o aviso de que o arquivo precisa ficar em algum lugar; para tirar de tudo, o professor remove o arquivo (UC-14, RN-21).
+    - Desligar do tutor enquanto o arquivo é processado: o processamento termina sem gravar trechos.
+    - Remover o arquivo: ele sai de todas as abas e do tutor (RN-12).
+
+### UC-27 — Resolver uma lista com o tutor ao lado
+
+- **Ator:** aluno matriculado.
+- **Pré-condição:** matrícula ativa e arquivo publicado (lista, material de acompanhamento ou prova liberada).
+- **Fluxo principal:**
+    1. O aluno abre a aba Listas (ou Materiais, ou Provas antigas) da disciplina e escolhe um arquivo (UC-26).
+    2. O arquivo abre na tela, com o tutor (o aivo) no canto: uma coluna ao lado no computador, um botão flutuante que abre uma folha no celular.
+    3. O aluno pergunta sobre o arquivo ("como começo a questão 2?"). A conversa fica ligada ao arquivo: o tutor sabe qual arquivo está aberto e, se ele está no tutor, busca primeiro os trechos dele.
+    4. A resposta segue o UC-18: fontes, nível de ajuda e a regra de não entregar a resolução de listas e provas (RN-06, RN-20).
+    5. Ao voltar ao arquivo, a última conversa sobre ele reabre.
+- **Fluxos alternativos:**
+    - Arquivo publicado, mas fora do tutor: o painel avisa que o tutor não conhece as questões daquele arquivo e sugere colar o enunciado.
+    - Tutor não liberado ou disciplina arquivada: o arquivo abre, o chat fica bloqueado com o motivo (RN-10, RN-11).
+    - Arquivo despublicado ou removido: some das abas do aluno e deixa de abrir; as conversas antigas continuam no histórico.
 
 ### UC-16 — Ver o painel da disciplina
 
@@ -178,7 +212,7 @@ São 24 casos de uso, 20 deles obrigatórios para o piloto. A tabela lista todos
 
 ## Requisitos funcionais
 
-O MVP tem 34 requisitos obrigatórios. Os desejáveis e futuros estão no fim de cada grupo.
+O MVP tem 38 requisitos obrigatórios. Os desejáveis e futuros estão no fim de cada grupo.
 
 ### Conta e acesso
 
@@ -223,6 +257,15 @@ O MVP tem 34 requisitos obrigatórios. Os desejáveis e futuros estão no fim de
 | RF-25 | Liberar o tutor aos alunos só quando houver ao menos um material pronto | Obrigatório |
 | RF-26 | Aceitar DOCX, PPTX e arquivos de código | Desejável |
 | RF-27 | Ler PDFs escaneados com OCR | Futuro |
+
+### Acervo: listas, acompanhamento e provas antigas
+
+| ID | O sistema deve | Prioridade |
+| --- | --- | --- |
+| RF-46 | Guardar cada arquivo uma vez no acervo da disciplina e deixar o professor ligar e desligar onde ele aparece (tutor, listas de exercícios, materiais de acompanhamento, provas antigas), sem enviar de novo | Obrigatório |
+| RF-47 | Mostrar ao aluno as listas de exercícios, os materiais de acompanhamento e as provas antigas liberadas, para abrir e baixar | Obrigatório |
+| RF-48 | Abrir o arquivo com o tutor ao lado, numa conversa ligada a ele, usando os trechos daquele arquivo nas respostas quando ele está no tutor | Obrigatório |
+| RF-49 | Manter um acervo de provas antigas do professor, oculto aos alunos por padrão, que pode ser ligado ao tutor | Obrigatório |
 
 ### Chat do aluno
 
@@ -273,6 +316,10 @@ Estas regras valem em qualquer tela e não podem ser desligadas por configuraç�
 | RN-15 | Nos painéis, só mensagens classificadas como pergunta nova contam como "pergunta"; continuações entram no assunto da pergunta original. Na dúvida, o sistema trata a mensagem como continuação, porque responder fora de contexto atrapalha mais que repetir contexto. O limite diário (RN-07) conta todas as mensagens. |
 | RN-16 | Cada disciplina tem um código único na escola (ex.: LP-2027-1) e uma senha guardada como hash. O aluno que informa os dois fica matriculado na hora. Trocar a senha não remove quem já entrou. O professor pode fechar novas entradas a qualquer momento, e as tentativas erradas são limitadas pelo arquivo de limites. |
 | RN-17 | As conversas ficam guardadas por 1 semestre (padrão: 180 dias, no arquivo de limites) depois que a disciplina é arquivada. Depois disso o worker apaga as conversas automaticamente; os números agregados do painel continuam. |
+| RN-18 | Só arquivo ligado ao tutor entra nas respostas. Desligar do tutor apaga os trechos na hora, como na remoção (RN-12); o arquivo continua nas outras abas. |
+| RN-19 | O aluno só vê arquivos publicados (listas, acompanhamento ou prova antiga liberada) de disciplinas com matrícula ativa. Provas antigas ficam ocultas até o professor liberar cada uma. |
+| RN-20 | Arquivo em "Provas antigas" conta como prova e arquivo em "Listas" conta como lista para a RN-06, qualquer que seja o tipo escolhido no envio. |
+| RN-21 | Todo arquivo do acervo fica em pelo menos um lugar (tutor, listas, acompanhamento ou provas antigas). Tirar de tudo é remover o arquivo. |
 
 ## Requisitos não funcionais
 
@@ -315,6 +362,8 @@ Os limites ficam em `backend/app/config/limits.py`, uma classe de configuração
 | `FUSO_LIMITE_DIARIO` | America/Sao_Paulo | Fuso da meia-noite em que o limite diário zera (RN-07) |
 | `TRECHOS_POR_RESPOSTA` | 6 | Trechos do material buscados para cada resposta |
 | `SIMILARIDADE_MINIMA` | 0.35 | Similaridade mínima para um trecho contar como fonte (RN-05) |
+| `TRECHOS_ARQUIVO_ABERTO_POR_RESPOSTA` | 3 | Trechos extras buscados só no arquivo aberto ao lado do chat (UC-27) |
+| `SIMILARIDADE_MINIMA_ARQUIVO_ABERTO` | 0.2 | Similaridade mínima desses trechos ("como faço a questão 3?" se parece pouco com o enunciado) |
 | `MENSAGENS_HISTORICO_PROMPT` | 10 | Últimas mensagens da conversa usadas no prompt e na reescrita da pergunta (RF-43) |
 | `MAX_TOKENS_RESPOSTA` | 1500 | Tamanho máximo da resposta do tutor |
 | `MAX_TOKENS_REESCRITA` | 300 | Tamanho máximo da chamada que classifica a mensagem e reescreve a pergunta (RF-42, RF-43) |

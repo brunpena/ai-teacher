@@ -917,3 +917,169 @@ def test_titulo_vai_para_o_trecho_do_conteudo():
     assert len(trechos) == 2
     assert not trechos[0].conteudo.endswith("## Secao Nova")
     assert trechos[1].conteudo.startswith("## Secao Nova")
+
+
+# =====================================================================
+# Acervo: destinos, listas, acompanhamento e provas antigas (UC-25, UC-26, RN-18 a RN-21)
+# =====================================================================
+
+
+def _matricular(dados, disciplina_id: str, aluno: str = "aluno-a") -> None:
+    _sql(
+        "insert into matriculas (disciplina_id, usuario_id, escola_id) values (:d, :u, :e)",
+        d=disciplina_id, u=dados[aluno], e=dados["mat-a"],
+    )
+
+
+def _patch(client, dados, disciplina_id, material_id, quem="prof-a", **campos):
+    return client.patch(
+        f"/disciplinas/{disciplina_id}/materiais/{material_id}", json=campos, headers=_h(dados, quem)
+    )
+
+
+def _publicados(client, dados, disciplina_id, quem="aluno-a"):
+    return client.get(f"/disciplinas/{disciplina_id}/materiais/publicados", headers=_h(dados, quem))
+
+
+def test_lista_fora_do_tutor_nao_e_processada_e_aparece_ao_aluno(client, dados, fila, embeddings):
+    disciplina_id = _disciplina(client, dados, "Acervo listas")
+    _matricular(dados, disciplina_id)
+    conteudo = _pdf(["Lista 1\n1) Some dois numeros."])
+
+    material = _enviar(
+        client, dados, disciplina_id, conteudo, "lista1.pdf", titulo="Lista 1", no_tutor=False, em_listas=True
+    )
+    # RN-18: fora do tutor não há o que processar; não libera o tutor (RN-10)
+    assert material["status"] == "pronto" and material["no_tutor"] is False and material["em_listas"] is True
+    assert fila == []
+    assert client.get(f"/disciplinas/{disciplina_id}", headers=_h(dados, "prof-a")).json()["tutor_liberado"] is False
+
+    publicados = _publicados(client, dados, disciplina_id)
+    assert publicados.status_code == 200, publicados.text
+    [item] = publicados.json()
+    assert item["id"] == material["id"] and item["secoes"] == ["listas"] and item["tutor_conhece"] is False
+    assert "status" not in item and "erro" not in item
+
+    url = client.get(
+        f"/disciplinas/{disciplina_id}/materiais/publicados/{material['id']}/download-url",
+        headers=_h(dados, "aluno-a"),
+    )
+    assert url.status_code == 200 and material["id"] in url.json()["url"]
+
+
+def test_ligar_e_desligar_do_tutor(client, dados, fila, embeddings):
+    disciplina_id = _disciplina(client, dados, "Acervo ligar")
+    _matricular(dados, disciplina_id)
+    conteudo = _pdf(["Lista 2\n1) Faca um laco que conte ate 10."])
+    material = _enviar(client, dados, disciplina_id, conteudo, "lista2.pdf", no_tutor=False, em_listas=True)
+
+    # Ligar ao tutor depois: volta a "pendente" e entra na fila (UC-25)
+    ligado = _patch(client, dados, disciplina_id, material["id"], no_tutor=True)
+    assert ligado.status_code == 200, ligado.text
+    assert ligado.json()["status"] == "pendente" and ligado.json()["em_listas"] is True
+    assert fila == [("processar_material", str(dados["mat-a"]), material["id"])]
+    _processar(dados, material["id"])
+    assert len(_trechos(material["id"])) == 1
+    assert _publicados(client, dados, disciplina_id).json()[0]["tutor_conhece"] is True
+    assert client.get(f"/disciplinas/{disciplina_id}", headers=_h(dados, "prof-a")).json()["tutor_liberado"] is True
+
+    # Desligar: os trechos saem na hora (RN-18) e o arquivo continua na aba de listas
+    desligado = _patch(client, dados, disciplina_id, material["id"], no_tutor=False)
+    assert desligado.status_code == 200, desligado.text
+    assert desligado.json()["status"] == "pronto" and desligado.json()["em_listas"] is True
+    assert _trechos(material["id"]) == []
+    assert _no_storage(_material(material["id"]).storage_key)
+    assert client.get(f"/disciplinas/{disciplina_id}", headers=_h(dados, "prof-a")).json()["tutor_liberado"] is False
+
+    # Título e tipo também podem ser corrigidos
+    corrigido = _patch(client, dados, disciplina_id, material["id"], titulo="  Lista 2 — Laços ", tipo="lista")
+    assert corrigido.json()["titulo"] == "Lista 2 — Laços" and corrigido.json()["tipo"] == "lista"
+
+
+def test_desligar_do_tutor_durante_o_processamento(client, dados, fila, embeddings):
+    disciplina_id = _disciplina(client, dados, "Acervo corrida")
+    conteudo = _pdf(["Apostila\nTexto qualquer."])
+    material = _enviar(client, dados, disciplina_id, conteudo, "apostila.pdf", em_acompanhamento=True)
+    assert material["status"] == "pendente"
+
+    assert _patch(client, dados, disciplina_id, material["id"], no_tutor=False).status_code == 200
+    _processar(dados, material["id"])  # a tarefa já estava na fila
+
+    linha = _material(material["id"])
+    assert linha.status == "pronto" and _trechos(material["id"]) == []
+    assert _no_storage(linha.storage_key)  # o arquivo continua no acompanhamento
+
+
+def test_sem_destino_e_recusado(client, dados, fila, embeddings):
+    disciplina_id = _disciplina(client, dados, "Acervo sem destino")
+    conteudo = _pdf(["Algo\nTexto."])
+    url = _pedir_url(client, dados, disciplina_id, conteudo, "nada.pdf").json()
+    _put_direto(dados, url["material_id"], conteudo, "nada.pdf")
+    recusado = _confirmar(client, dados, disciplina_id, url["material_id"], conteudo, "nada.pdf", no_tutor=False)
+    assert recusado.status_code == 400 and recusado.json()["code"] == "SEM_DESTINO"
+    # Recusado depois do envio: o arquivo não fica órfão no storage
+    assert not _no_storage(chave_material(dados["mat-a"], UUID(url["material_id"]), "nada.pdf"))
+
+    material = _enviar(client, dados, disciplina_id, conteudo, "algo.pdf")
+    tirar_tudo = _patch(client, dados, disciplina_id, material["id"], no_tutor=False)
+    assert tirar_tudo.status_code == 400 and tirar_tudo.json()["code"] == "SEM_DESTINO"
+    assert _patch(client, dados, disciplina_id, material["id"]).status_code == 422  # nada para mudar
+
+
+def test_provas_antigas_so_aparecem_ao_aluno_se_o_professor_liberar(client, dados, fila, embeddings):
+    disciplina_id = _disciplina(client, dados, "Acervo provas")
+    _matricular(dados, disciplina_id)
+    conteudo = _pdf(["Prova 2025\n1) Explique o que e um vetor."])
+    prova = _enviar(client, dados, disciplina_id, conteudo, "p1.pdf", tipo="prova", em_provas_antigas=True)
+    assert prova["no_tutor"] is True and prova["prova_visivel_aluno"] is False
+
+    # RN-19: oculta por padrão, inclusive para baixar direto pelo id
+    assert _publicados(client, dados, disciplina_id).json() == []
+    escondida = client.get(
+        f"/disciplinas/{disciplina_id}/materiais/publicados/{prova['id']}/download-url", headers=_h(dados, "aluno-a")
+    )
+    assert escondida.status_code == 404
+    rota_do_professor = client.get(
+        f"/disciplinas/{disciplina_id}/materiais/{prova['id']}/download-url", headers=_h(dados, "aluno-a")
+    )
+    assert rota_do_professor.status_code == 403
+
+    liberada = _patch(client, dados, disciplina_id, prova["id"], prova_visivel_aluno=True)
+    assert liberada.json()["prova_visivel_aluno"] is True
+    [item] = _publicados(client, dados, disciplina_id).json()
+    assert item["secoes"] == ["provas_antigas"]
+
+    # Tirar de "Provas antigas" também esconde do aluno
+    movida = _patch(client, dados, disciplina_id, prova["id"], em_provas_antigas=False)
+    assert movida.json()["prova_visivel_aluno"] is False
+    assert _publicados(client, dados, disciplina_id).json() == []
+
+
+def test_substituir_mantem_os_destinos_do_antigo(client, dados, fila, embeddings):
+    disciplina_id = _disciplina(client, dados, "Acervo substituir")
+    conteudo = _pdf(["Lista 3\n1) Ordene um vetor."])
+    antigo = _enviar(client, dados, disciplina_id, conteudo, "l3.pdf", no_tutor=False, em_listas=True)
+    novo = _enviar(client, dados, disciplina_id, conteudo, "l3.pdf", substituir_id=antigo["id"])
+    assert novo["em_listas"] is True and novo["no_tutor"] is True
+    assert _material(antigo["id"]) is None
+
+
+def test_acervo_permissoes(client, dados, fila, embeddings):
+    disciplina_id = _disciplina(client, dados, "Acervo permissões")
+    material = _enviar(client, dados, disciplina_id, _pdf(["Lista\nTexto."]), "l.pdf", em_listas=True)
+
+    # Aluno sem matrícula ativa não vê (RN-02); professor e admin usam a rota deles
+    assert _publicados(client, dados, disciplina_id).status_code in (403, 404)
+    assert _publicados(client, dados, disciplina_id, quem="prof-a").json()["code"] == "SEM_PERMISSAO"
+    # Só o professor atribuído liga e desliga destinos (RN-03)
+    assert _patch(client, dados, disciplina_id, material["id"], quem="admin-a", em_listas=False).status_code == 403
+    assert _patch(client, dados, disciplina_id, material["id"], quem="aluno-a", em_listas=False).status_code == 403
+    assert _patch(client, dados, disciplina_id, material["id"], quem="prof2-a", em_listas=False).status_code in (403, 404)
+    # Outra escola (RN-01)
+    outra = _patch(client, dados, disciplina_id, material["id"], quem="prof-b", em_listas=False)
+    assert outra.status_code == 404
+
+    # Disciplina arquivada (RN-11): somente leitura
+    _sql("update disciplinas set arquivada = true, arquivada_em = now() where id = :d", d=disciplina_id)
+    arquivada = _patch(client, dados, disciplina_id, material["id"], em_acompanhamento=True)
+    assert arquivada.status_code == 409 and arquivada.json()["code"] == "DISCIPLINA_ARQUIVADA"

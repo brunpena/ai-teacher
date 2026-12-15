@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import ChatTutor from '#componentes/chat/chat-tutor.svelte';
-	import PageHeader from '#componentes/layout/page-header.svelte';
-	import { Badge } from '#componentes/ui/index.ts';
 	import { useChat } from '#hooks/use-chat.svelte.ts';
+	import { bloqueioDoChat } from '#lib/disciplinas-aluno.ts';
+	import type { Fonte } from '#tipos/index.ts';
 	import type { PageProps } from './$types';
 
-	// UC-18 a UC-21: conversa do aluno com o tutor da disciplina.
+	// UC-18 a UC-21: conversa do aluno com o tutor da disciplina (cabeçalho e abas no layout).
 	let { data }: PageProps = $props();
 
 	const disciplina = $derived(data.disciplina);
@@ -15,14 +16,17 @@
 	const chat = useChat({ disciplinaId: data.disciplina.id });
 
 	const nomeTutor = $derived(disciplina.tutor_nome ?? 'Tutor');
-	// RN-11: arquivada é só leitura · RN-10: tutor só com material pronto
-	const bloqueio = $derived(
-		disciplina.arquivada
-			? 'Esta disciplina foi arquivada: você pode ler as conversas, mas não enviar perguntas.'
-			: !disciplina.tutor_liberado
-				? 'O tutor ainda não foi liberado: o professor precisa publicar o material da disciplina.'
-				: null
-	);
+	const bloqueio = $derived(bloqueioDoChat(disciplina));
+
+	// UC-19, RF-36: a fonte abre no leitor do app, na página citada. O aluno só abre arquivo
+	// publicado (RN-19): fonte de material que está só no tutor fica como texto, sem link.
+	const publicados = $derived(new Set(data.publicados.map((m) => m.id)));
+	const podeAbrirFonte = (fonte: Fonte) => publicados.has(fonte.material_id);
+
+	function abrirFonte(fonte: Fonte) {
+		const pagina = fonte.pagina !== null ? `?pagina=${fonte.pagina}` : '';
+		void goto(`/minhas-disciplinas/${disciplina.id}/arquivos/${fonte.material_id}${pagina}`);
+	}
 
 	onMount(() => {
 		void chat.iniciar();
@@ -30,16 +34,4 @@
 	});
 </script>
 
-<PageHeader
-	titulo={disciplina.nome}
-	subtitulo={[disciplina.codigo, disciplina.periodo].filter(Boolean).join(' · ') ||
-		'Converse com o tutor da disciplina.'}
->
-	{#snippet acoes()}
-		{#if disciplina.arquivada}
-			<Badge>Arquivada</Badge>
-		{/if}
-	{/snippet}
-</PageHeader>
-
-<ChatTutor {chat} {nomeTutor} {bloqueio} />
+<ChatTutor {chat} {nomeTutor} {bloqueio} onabrirfonte={abrirFonte} {podeAbrirFonte} />

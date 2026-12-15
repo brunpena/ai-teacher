@@ -35,6 +35,13 @@ class Material(Base):
     status: Mapped[str] = mapped_column(StatusMaterial, server_default="pendente")
     erro: Mapped[str | None]
     sha256: Mapped[str | None]  # mesmo arquivo enviado de novo (UC-13)
+    # Destinos do arquivo no acervo da disciplina (UC-25, RN-18 a RN-21). Ao menos um ligado.
+    # `status` é o processamento para o tutor: fora do tutor o arquivo fica "pronto" e sem trechos.
+    no_tutor: Mapped[bool] = mapped_column(server_default="true")
+    em_listas: Mapped[bool] = mapped_column(server_default="false")
+    em_acompanhamento: Mapped[bool] = mapped_column(server_default="false")
+    em_provas_antigas: Mapped[bool] = mapped_column(server_default="false")
+    prova_visivel_aluno: Mapped[bool] = mapped_column(server_default="false")
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     processado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

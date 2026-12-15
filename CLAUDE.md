@@ -23,7 +23,7 @@ Antes de implementar ou alterar uma funcionalidade:
 
 Regras que valem em todo código:
 
-- As regras de negócio (RN-01 a RN-17) não podem ser desligadas por configuração. Em especial: isolamento entre escolas (RN-01), resposta só com material da própria disciplina (RN-04), fonte em toda resposta e nada de fonte inventada (RN-05) e painel do professor sem identificar o aluno (RN-08).
+- As regras de negócio (RN-01 a RN-21) não podem ser desligadas por configuração. Em especial: isolamento entre escolas (RN-01), resposta só com material da própria disciplina (RN-04), fonte em toda resposta e nada de fonte inventada (RN-05) e painel do professor sem identificar o aluno (RN-08).
 - Todo limite numérico (tamanho de upload, mensagens por dia, tentativas, prazos, retenção) fica em `backend/app/config/limits.py`, com padrão e variável de ambiente (RNF-16). Nenhum limite fixo no código fora dele.
 - Interface e respostas do tutor em português do Brasil (RNF-15).
 - Requisitos não funcionais com "como medir" automatizável (isolamento, limite de login, latência, custo) ganham teste ou registro junto com a funcionalidade.

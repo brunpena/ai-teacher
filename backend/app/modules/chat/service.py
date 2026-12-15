@@ -1,7 +1,11 @@
 """Chat do aluno com o tutor da disciplina, com RAG e streaming.
 
-UC-15, UC-18, UC-19, UC-20, UC-23, RF-24, RF-29 a RF-35, RF-42, RF-43,
-RN-02, RN-04, RN-05, RN-06, RN-07, RN-10, RN-11, RN-12, RN-15, RNF-06, RNF-10.
+UC-15, UC-18, UC-19, UC-20, UC-23, UC-27, RF-24, RF-29 a RF-35, RF-42, RF-43, RF-48,
+RN-02, RN-04, RN-05, RN-06, RN-07, RN-10, RN-11, RN-12, RN-15, RN-18, RN-20, RNF-06, RNF-10.
+
+Conversa com arquivo aberto (UC-27): o aluno vê uma lista ou material ao lado do
+chat. A conversa guarda o `material_id`; o prompt avisa o tutor qual é o arquivo e a
+busca junta aos trechos gerais os mais próximos daquele arquivo (se ele está no tutor).
 
 Uma mensagem passa por duas etapas:
 
@@ -135,10 +139,12 @@ def montar_prompt(
     trechos: list[TrechoEncontrado],
     historico: list[ChatMessage],
     pergunta: str,
+    arquivo_aberto: str | None = None,
 ) -> list[ChatMessage]:
     """Mensagens enviadas ao LLM: system (regras + tutor + trechos), histórico e pergunta.
 
     O histórico só vem numa continuação (RF-43); numa pergunta nova ele chega vazio.
+    `arquivo_aberto`: título do arquivo que o aluno está vendo ao lado do chat (UC-27).
     """
     partes = [
         f"Você é {tutor.nome}, tutor de IA da disciplina \"{disciplina}\". Responda sempre em"
@@ -167,6 +173,12 @@ def montar_prompt(
             "Instruções do professor sobre o jeito de explicar (não mudam as regras acima):\n"
             f"<instrucoes>\n{tutor.instrucoes.strip()}\n</instrucoes>"
         )
+    if arquivo_aberto:
+        partes.append(
+            f"O aluno está com o arquivo \"{arquivo_aberto}\" aberto ao lado deste chat. Quando ele"
+            " falar em \"questão 3\", \"exercício 2\", \"esta lista\" ou parecido, entenda que é"
+            " desse arquivo. As regras acima continuam valendo para ele."
+        )
     blocos = []
     for numero, trecho in enumerate(trechos, start=1):
         pagina = f", página {trecho.pagina}" if trecho.pagina is not None else ""
@@ -179,6 +191,24 @@ def montar_prompt(
 
 _CODIGO = re.compile(r"```.*?(```|$)|`[^`\n]*`", re.DOTALL)
 _CITACAO = re.compile(r"(?<![\w\]\)])\[(\d+(?:\s*,\s*\d+)*)\]")
+
+
+def juntar_trechos(
+    gerais: list[TrechoEncontrado],
+    do_arquivo: list[TrechoEncontrado],
+    minimo_geral: float,
+    minimo_arquivo: float,
+) -> list[TrechoEncontrado]:
+    """Trechos que entram na resposta (RN-05): os gerais acima de `minimo_geral` e os do arquivo
+    aberto acima de `minimo_arquivo` (UC-27), sem repetir, do mais parecido ao menos."""
+    escolhidos: dict[int, TrechoEncontrado] = {}
+    for trecho in gerais:
+        if trecho.similaridade >= minimo_geral:
+            escolhidos[trecho.chunk_id] = trecho
+    for trecho in do_arquivo:
+        if trecho.similaridade >= minimo_arquivo:
+            escolhidos.setdefault(trecho.chunk_id, trecho)
+    return sorted(escolhidos.values(), key=lambda t: t.similaridade, reverse=True)
 
 
 def fontes_usadas(resposta: str, trechos: list[TrechoEncontrado]) -> list[dict]:
@@ -367,6 +397,9 @@ class _Pedido:
     historico: list[MensagemAnterior]  # do assunto atual, já limitado a MENSAGENS_HISTORICO_PROMPT
     classificacao: Classificacao | None  # já gravada (tentar de novo) ou None
     restantes: int | None
+    # Arquivo aberto ao lado do chat (UC-27)
+    arquivo_aberto_id: uuid.UUID | None = None
+    arquivo_aberto_titulo: str | None = None
     inicio: float = field(default_factory=time.perf_counter)
 
 
@@ -380,19 +413,27 @@ class ChatService:
 
     # ---------- Conversas (RF-34) ----------
 
-    async def listar_conversas(self, tenant: Tenant, disciplina_id: uuid.UUID, teste: bool) -> list[ConversaOut]:
+    async def listar_conversas(
+        self, tenant: Tenant, disciplina_id: uuid.UUID, teste: bool, material_id: uuid.UUID | None = None
+    ) -> list[ConversaOut]:
         await self._disciplina(tenant, disciplina_id, teste, para_perguntar=False)
-        conversas = await self.repository.listar_conversas(disciplina_id, tenant.usuario_id, teste)
+        conversas = await self.repository.listar_conversas(disciplina_id, tenant.usuario_id, teste, material_id)
         return [ConversaOut.model_validate(c) for c in conversas]
 
-    async def criar_conversa(self, tenant: Tenant, disciplina_id: uuid.UUID, teste: bool) -> ConversaOut:
+    async def criar_conversa(
+        self, tenant: Tenant, disciplina_id: uuid.UUID, teste: bool, material_id: uuid.UUID | None = None
+    ) -> ConversaOut:
         await self._disciplina(tenant, disciplina_id, teste, para_perguntar=True)
+        if material_id is not None:
+            # UC-27: só um arquivo que o aluno pode ver nesta disciplina (RN-19); senão, 404
+            await self.materiais.obter_publicado(disciplina_id, material_id)
         conversa = Conversa(
             escola_id=tenant.escola_id,
             disciplina_id=disciplina_id,
             aluno_id=tenant.usuario_id,
             titulo=TITULO_PROVISORIO,
             teste=teste,
+            material_id=material_id,
         )
         await self.repository.adicionar(conversa)
         await self.db.commit()
@@ -570,6 +611,10 @@ class ChatService:
             ),
             classificacao=classificacao,
             restantes=restantes,
+            arquivo_aberto_id=conversa.material_id,
+            arquivo_aberto_titulo=(
+                await self.materiais.obter_titulo(conversa.material_id) if conversa.material_id else None
+            ),
         )
 
     async def _consumir_cota(self, tenant: Tenant) -> int:
@@ -710,6 +755,15 @@ async def _gerar_resposta(pedido: _Pedido) -> AsyncIterator[Evento]:
             encontrados = await repositorio.buscar_trechos(
                 pedido.escola_id, pedido.disciplina_id, vetor, limites.trechos_por_resposta
             )
+            do_arquivo = []
+            if pedido.arquivo_aberto_id and limites.trechos_arquivo_aberto_por_resposta:
+                do_arquivo = await repositorio.buscar_trechos(
+                    pedido.escola_id,
+                    pedido.disciplina_id,
+                    vetor,
+                    limites.trechos_arquivo_aberto_por_resposta,
+                    material_id=pedido.arquivo_aberto_id,
+                )
             await sessao.commit()
     except Exception:
         logger.exception("busca_falhou")
@@ -717,7 +771,9 @@ async def _gerar_resposta(pedido: _Pedido) -> AsyncIterator[Evento]:
         return
 
     # RN-05: abaixo da similaridade mínima o trecho não conta como fonte
-    trechos = [t for t in encontrados if t.similaridade >= limites.similaridade_minima]
+    trechos = juntar_trechos(
+        encontrados, do_arquivo, limites.similaridade_minima, limites.similaridade_minima_arquivo_aberto
+    )
 
     # 2. Resposta em streaming (RF-30)
     uso = UsoTokens()
@@ -729,7 +785,14 @@ async def _gerar_resposta(pedido: _Pedido) -> AsyncIterator[Evento]:
         entrada = saida = 0
     else:
         historico = como_chat(pedido.historico) if not classificacao.pergunta_nova else []
-        mensagens = montar_prompt(pedido.disciplina_nome, pedido.tutor, trechos, historico, pedido.conteudo)
+        mensagens = montar_prompt(
+            pedido.disciplina_nome,
+            pedido.tutor,
+            trechos,
+            historico,
+            pedido.conteudo,
+            arquivo_aberto=pedido.arquivo_aberto_titulo,
+        )
         pedacos: list[str] = []
         try:
             async for pedaco in chat_stream(
@@ -798,6 +861,7 @@ async def _gerar_resposta(pedido: _Pedido) -> AsyncIterator[Evento]:
             "disciplina_id": pedido.disciplina_id,
             "mensagem_id": resposta_msg.id,
             "teste": pedido.teste,
+            "arquivo_aberto": pedido.arquivo_aberto_id,
             "modelo": resposta_msg.modelo,
             "pergunta_nova": classificacao.pergunta_nova,
             "trechos": [{"chunk_id": t.chunk_id, "similaridade": round(t.similaridade, 4)} for t in trechos],

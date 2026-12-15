@@ -933,3 +933,82 @@ def test_fontes_usadas():
     # `v[1]` em código não é citação; sem citação nenhuma, entram todos os trechos recebidos
     codigo = "Use `v[1]` ou\n```python\nx = v[2]\n```\nlista[1] também."
     assert [f["chunk_id"] for f in fontes_usadas(codigo, trechos)] == [1, 2, 3]
+
+
+# =====================================================================
+# Tutor ao lado do arquivo aberto (UC-27, RN-18, RN-19, RN-20)
+# =====================================================================
+
+OUTRO = 5  # eixo de um enunciado que se parece pouco com "como faço a questão 2?"
+
+
+def _lista_publicada(dados, disciplina_id: str, titulo: str = "Lista 2", tipo: str = "outro") -> str:
+    # Similaridade ~0,29 com a pergunta: abaixo do corte geral, acima do corte do arquivo aberto
+    material_id = _material(
+        dados, "chat-a", disciplina_id, titulo, tipo,
+        [("2) Escreva um programa que leia N notas.", 1, _vetor(OUTRO, LISTA, 0.3))],
+    )
+    _sql("update materiais set em_listas = true where id = :m", m=material_id)
+    return material_id
+
+
+def test_conversa_com_lista_aberta_usa_os_trechos_dela(client, dados, ia):
+    disc = _disciplina(client, dados, "Arquivo aberto")
+    lista = _lista_publicada(dados, disc["id"])
+
+    criada = client.post(
+        f"/disciplinas/{disc['id']}/conversas", json={"material_id": lista}, headers=_h(dados, "aluno-a")
+    )
+    assert criada.status_code == 201, criada.text
+    assert criada.json()["material_id"] == lista
+    conversa_id = criada.json()["id"]
+
+    _enviar(client, dados, disc["id"], conversa_id, "Como começo a questão 2?")
+    sistema = ia.prompts[-1][0]["content"]
+    assert 'arquivo "Lista 2" aberto ao lado' in sistema
+    assert "leia N notas" in sistema
+    # RN-20: está em Listas, então conta como lista para a RN-06, mesmo com tipo "outro"
+    assert "Lista 2, página 1 (tipo: lista de exercícios)" in sistema
+
+    # Sem o arquivo aberto, o mesmo trecho fica abaixo do corte geral
+    comum = _conversa(client, dados, disc["id"])
+    _enviar(client, dados, disc["id"], comum, "Como começo a questão 2?")
+    assert "leia N notas" not in ia.prompts[-1][0]["content"]
+    assert "aberto ao lado" not in ia.prompts[-1][0]["content"]
+
+    # Filtro das conversas do arquivo (o painel ao lado retoma a última)
+    so_da_lista = client.get(
+        f"/disciplinas/{disc['id']}/conversas", params={"material_id": lista}, headers=_h(dados, "aluno-a")
+    ).json()
+    assert [c["id"] for c in so_da_lista] == [conversa_id]
+
+
+def test_arquivo_aberto_precisa_estar_publicado_na_disciplina(client, dados, ia):
+    disc = _disciplina(client, dados, "Arquivo não publicado")
+    outra = _disciplina(client, dados, "Outra disciplina")
+    lista_da_outra = _lista_publicada(dados, outra["id"])
+
+    for material_id in (disc["aula"], lista_da_outra, str(uuid4())):  # só no tutor, de outra disciplina, inexistente
+        resposta = client.post(
+            f"/disciplinas/{disc['id']}/conversas", json={"material_id": material_id}, headers=_h(dados, "aluno-a")
+        )
+        assert resposta.status_code == 404, material_id
+        assert resposta.json()["code"] == "MATERIAL_NAO_ENCONTRADO"
+
+
+def test_material_fora_do_tutor_nao_entra_nas_respostas(client, dados, ia):
+    disc = _disciplina(client, dados, "Fora do tutor")
+    # Trechos que sobraram no banco não importam: o filtro é o destino (RN-18)
+    _sql("update materiais set no_tutor = false, em_acompanhamento = true where id = :m", m=disc["aula"])
+    conversa_id = _conversa(client, dados, disc["id"])
+    eventos = _eventos(_enviar(client, dados, disc["id"], conversa_id, "Explique o laço for").text)
+    assert all(f["material_id"] != disc["aula"] for f in eventos[-2][1]["fontes"])
+    assert all("Um laço for repete" not in p[0]["content"] for p in ia.prompts)
+
+
+def test_prova_antiga_conta_como_prova_no_prompt(client, dados, ia):
+    disc = _disciplina(client, dados, "Prova antiga no tutor")
+    _sql("update materiais set em_provas_antigas = true where id = :m", m=disc["aula"])
+    conversa_id = _conversa(client, dados, disc["id"])
+    _enviar(client, dados, disc["id"], conversa_id, "Explique o laço for")
+    assert "Aula 3 — Laços, página 3 (tipo: prova)" in ia.prompts[-1][0]["content"]

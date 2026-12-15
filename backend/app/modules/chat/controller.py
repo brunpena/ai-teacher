@@ -21,7 +21,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.permissions import require
 from app.core.tenancy import Tenant
 from app.database import get_db
-from app.modules.chat.schemas import AvaliacaoEnviar, AvaliacaoOut, ConversaOut, MensagemEnviar, MensagemOut
+from app.modules.chat.schemas import (
+    AvaliacaoEnviar,
+    AvaliacaoOut,
+    ConversaCriar,
+    ConversaOut,
+    MensagemEnviar,
+    MensagemOut,
+)
 from app.modules.chat.service import ChatService, Evento
 
 router = APIRouter(prefix="/disciplinas", tags=["chat"])
@@ -54,20 +61,24 @@ def _sse(eventos: AsyncIterator[Evento]) -> StreamingResponse:
 @router.get("/{disciplina_id}/conversas", response_model=list[ConversaOut])
 async def listar_conversas(
     disciplina_id: uuid.UUID,
+    material_id: uuid.UUID | None = None,
     tenant: Tenant = Depends(require("chat:usar")),
     service: ChatService = Depends(get_service),
 ):
-    """Conversas do próprio aluno, mais recentes primeiro (RF-34)."""
-    return await service.listar_conversas(tenant, disciplina_id, teste=False)
+    """Conversas do próprio aluno, mais recentes primeiro (RF-34). Com `?material_id=`, só as
+    feitas com aquele arquivo aberto (UC-27)."""
+    return await service.listar_conversas(tenant, disciplina_id, teste=False, material_id=material_id)
 
 
 @router.post("/{disciplina_id}/conversas", response_model=ConversaOut, status_code=status.HTTP_201_CREATED)
 async def criar_conversa(
     disciplina_id: uuid.UUID,
+    dados: ConversaCriar | None = None,
     tenant: Tenant = Depends(require("chat:usar")),
     service: ChatService = Depends(get_service),
 ):
-    return await service.criar_conversa(tenant, disciplina_id, teste=False)
+    material_id = dados.material_id if dados else None
+    return await service.criar_conversa(tenant, disciplina_id, teste=False, material_id=material_id)
 
 
 @router.get("/{disciplina_id}/conversas/{conversa_id}/mensagens", response_model=list[MensagemOut])

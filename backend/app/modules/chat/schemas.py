@@ -12,8 +12,17 @@ class ConversaOut(BaseModel):
     disciplina_id: uuid.UUID
     titulo: str | None
     teste: bool
+    # Arquivo aberto ao lado do chat quando a conversa começou (UC-27)
+    material_id: uuid.UUID | None = None
     criado_em: datetime
     atualizado_em: datetime
+
+
+class ConversaCriar(BaseModel):
+    """Corpo opcional de POST /conversas. Com `material_id`, a conversa é sobre o arquivo que o
+    aluno está vendo (lista, material de acompanhamento ou prova liberada, UC-27)."""
+
+    material_id: uuid.UUID | None = None
 
 
 class FonteOut(BaseModel):

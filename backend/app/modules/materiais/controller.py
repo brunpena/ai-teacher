@@ -1,8 +1,10 @@
-"""Rotas de materiais da disciplina (UC-13, UC-14, RF-21, RF-22, RF-23).
+"""Rotas do acervo da disciplina (UC-13, UC-14, UC-25, UC-26, RF-21 a RF-23, RF-46, RF-47).
 
-Enviar e remover: só o professor atribuído (`material:criar`, `material:remover`).
-Ver a lista, o status e baixar o arquivo: admin da escola e professor atribuído
-(`material:ver`). A checagem fina fica no `DisciplinaService`.
+Enviar, ligar/desligar destinos e remover: só o professor atribuído
+(`material:criar`, `material:remover`). Ver a lista, o status e baixar o arquivo:
+admin da escola e professor atribuído (`material:ver`). Aluno com matrícula
+ativa: só o que está publicado, em `/publicados` (`material:ver_publicados`, RN-19).
+A checagem fina fica no `DisciplinaService`.
 """
 
 import uuid
@@ -15,8 +17,10 @@ from app.core.tenancy import Tenant
 from app.database import get_db
 from app.modules.materiais.schemas import (
     DownloadUrlOut,
+    MaterialAtualizar,
     MaterialConfirmar,
     MaterialOut,
+    MaterialPublicadoOut,
     UploadUrlOut,
     UploadUrlPedido,
 )
@@ -60,6 +64,42 @@ async def listar(
     return await service.listar(tenant, disciplina_id)
 
 
+# ---------- Aluno (UC-26, RN-19). Antes de /{material_id}, que pegaria "publicados" ----------
+
+
+@router.get("/publicados", response_model=list[MaterialPublicadoOut])
+async def listar_publicados(
+    disciplina_id: uuid.UUID,
+    tenant: Tenant = Depends(require("material:ver_publicados")),
+    service: MaterialService = Depends(get_service),
+):
+    """Listas, materiais de acompanhamento e provas antigas liberadas pelo professor."""
+    return await service.listar_publicados(tenant, disciplina_id)
+
+
+@router.get("/publicados/{material_id}", response_model=MaterialPublicadoOut)
+async def detalhar_publicado(
+    disciplina_id: uuid.UUID,
+    material_id: uuid.UUID,
+    tenant: Tenant = Depends(require("material:ver_publicados")),
+    service: MaterialService = Depends(get_service),
+):
+    return await service.detalhar_publicado(tenant, disciplina_id, material_id)
+
+
+@router.get("/publicados/{material_id}/download-url", response_model=DownloadUrlOut)
+async def url_download_publicado(
+    disciplina_id: uuid.UUID,
+    material_id: uuid.UUID,
+    tenant: Tenant = Depends(require("material:ver_publicados")),
+    service: MaterialService = Depends(get_service),
+):
+    return await service.url_download_publicado(tenant, disciplina_id, material_id)
+
+
+# ---------- Professor e admin ----------
+
+
 @router.get("/{material_id}", response_model=MaterialOut)
 async def detalhar(
     disciplina_id: uuid.UUID,
@@ -79,6 +119,18 @@ async def url_download(
     service: MaterialService = Depends(get_service),
 ):
     return await service.url_download(tenant, disciplina_id, material_id)
+
+
+@router.patch("/{material_id}", response_model=MaterialOut)
+async def atualizar(
+    disciplina_id: uuid.UUID,
+    material_id: uuid.UUID,
+    dados: MaterialAtualizar,
+    tenant: Tenant = Depends(require("material:criar")),
+    service: MaterialService = Depends(get_service),
+):
+    """UC-25: liga ou desliga destinos (tutor, listas, acompanhamento, provas antigas) e corrige título e tipo."""
+    return await service.atualizar(tenant, disciplina_id, material_id, dados)
 
 
 @router.delete("/{material_id}", status_code=status.HTTP_204_NO_CONTENT)

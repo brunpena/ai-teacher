@@ -55,6 +55,7 @@ PERMISSOES: dict[str, frozenset[str]] = {
             "disciplina:ver",
             "disciplina:entrar",
             "chat:usar",
+            "material:ver_publicados",  # listas, acompanhamento e provas liberadas (RN-19)
         }
     ),
 }

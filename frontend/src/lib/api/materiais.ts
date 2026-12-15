@@ -2,7 +2,9 @@ import { api } from '#lib/api-client.ts';
 import type {
 	DownloadUrl,
 	Material,
+	MaterialAtualizar,
 	MaterialConfirmar,
+	MaterialPublicado,
 	UploadUrl,
 	UploadUrlPedido
 } from '#tipos/index.ts';
@@ -30,6 +32,20 @@ export const materiaisApi = {
 	/** GET /disciplinas/{id}/materiais/{materialId}/download-url */
 	urlDownload: (disciplinaId: string, materialId: string) =>
 		api.get<DownloadUrl>(`/disciplinas/${disciplinaId}/materiais/${materialId}/download-url`),
+
+	/** PATCH /disciplinas/{id}/materiais/{materialId}: liga e desliga destinos (UC-25) */
+	atualizar: (disciplinaId: string, materialId: string, dados: MaterialAtualizar) =>
+		api.patch<Material>(`/disciplinas/${disciplinaId}/materiais/${materialId}`, dados),
+
+	/** GET /disciplinas/{id}/materiais/publicados: listas, acompanhamento e provas liberadas (aluno, UC-26) */
+	listarPublicados: (disciplinaId: string) =>
+		api.get<MaterialPublicado[]>(`/disciplinas/${disciplinaId}/materiais/publicados`),
+
+	/** GET /disciplinas/{id}/materiais/publicados/{materialId}/download-url (aluno) */
+	urlDownloadPublicado: (disciplinaId: string, materialId: string) =>
+		api.get<DownloadUrl>(
+			`/disciplinas/${disciplinaId}/materiais/publicados/${materialId}/download-url`
+		),
 
 	/** DELETE /disciplinas/{id}/materiais/{materialId} (RF-23). Responde 204. */
 	remover: (disciplinaId: string, materialId: string) =>

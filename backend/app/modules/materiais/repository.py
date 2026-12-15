@@ -3,10 +3,18 @@
 import uuid
 from collections.abc import Iterable
 
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import and_, delete, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.materiais.models import Chunk, Material
+
+
+# RN-19: o aluno vê o arquivo em Listas, em Acompanhamento ou, se liberada, em Provas antigas
+_PUBLICADO = or_(
+    Material.em_listas.is_(True),
+    Material.em_acompanhamento.is_(True),
+    and_(Material.em_provas_antigas.is_(True), Material.prova_visivel_aluno.is_(True)),
+)
 
 
 class MaterialRepository:
@@ -33,6 +41,16 @@ class MaterialRepository:
             )
         )
 
+    async def listar_publicados(self, disciplina_id: uuid.UUID) -> list[Material]:
+        """O que o aluno vê (RN-19): listas, acompanhamento e provas antigas liberadas."""
+        return list(
+            await self.db.scalars(
+                select(Material)
+                .where(Material.disciplina_id == disciplina_id, _PUBLICADO)
+                .order_by(Material.criado_em.desc(), Material.titulo)
+            )
+        )
+
     async def contar(self, disciplina_id: uuid.UUID) -> int:
         return await self.db.scalar(
             select(func.count()).select_from(Material).where(Material.disciplina_id == disciplina_id)
@@ -53,12 +71,17 @@ class MaterialRepository:
         return set(await self.db.scalars(select(Material.id).where(Material.id.in_(ids))))
 
     async def contar_prontos(self, disciplina_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
-        """Materiais com status "pronto" por disciplina. Disciplina sem nenhum não aparece."""
+        """Materiais do tutor com status "pronto" por disciplina (RN-10). Disciplina sem nenhum
+        não aparece. Arquivo fora do tutor (só em listas, por exemplo) não libera o tutor."""
         if not disciplina_ids:
             return {}
         linhas = await self.db.execute(
             select(Material.disciplina_id, func.count())
-            .where(Material.disciplina_id.in_(disciplina_ids), Material.status == "pronto")
+            .where(
+                Material.disciplina_id.in_(disciplina_ids),
+                Material.no_tutor.is_(True),
+                Material.status == "pronto",
+            )
             .group_by(Material.disciplina_id)
         )
         return {disciplina_id: total for disciplina_id, total in linhas}

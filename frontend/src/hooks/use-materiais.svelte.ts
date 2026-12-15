@@ -1,8 +1,15 @@
 import { ErroApi } from '#lib/api-client.ts';
 import { materiaisApi } from '#lib/api/materiais.ts';
-import { calcularSha256, tipoDoArquivo } from '#lib/materiais.ts';
+import { DESTINOS, calcularSha256, estaNoDestino, tipoDoArquivo } from '#lib/materiais.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
-import type { Material, TipoMaterial, UploadUrl } from '#tipos/materiais.ts';
+import type {
+	Destino,
+	Destinos,
+	Material,
+	MaterialAtualizar,
+	TipoMaterial,
+	UploadUrl
+} from '#tipos/materiais.ts';
 
 /** Intervalo de consulta enquanto houver material na fila ou sendo processado. */
 const INTERVALO_POLLING_MS = 4000;
@@ -15,6 +22,19 @@ export interface EnvioEmAndamento {
 	progresso: number;
 	etapa: 'preparando' | 'enviando' | 'registrando' | 'erro';
 	erro: string | null;
+	/** O mesmo arquivo já está no acervo (UC-13): dá para usar o que existe nesta aba. */
+	duplicado: { materialId: string; titulo: string } | null;
+}
+
+/** `dados` do erro MATERIAL_DUPLICADO: o material que já tem o mesmo arquivo. */
+function lerDuplicado(erro: unknown): EnvioEmAndamento['duplicado'] {
+	if (!(erro instanceof ErroApi) || erro.codigo !== 'MATERIAL_DUPLICADO') return null;
+	const dados = erro.dados as { material_id?: unknown; titulo?: unknown } | null;
+	if (typeof dados?.material_id !== 'string') return null;
+	return {
+		materialId: dados.material_id,
+		titulo: typeof dados.titulo === 'string' ? dados.titulo : ''
+	};
 }
 
 function mensagemDe(erro: unknown): string {
@@ -47,21 +67,31 @@ function enviarAoStorage(
 }
 
 /**
- * Materiais de uma disciplina (UC-13, UC-14, RF-21 a RF-23): lista, envio com progresso,
- * acompanhamento do status e remoção. Chame durante a inicialização do componente: o
- * polling roda num `$effect` e para sozinho quando tudo está pronto/com erro ou ao sair da página.
+ * Acervo de uma disciplina vista de uma aba (UC-13, UC-14, UC-25, RF-21 a RF-23, RF-46):
+ * lista, envio com progresso, acompanhamento do status, destinos e remoção. `destino` é a
+ * aba aberta: `doDestino` são os arquivos dela e `foraDoDestino`, os que podem ser trazidos.
+ * Chame durante a inicialização do componente: o polling roda num `$effect` e para sozinho
+ * quando tudo está pronto/com erro ou ao sair da página.
  */
-export function useMateriais(disciplinaId: string, iniciais: Material[]) {
+export function useMateriais(
+	disciplinaId: string,
+	iniciais: Material[],
+	destino: Destino = 'tutor'
+) {
 	let materiais = $state<Material[]>(iniciais);
 	let envios = $state<EnvioEmAndamento[]>([]);
 	let paraRemover = $state<Material | null>(null);
 	let removendo = $state(false);
 	let proximaChave = 1;
 
+	const campo = DESTINOS[destino].campo;
+	const doDestino = $derived(materiais.filter((m) => estaNoDestino(m, destino)));
+	const foraDoDestino = $derived(materiais.filter((m) => !estaNoDestino(m, destino)));
 	const emProcessamento = $derived(
-		materiais.some((m) => m.status === 'pendente' || m.status === 'processando')
+		materiais.some((m) => m.no_tutor && (m.status === 'pendente' || m.status === 'processando'))
 	);
-	const temPronto = $derived(materiais.some((m) => m.status === 'pronto'));
+	// RN-10: só material ligado ao tutor e pronto libera o tutor
+	const temPronto = $derived(materiais.some((m) => m.no_tutor && m.status === 'pronto'));
 
 	async function atualizar() {
 		try {
@@ -81,7 +111,11 @@ export function useMateriais(disciplinaId: string, iniciais: Material[]) {
 		envios = envios.map((e) => (e.chave === chave ? { ...e, ...parcial } : e));
 	}
 
-	async function enviarUm(arquivo: File, tipo: TipoMaterial) {
+	function substituir(material: Material) {
+		materiais = materiais.map((m) => (m.id === material.id ? material : m));
+	}
+
+	async function enviarUm(arquivo: File, tipo: TipoMaterial, destinos: Destinos) {
 		const chave = proximaChave++;
 		envios = [
 			...envios,
@@ -91,7 +125,8 @@ export function useMateriais(disciplinaId: string, iniciais: Material[]) {
 				tamanho: arquivo.size,
 				progresso: 0,
 				etapa: 'preparando',
-				erro: null
+				erro: null,
+				duplicado: null
 			}
 		];
 		try {
@@ -110,22 +145,72 @@ export function useMateriais(disciplinaId: string, iniciais: Material[]) {
 				material_id: upload.material_id,
 				tipo,
 				nome_arquivo: arquivo.name,
-				sha256
+				sha256,
+				...destinos
 			});
 			materiais = [material, ...materiais.filter((m) => m.id !== material.id)];
 			envios = envios.filter((e) => e.chave !== chave);
-			storeToast.sucesso(`"${arquivo.name}" enviado. O processamento começou.`);
+			storeToast.sucesso(
+				material.no_tutor
+					? `"${arquivo.name}" enviado. O tutor está lendo o arquivo.`
+					: `"${arquivo.name}" enviado.`
+			);
 		} catch (erro) {
 			atualizarEnvio(chave, {
 				etapa: 'erro',
-				erro: erro instanceof Error ? erro.message : 'Não foi possível enviar o arquivo.'
+				erro: erro instanceof Error ? erro.message : 'Não foi possível enviar o arquivo.',
+				duplicado: lerDuplicado(erro)
 			});
 		}
 	}
 
 	/** Envia em sequência, para não competir pela banda nem pelo limite de arquivos. */
-	async function enviar(arquivos: File[], tipo: TipoMaterial) {
-		for (const arquivo of arquivos) await enviarUm(arquivo, tipo);
+	async function enviar(arquivos: File[], tipo: TipoMaterial, destinos: Destinos) {
+		for (const arquivo of arquivos) await enviarUm(arquivo, tipo, destinos);
+	}
+
+	/**
+	 * UC-25: muda onde o arquivo aparece (ou título e tipo). Ligar ao tutor recomeça o
+	 * processamento; desligar tira os trechos das respostas na hora. Devolve se deu certo.
+	 */
+	async function mudarDestinos(material: Material, dados: MaterialAtualizar): Promise<boolean> {
+		try {
+			const atualizado = await materiaisApi.atualizar(disciplinaId, material.id, dados);
+			substituir(atualizado);
+			return true;
+		} catch (erro) {
+			storeToast.erro(mensagemDe(erro));
+			return false;
+		}
+	}
+
+	/** Traz para esta aba arquivos que já estão no acervo, sem enviar de novo. */
+	async function trazerParaEstaAba(ids: string[]): Promise<void> {
+		let trazidos = 0;
+		for (const id of ids) {
+			const material = materiais.find((m) => m.id === id);
+			if (material && (await mudarDestinos(material, { [campo]: true }))) trazidos++;
+		}
+		if (trazidos) {
+			storeToast.sucesso(
+				trazidos === 1
+					? `1 arquivo adicionado a ${DESTINOS[destino].rotulo}.`
+					: `${trazidos} arquivos adicionados a ${DESTINOS[destino].rotulo}.`
+			);
+		}
+	}
+
+	/** Arquivo repetido no envio: usa o que já existe nesta aba em vez de enviar de novo. */
+	async function usarExistente(chave: number): Promise<void> {
+		const envio = envios.find((e) => e.chave === chave);
+		const material = envio?.duplicado
+			? materiais.find((m) => m.id === envio.duplicado?.materialId)
+			: undefined;
+		if (!envio || !material) return;
+		if (await mudarDestinos(material, { [campo]: true })) {
+			envios = envios.filter((e) => e.chave !== chave);
+			storeToast.sucesso(`"${material.titulo}" agora aparece em ${DESTINOS[destino].rotulo}.`);
+		}
 	}
 
 	function descartarEnvio(chave: number) {
@@ -147,7 +232,7 @@ export function useMateriais(disciplinaId: string, iniciais: Material[]) {
 		try {
 			await materiaisApi.remover(disciplinaId, alvo.id);
 			materiais = materiais.filter((m) => m.id !== alvo.id);
-			storeToast.sucesso(`"${alvo.titulo}" removido. Os trechos saíram das respostas.`);
+			storeToast.sucesso(`"${alvo.titulo}" removido do acervo.`);
 			paraRemover = null;
 		} catch (erro) {
 			storeToast.erro(mensagemDe(erro));
@@ -159,6 +244,12 @@ export function useMateriais(disciplinaId: string, iniciais: Material[]) {
 	return {
 		get materiais() {
 			return materiais;
+		},
+		get doDestino() {
+			return doDestino;
+		},
+		get foraDoDestino() {
+			return foraDoDestino;
 		},
 		get envios() {
 			return envios;
@@ -176,6 +267,9 @@ export function useMateriais(disciplinaId: string, iniciais: Material[]) {
 			return removendo;
 		},
 		enviar,
+		mudarDestinos,
+		trazerParaEstaAba,
+		usarExistente,
 		descartarEnvio,
 		pedirRemocao,
 		cancelarRemocao,

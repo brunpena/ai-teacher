@@ -34,23 +34,35 @@
 </script>
 
 <div class="flex flex-col gap-3">
-	<Selecao id="{uid}-tipo" rotulo="Tipo do material" bind:value={tipo} class="sm:max-w-xs">
+	<Selecao
+		id="{uid}-tipo"
+		rotulo="Tipo do material"
+		bind:value={tipo}
+		disabled={desabilitado}
+		class="sm:max-w-xs"
+	>
 		{#each TIPOS_MATERIAL as t (t.valor)}
 			<option value={t.valor}>{t.rotulo}</option>
 		{/each}
 	</Selecao>
 
+	<!-- Arrastar é um atalho do mouse; os botões abaixo são o caminho acessível (e o do celular) -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		ondragover={(e) => {
 			e.preventDefault();
 			if (!desabilitado) arrastando = true;
 		}}
-		ondragleave={() => (arrastando = false)}
+		ondragleave={(e) => {
+			// Passar por cima de um filho também dispara o dragleave: só sai de fato ao deixar a área
+			if (!e.currentTarget.contains(e.relatedTarget as Node | null)) arrastando = false;
+		}}
 		ondrop={aoSoltar}
+		aria-disabled={desabilitado || undefined}
 		class={[
-			'flex flex-col items-center gap-3 rounded-card border-2 border-dashed p-8 text-center transition-colors duration-150 ease-out',
-			arrastando ? 'border-primary bg-primary-soft' : 'border-line bg-muted/40'
+			'flex flex-col items-center gap-3 rounded-card border-2 border-dashed p-5 text-center transition-colors duration-150 ease-out sm:p-8',
+			arrastando ? 'border-primary bg-primary-soft' : 'border-line bg-muted/40',
+			desabilitado && 'opacity-60'
 		]}
 	>
 		<span
@@ -59,9 +71,14 @@
 			<Icone nome="upload" tamanho={22} />
 		</span>
 		<div>
-			<p class="text-[15px] font-semibold text-ink">Arraste os arquivos aqui</p>
+			<p class="text-[15px] font-semibold text-ink">
+				<span class="pointer-coarse:hidden">Arraste os arquivos aqui</span>
+				<span class="hidden pointer-coarse:inline">Envie seus arquivos</span>
+			</p>
 			<p class="mt-1 text-sm text-ink-2">
-				ou escolha no computador: PDF, TXT ou Markdown. Também dá para colar o texto direto.
+				<span class="pointer-coarse:hidden">ou escolha no computador:</span>
+				<span class="hidden pointer-coarse:inline">Escolha no aparelho:</span>
+				PDF, TXT ou Markdown. Também dá para colar o texto direto.
 			</p>
 		</div>
 		<input
@@ -72,10 +89,12 @@
 			class="sr-only"
 			tabindex="-1"
 			aria-hidden="true"
+			disabled={desabilitado}
 			onchange={(e) => entregar(e.currentTarget.files)}
 		/>
-		<div class="flex flex-wrap justify-center gap-2">
+		<div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:justify-center">
 			<Botao variante="secundario" disabled={desabilitado} onclick={() => entrada?.click()}>
+				<Icone nome="upload" tamanho={18} />
 				Escolher arquivos
 			</Botao>
 			<Botao variante="ghost" disabled={desabilitado} onclick={() => (colandoTexto = true)}>

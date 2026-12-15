@@ -1,4 +1,4 @@
-import type { StatusMaterial, TipoMaterial } from '#tipos/materiais.ts';
+import type { Destino, Destinos, SecaoAluno, StatusMaterial, TipoMaterial } from '#tipos/materiais.ts';
 
 /** Extensões aceitas no envio (TIPOS_ACEITOS do backend) e o tipo de conteúdo de cada uma. */
 export const MIME_POR_EXTENSAO: Record<string, string> = {
@@ -65,4 +65,86 @@ export async function calcularSha256(arquivo: File): Promise<string | null> {
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * Abas do acervo (UC-25). `campo` é a coluna do destino no material; `tipoPadrao`, o tipo já
+ * escolhido no envio por aquela aba.
+ */
+export const DESTINOS: Record<
+	Destino,
+	{ rotulo: string; campo: keyof Destinos; descricao: string; tipoPadrao: TipoMaterial }
+> = {
+	tutor: {
+		rotulo: 'Tutor',
+		campo: 'no_tutor',
+		descricao: 'O tutor lê o arquivo e usa nas respostas, com a fonte.',
+		tipoPadrao: 'slide'
+	},
+	listas: {
+		rotulo: 'Listas de exercícios',
+		campo: 'em_listas',
+		descricao: 'Os alunos veem e resolvem com o aivo ao lado.',
+		tipoPadrao: 'lista'
+	},
+	acompanhamento: {
+		rotulo: 'Materiais de acompanhamento',
+		campo: 'em_acompanhamento',
+		descricao: 'Os alunos veem e baixam para estudar.',
+		tipoPadrao: 'apostila'
+	},
+	provas_antigas: {
+		rotulo: 'Provas antigas',
+		campo: 'em_provas_antigas',
+		descricao: 'Seu acervo de provas. Os alunos só veem se você liberar.',
+		tipoPadrao: 'prova'
+	}
+};
+
+export const ORDEM_DESTINOS: Destino[] = ['tutor', 'listas', 'acompanhamento', 'provas_antigas'];
+
+export function estaNoDestino(material: Destinos, destino: Destino): boolean {
+	return material[DESTINOS[destino].campo];
+}
+
+/** Destinos de um envio feito pela aba `destino`. */
+export function destinosDoEnvio(
+	destino: Destino,
+	ligarAoTutor: boolean,
+	provaVisivel: boolean
+): Destinos {
+	return {
+		no_tutor: destino === 'tutor' || ligarAoTutor,
+		em_listas: destino === 'listas',
+		em_acompanhamento: destino === 'acompanhamento',
+		em_provas_antigas: destino === 'provas_antigas',
+		prova_visivel_aluno: destino === 'provas_antigas' && provaVisivel
+	};
+}
+
+/** Abas do aluno (UC-26), na ordem em que aparecem. */
+export const SECOES_ALUNO: Record<SecaoAluno, { rotulo: string; vazio: string }> = {
+	listas: {
+		rotulo: 'Listas de exercícios',
+		vazio: 'O professor ainda não publicou nenhuma lista.'
+	},
+	acompanhamento: {
+		rotulo: 'Materiais de acompanhamento',
+		vazio: 'O professor ainda não publicou materiais de acompanhamento.'
+	},
+	provas_antigas: {
+		rotulo: 'Provas antigas',
+		vazio: 'O professor ainda não liberou nenhuma prova antiga.'
+	}
+};
+
+/** Caminho da aba do aluno para cada seção. */
+export const ROTA_SECAO_ALUNO: Record<SecaoAluno, string> = {
+	listas: 'listas',
+	acompanhamento: 'materiais',
+	provas_antigas: 'provas-antigas'
+};
+
+export function ehTexto(mime: string): boolean {
+	return mime === 'text/plain' || mime === 'text/markdown';
 }

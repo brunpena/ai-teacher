@@ -25,6 +25,8 @@ class Conversa(Base):
     titulo: Mapped[str | None]
     # Área de teste do professor (UC-15): fora do painel e do limite diário
     teste: Mapped[bool] = mapped_column(server_default="false")
+    # Arquivo que o aluno está vendo com o tutor ao lado (UC-27); some se o material for removido
+    material_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("materiais.id", ondelete="SET NULL"))
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

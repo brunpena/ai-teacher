@@ -71,7 +71,7 @@
 			placeholder="Cole aqui o conteúdo da aula. Markdown e blocos de código são aceitos."
 			bind:value={texto}
 			erro={erroTexto}
-			class="[&_textarea]:min-h-64"
+			class="[&_textarea]:min-h-40 md:[&_textarea]:min-h-64"
 		/>
 	</form>
 	{#snippet rodape()}

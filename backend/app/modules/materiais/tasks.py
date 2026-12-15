@@ -83,7 +83,7 @@ async def processar_material(ctx: dict[str, Any], escola_id: str, material_id: s
 
         material = await service.iniciar_processamento(mid)
         if material is None:
-            logger.info("Material %s não existe mais; processamento ignorado", material_id)
+            logger.info("Material %s não existe mais ou saiu do tutor; processamento ignorado", material_id)
             return
         chave = material.storage_key
 
@@ -108,6 +108,8 @@ async def processar_material(ctx: dict[str, Any], escola_id: str, material_id: s
             if not await service.material_existe(mid):
                 await _apagar_sem_falhar(chave)
                 return
+            if not await service.material_no_tutor(mid):
+                return  # desligado do tutor no meio (RN-18): o arquivo fica nas outras abas
             if tentativa <= limits.max_tentativas_processamento:
                 logger.warning(
                     "Falha temporária ao processar o material %s (tentativa %s): %s",
@@ -133,10 +135,14 @@ async def processar_material(ctx: dict[str, Any], escola_id: str, material_id: s
                 for ordem, (trecho, vetor) in enumerate(zip(trechos, vetores, strict=True))
             ],
         )
-        if pronto is None or not await service.material_existe(mid):
+        if not await service.material_existe(mid):
             # Removido durante o processamento: os trechos saíram com ele (cascata)
             await _apagar_sem_falhar(chave)
             logger.info("Material %s removido durante o processamento", material_id)
+            return
+        if pronto is None:
+            # Desligado do tutor durante o processamento (RN-18): nenhum trecho gravado
+            logger.info("Material %s saiu do tutor durante o processamento", material_id)
             return
 
         # RNF-07: tempo entre "pendente" (criação) e "pronto"

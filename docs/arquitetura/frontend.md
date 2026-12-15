@@ -10,8 +10,8 @@ frontend/src/
 │   ├── +layout.svelte
 │   ├── +page.svelte
 │   ├── (auth)/                   # login, cadastro, recuperar senha, aceitar convite
-│   ├── (aluno)/                  # minhas disciplinas, chat, histórico
-│   ├── (professor)/              # disciplinas, materiais, tutor, dúvidas
+│   ├── (aluno)/                  # minhas disciplinas, chat, listas e materiais com o aivo ao lado
+│   ├── (professor)/              # disciplinas, acervo (tutor, listas, acompanhamento, provas antigas), tutor
 │   ├── (admin)/                  # membros, disciplinas, estatísticas da escola
 │   ├── (superadmin)/             # painel global em admin.aivo.app (escolas, planos)
 │   └── api/[...caminho]/+server.ts   # Proxy genérico: navegador ──▶ SvelteKit ──▶ FastAPI (inclui SSE)

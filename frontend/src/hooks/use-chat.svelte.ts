@@ -91,9 +91,14 @@ async function lerEventos(
 	if (pendente.trim()) processar(pendente);
 }
 
-export function useChat(opcoes: { disciplinaId: string; teste?: boolean }) {
+/**
+ * `materialId`: arquivo aberto ao lado do chat (UC-27). As conversas listadas e criadas
+ * ficam ligadas a ele, e o tutor sabe qual lista ou material o aluno está vendo.
+ */
+export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materialId?: string | null }) {
 	const { disciplinaId } = opcoes;
 	const teste = opcoes.teste ?? false;
+	const materialId = opcoes.materialId ?? null;
 
 	let conversas = $state<Conversa[]>([]);
 	let conversaAtualId = $state<string | null>(null);
@@ -113,7 +118,7 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean }) {
 	async function carregarConversas(): Promise<void> {
 		carregandoConversas = true;
 		try {
-			conversas = await chatApi.listarConversas(disciplinaId, teste);
+			conversas = await chatApi.listarConversas(disciplinaId, teste, materialId);
 		} catch (e) {
 			erro = mensagemDeErro(e);
 		} finally {
@@ -305,7 +310,7 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean }) {
 		let conversaId = conversaAtualId;
 		if (!conversaId) {
 			try {
-				const conversa = await chatApi.criarConversa(disciplinaId, teste);
+				const conversa = await chatApi.criarConversa(disciplinaId, teste, materialId);
 				conversas = [conversa, ...conversas];
 				conversaId = conversa.id;
 				conversaAtualId = conversa.id;
@@ -369,7 +374,7 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean }) {
 
 	async function atualizarListaEmSilencio(): Promise<void> {
 		try {
-			conversas = await chatApi.listarConversas(disciplinaId, teste);
+			conversas = await chatApi.listarConversas(disciplinaId, teste, materialId);
 		} catch {
 			// A lista antiga continua valendo
 		}

@@ -46,6 +46,10 @@ class Limits(BaseSettings):
     # Busca no material (RN-04, RN-05): top-k e similaridade mínima para um trecho contar como fonte
     trechos_por_resposta: int = Field(default=6, gt=0)
     similaridade_minima: float = Field(default=0.35, ge=0, le=1)
+    # Arquivo aberto ao lado do chat (UC-27): trechos extras buscados só nele e a similaridade
+    # mínima deles, menor porque "como faço a questão 3?" se parece pouco com o enunciado
+    trechos_arquivo_aberto_por_resposta: int = Field(default=3, ge=0)
+    similaridade_minima_arquivo_aberto: float = Field(default=0.2, ge=0, le=1)
     # Últimas mensagens da conversa usadas no prompt e na reescrita da pergunta (RF-43)
     mensagens_historico_prompt: int = Field(default=10, ge=0)
     max_tokens_resposta: int = Field(default=1500, gt=0)

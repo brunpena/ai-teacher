@@ -9,7 +9,7 @@ import uuid
 from collections import Counter
 from dataclasses import dataclass
 
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import Text, case, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.chat.models import Conversa, Mensagem
@@ -37,16 +37,17 @@ class ChatRepository:
         return await self.db.get(Conversa, conversa_id)
 
     async def listar_conversas(
-        self, disciplina_id: uuid.UUID, dono_id: uuid.UUID, teste: bool
+        self, disciplina_id: uuid.UUID, dono_id: uuid.UUID, teste: bool, material_id: uuid.UUID | None = None
     ) -> list[Conversa]:
+        consulta = select(Conversa).where(
+            Conversa.disciplina_id == disciplina_id,
+            Conversa.aluno_id == dono_id,
+            Conversa.teste.is_(teste),
+        )
+        if material_id is not None:
+            consulta = consulta.where(Conversa.material_id == material_id)
         resultado = await self.db.scalars(
-            select(Conversa)
-            .where(
-                Conversa.disciplina_id == disciplina_id,
-                Conversa.aluno_id == dono_id,
-                Conversa.teste.is_(teste),
-            )
-            .order_by(Conversa.atualizado_em.desc(), Conversa.criado_em.desc())
+            consulta.order_by(Conversa.atualizado_em.desc(), Conversa.criado_em.desc())
         )
         return list(resultado)
 
@@ -122,31 +123,45 @@ class ChatRepository:
         disciplina_id: uuid.UUID,
         vetor: list[float],
         limite: int,
+        material_id: uuid.UUID | None = None,
     ) -> list[TrechoEncontrado]:
         """Trechos mais próximos da pergunta (distância de cosseno), só de materiais prontos
-        da disciplina. Similaridade = 1 - distância; o corte mínimo fica no service."""
+        da disciplina e ligados ao tutor (RN-18). Com `material_id`, só daquele arquivo (o que
+        o aluno está vendo, UC-27). Similaridade = 1 - distância; o corte mínimo fica no service.
+
+        O tipo devolvido é o efetivo para a RN-06 (RN-20): arquivo em "Provas antigas" conta
+        como prova e arquivo em "Listas" como lista, qualquer que seja o tipo escolhido."""
         # Com filtro por disciplina, o índice HNSW precisa continuar a varredura até achar
         # `limite` linhas que passem no filtro (pgvector >= 0.8); sem isso pode voltar vazio
         await self.db.execute(text("set local hnsw.iterative_scan = strict_order"))
         distancia = Chunk.embedding.cosine_distance(vetor)
+        tipo_efetivo = case(
+            (Material.em_provas_antigas.is_(True), "prova"),
+            (Material.em_listas.is_(True), "lista"),
+            else_=Material.tipo.cast(Text),
+        )
+        filtros = [
+            Chunk.escola_id == escola_id,
+            Chunk.disciplina_id == disciplina_id,
+            Material.escola_id == escola_id,
+            Material.disciplina_id == disciplina_id,
+            Material.status == "pronto",
+            Material.no_tutor.is_(True),
+        ]
+        if material_id is not None:
+            filtros += [Chunk.material_id == material_id, Material.id == material_id]
         linhas = await self.db.execute(
             select(
                 Chunk.id,
                 Chunk.material_id,
                 Material.titulo,
-                Material.tipo,
+                tipo_efetivo.label("tipo"),
                 Chunk.pagina,
                 Chunk.conteudo,
                 (1 - distancia).label("similaridade"),
             )
             .join(Material, Material.id == Chunk.material_id)
-            .where(
-                Chunk.escola_id == escola_id,
-                Chunk.disciplina_id == disciplina_id,
-                Material.escola_id == escola_id,
-                Material.disciplina_id == disciplina_id,
-                Material.status == "pronto",
-            )
+            .where(*filtros)
             .order_by(distancia)
             .limit(limite)
         )

@@ -20,16 +20,17 @@
 
 <Modal
 	bind:aberto
-	titulo="Remover material?"
-	descricao={material ? `"${material.titulo}" será removido da disciplina.` : null}
+	titulo="Remover arquivo?"
+	descricao={material ? `"${material.titulo}" sai do acervo da disciplina.` : null}
 	onfechar={oncancelar}
 >
 	<p class="text-sm text-ink-2">
-		Os trechos deste arquivo deixam de ser usados nas respostas do tutor e das conversas futuras.
-		Respostas já dadas aos alunos continuam no histórico. Essa ação não pode ser desfeita.
+		O arquivo some de todas as abas (tutor, listas, acompanhamento e provas antigas) e o tutor
+		deixa de usá-lo nas respostas. Para tirar só desta aba, use "Onde aparece". Respostas já dadas
+		aos alunos continuam no histórico. Essa ação não pode ser desfeita.
 	</p>
 	{#snippet rodape()}
 		<Botao variante="ghost" onclick={() => (aberto = false)}>Cancelar</Botao>
-		<Botao carregando={removendo} onclick={onconfirmar}>Remover material</Botao>
+		<Botao carregando={removendo} onclick={onconfirmar}>Remover arquivo</Botao>
 	{/snippet}
 </Modal>
