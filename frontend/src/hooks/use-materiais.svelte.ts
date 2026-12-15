@@ -1,6 +1,6 @@
 import { ErroApi } from '#lib/api-client.ts';
 import { materiaisApi } from '#lib/api/materiais.ts';
-import { calcularSha256 } from '#lib/materiais.ts';
+import { calcularSha256, tipoDoArquivo } from '#lib/materiais.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
 import type { Material, TipoMaterial, UploadUrl } from '#tipos/materiais.ts';
 
@@ -100,7 +100,7 @@ export function useMateriais(disciplinaId: string, iniciais: Material[]) {
 				nome_arquivo: arquivo.name,
 				tipo,
 				tamanho_bytes: arquivo.size,
-				content_type: arquivo.type || 'application/octet-stream',
+				content_type: tipoDoArquivo(arquivo),
 				sha256
 			});
 			atualizarEnvio(chave, { etapa: 'enviando' });

@@ -1,5 +1,25 @@
 import type { StatusMaterial, TipoMaterial } from '#tipos/materiais.ts';
 
+/** Extensões aceitas no envio (TIPOS_ACEITOS do backend) e o tipo de conteúdo de cada uma. */
+export const MIME_POR_EXTENSAO: Record<string, string> = {
+	pdf: 'application/pdf',
+	txt: 'text/plain',
+	md: 'text/markdown'
+};
+
+export const EXTENSOES_ACEITAS = Object.keys(MIME_POR_EXTENSAO)
+	.map((ext) => `.${ext}`)
+	.join(',');
+
+/**
+ * Tipo de conteúdo pela extensão: o navegador costuma mandar `.md` sem tipo, e o
+ * backend confere que o tipo bate com a extensão.
+ */
+export function tipoDoArquivo(arquivo: File): string {
+	const ext = arquivo.name.includes('.') ? (arquivo.name.split('.').pop() ?? '').toLowerCase() : '';
+	return MIME_POR_EXTENSAO[ext] ?? (arquivo.type || 'application/octet-stream');
+}
+
 /** Rótulos e formatação de materiais, compartilhados pela lista e pelo envio (UC-13, UC-14). */
 export const TIPOS_MATERIAL: { valor: TipoMaterial; rotulo: string }[] = [
 	{ valor: 'slide', rotulo: 'Slides' },

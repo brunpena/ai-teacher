@@ -707,6 +707,39 @@ def test_arquivo_que_nao_e_pdf_vira_erro(client, dados, embeddings):
     assert material.status == "erro" and "PDF válido" in material.erro
 
 
+def _enviar_texto(client, dados, disciplina_id, conteudo: bytes, nome: str, mime: str) -> str:
+    pedido = _pedir_url(client, dados, disciplina_id, conteudo, nome=nome, content_type=mime)
+    assert pedido.status_code == 200, pedido.text
+    enviado = httpx.put(pedido.json()["url"], content=conteudo, headers=pedido.json()["headers"])
+    assert enviado.status_code == 200, enviado.text
+    material_id = pedido.json()["material_id"]
+    confirmado = _confirmar(client, dados, disciplina_id, material_id, conteudo, nome=nome)
+    assert confirmado.status_code == 201, confirmado.text
+    return material_id
+
+
+def test_texto_e_markdown_viram_trechos_da_pagina_1(client, dados, embeddings):
+    """UC-13: TXT e MD entram como material; o texto inteiro é a página 1."""
+    disciplina_id = _disciplina(client, dados, "Texto")
+    txt = "Laço for percorre uma sequência.\r\nExemplo: for i in range(3): print(i)".encode("cp1252")
+    txt_id = _enviar_texto(client, dados, disciplina_id, txt, "aula.txt", "text/plain")
+    md_id = _enviar_texto(client, dados, disciplina_id, "# Funções\n\nUma função agrupa código.".encode(), "aula.md", "text/markdown")
+    for material_id in (txt_id, md_id):
+        _processar(dados, material_id)
+        material = _material(material_id)
+        assert material.status == "pronto" and material.paginas == 1
+        assert {t.pagina for t in _trechos(material_id)} == {1}
+    assert "Laço for" in _trechos(txt_id)[0].conteudo
+
+
+def test_texto_vazio_vira_erro(client, dados, embeddings):
+    disciplina_id = _disciplina(client, dados, "Texto vazio")
+    material_id = _enviar_texto(client, dados, disciplina_id, b" \n\n ", "vazio.txt", "text/plain")
+    _processar(dados, material_id)
+    material = _material(material_id)
+    assert material.status == "erro" and material.erro == MSG_SEM_TEXTO
+
+
 def test_sha256_real_e_gravado(client, dados, embeddings):
     conteudo = _pdf(["Hash"])
     _, material_id = _registrar_direto(client, dados, conteudo, "Hash errado", sha="0" * 64)

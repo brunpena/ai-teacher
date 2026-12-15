@@ -125,7 +125,7 @@ São 24 casos de uso, 20 deles obrigatórios para o piloto. A tabela lista todos
 - **Ator:** professor responsável pela disciplina.
 - **Pré-condição:** disciplina criada.
 - **Fluxo principal:**
-    1. O professor escolhe um ou mais arquivos PDF e indica o tipo de cada um (slide, apostila, lista, prova, código, outro).
+    1. O professor escolhe um ou mais arquivos (PDF, TXT ou Markdown), ou cola um texto com um título, e indica o tipo de cada um (slide, apostila, lista, prova, código, outro). O texto colado vira um arquivo TXT e segue o mesmo fluxo.
     2. O arquivo vai direto para o armazenamento, com barra de progresso.
     3. O material aparece na lista como "pendente" e o processamento começa sozinho (UC-22).
     4. Quando termina, o status muda para "pronto" e o conteúdo já pode ser usado nas respostas.
@@ -216,7 +216,7 @@ O MVP tem 34 requisitos obrigatórios. Os desejáveis e futuros estão no fim de
 | --- | --- | --- |
 | RF-19 | Ter um tutor por disciplina, com nome, instruções de estilo e nível de ajuda (dica, guiado, completo) | Obrigatório |
 | RF-20 | Permitir ao professor bloquear a resolução de questões de listas e provas | Obrigatório |
-| RF-21 | Aceitar envio de PDFs, com tipo do material | Obrigatório |
+| RF-21 | Aceitar envio de PDFs e de texto (arquivo TXT/MD ou texto colado), com tipo do material | Obrigatório |
 | RF-22 | Processar o material em segundo plano e mostrar o status (pendente, processando, pronto, erro) | Obrigatório |
 | RF-23 | Permitir remover um material, apagando também os trechos usados nas respostas | Obrigatório |
 | RF-24 | Oferecer uma área de teste para o professor conversar com o tutor antes de liberar aos alunos | Obrigatório |
@@ -268,7 +268,7 @@ Estas regras valem em qualquer tela e não podem ser desligadas por configuraç�
 | RN-10 | O tutor de uma disciplina só fica visível aos alunos depois que ela tiver ao menos um material com status "pronto". |
 | RN-11 | Disciplina arquivada fica somente leitura: o aluno vê o histórico, mas não envia perguntas novas. |
 | RN-12 | Material removido sai das respostas imediatamente. Respostas antigas continuam no histórico com a indicação "material removido" na fonte. |
-| RN-13 | Arquivos aceitos no MVP: PDF com texto selecionável, dentro dos limites de tamanho e de páginas do arquivo de limites (RNF-16). |
+| RN-13 | Arquivos aceitos no MVP: PDF com texto selecionável e texto puro (TXT ou Markdown, que vira a página 1 nas fontes), dentro dos limites de tamanho e de páginas do arquivo de limites (RNF-16). |
 | RN-14 | Uma conta pode ter papéis diferentes em escolas diferentes, mas um único papel dentro da mesma escola. |
 | RN-15 | Nos painéis, só mensagens classificadas como pergunta nova contam como "pergunta"; continuações entram no assunto da pergunta original. Na dúvida, o sistema trata a mensagem como continuação, porque responder fora de contexto atrapalha mais que repetir contexto. O limite diário (RN-07) conta todas as mensagens. |
 | RN-16 | Cada disciplina tem um código único na escola (ex.: LP-2027-1) e uma senha guardada como hash. O aluno que informa os dois fica matriculado na hora. Trocar a senha não remove quem já entrou. O professor pode fechar novas entradas a qualquer momento, e as tentativas erradas são limitadas pelo arquivo de limites. |
@@ -306,7 +306,7 @@ Os limites ficam em `backend/app/config/limits.py`, uma classe de configuração
 | `MAX_UPLOAD_MB` | 50 | Tamanho máximo de cada arquivo enviado |
 | `MAX_PAGINAS_POR_ARQUIVO` | 500 | Páginas de um PDF ou slides de uma apresentação |
 | `MAX_ARQUIVOS_POR_DISCIPLINA` | 100 | Materiais que uma disciplina pode ter ao mesmo tempo |
-| `TIPOS_ACEITOS` | pdf | Formatos aceitos no envio de material |
+| `TIPOS_ACEITOS` | pdf, txt, md | Formatos aceitos no envio de material |
 | `VALIDADE_URL_UPLOAD_MINUTOS` | 15 | Validade da URL pré-assinada para enviar o arquivo ao storage |
 | `TAMANHO_TRECHO_TOKENS` | 800 | Tamanho de cada trecho do material (UC-22) |
 | `SOBREPOSICAO_TRECHO_TOKENS` | 100 | Sobreposição entre trechos (UC-22) |

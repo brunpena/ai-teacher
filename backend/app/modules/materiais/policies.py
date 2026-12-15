@@ -7,9 +7,10 @@ pelo `DisciplinaService` (`obter_para_professor`, `obter_para_gerenciar`).
 from app.core.exceptions import AppError, ConflictError
 from app.modules.materiais.models import Material
 
-# Tipo de conteúdo esperado para cada extensão. O processamento (UC-22) só lê PDF;
-# outra extensão em TIPOS_ACEITOS sem entrada aqui continua recusada.
-MIME_POR_EXTENSAO = {"pdf": "application/pdf"}
+# Tipo de conteúdo esperado para cada extensão. O processamento (UC-22) lê PDF e texto
+# puro (TXT, Markdown); outra extensão em TIPOS_ACEITOS sem entrada aqui continua recusada.
+MIME_POR_EXTENSAO = {"pdf": "application/pdf", "txt": "text/plain", "md": "text/markdown"}
+MIMES_DE_TEXTO = {"text/plain", "text/markdown"}
 
 BYTES_POR_MB = 1024 * 1024
 
@@ -27,13 +28,13 @@ def mime_aceito(nome_arquivo: str, tipos_aceitos: list[str]) -> str | None:
 
 
 def garantir_formato_aceito(nome_arquivo: str, content_type: str | None, tipos_aceitos: list[str]) -> str:
-    """RN-13: só os formatos de TIPOS_ACEITOS (no MVP, PDF). Devolve o tipo de conteúdo esperado."""
+    """RN-13: só os formatos de TIPOS_ACEITOS (PDF, TXT e MD). Devolve o tipo de conteúdo esperado."""
     mime = mime_aceito(nome_arquivo, tipos_aceitos)
     recebido = (content_type or "").split(";", 1)[0].strip().lower()
     if mime is None or (content_type is not None and recebido != mime):
         formatos = ", ".join(t.upper() for t in tipos_aceitos)
         raise AppError(
-            f"Formato não aceito. Envie arquivos {formatos} com texto selecionável.",
+            f"Formato não aceito. Envie arquivos {formatos}; PDF precisa ter texto selecionável.",
             code="FORMATO_NAO_ACEITO",
         )
     return mime

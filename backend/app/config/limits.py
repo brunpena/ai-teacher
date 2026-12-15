@@ -27,7 +27,7 @@ class Limits(BaseSettings):
     max_upload_mb: int = Field(default=50, gt=0)
     max_paginas_por_arquivo: int = Field(default=500, gt=0)
     max_arquivos_por_disciplina: int = Field(default=100, gt=0)
-    tipos_aceitos: list[str] = ["pdf"]
+    tipos_aceitos: list[str] = ["pdf", "txt", "md"]
     max_tentativas_processamento: int = Field(default=3, ge=0)
     # Falha temporária no processamento: espera 1x, 2x, 3x este valor antes de tentar de novo
     espera_reprocessamento_segundos: int = Field(default=30, ge=0)

@@ -5,8 +5,9 @@
 
 1. Marca "processando" (material que sumiu: termina sem erro).
 2. Baixa do storage e grava o sha256 real do arquivo.
-3. Abre com PyMuPDF e extrai markdown por página com `pymupdf4llm`, que
+3. PDF: abre com PyMuPDF e extrai markdown por página com `pymupdf4llm`, que
    preserva títulos e blocos de código. Sem OCR (fora do MVP, RN-13).
+   TXT e MD: o texto inteiro vira a página 1.
 4. Divide em trechos de ~TAMANHO_TRECHO_TOKENS com SOBREPOSICAO_TRECHO_TOKENS,
    sem passar de uma página para outra (a fonte cita a página exata) e sem
    partir bloco de código quando ele cabe num trecho.
@@ -38,6 +39,7 @@ from app.core.ai.embeddings import embed_texts
 from app.core.storage import apagar_arquivo, baixar_arquivo
 from app.database.session import definir_escola_ativa, get_sessionmaker
 from app.modules.materiais.models import EMBEDDING_DIM
+from app.modules.materiais.policies import MIMES_DE_TEXTO
 from app.modules.materiais.service import MaterialService
 
 logger = logging.getLogger("app.materiais")
@@ -88,9 +90,12 @@ async def processar_material(ctx: dict[str, Any], escola_id: str, material_id: s
         try:
             dados = await _baixar(chave)
             sha256 = hashlib.sha256(dados).hexdigest()
-            paginas_md, total_paginas = await asyncio.to_thread(
-                extrair_paginas, dados, limits.max_paginas_por_arquivo
-            )
+            if material.mime in MIMES_DE_TEXTO:
+                paginas_md, total_paginas = extrair_texto(dados)
+            else:
+                paginas_md, total_paginas = await asyncio.to_thread(
+                    extrair_paginas, dados, limits.max_paginas_por_arquivo
+                )
             trechos = dividir_em_trechos(
                 paginas_md, limits.tamanho_trecho_tokens, limits.sobreposicao_trecho_tokens
             )
@@ -223,6 +228,22 @@ def extrair_paginas(dados: bytes, max_paginas: int) -> tuple[list[tuple[int, str
     if not paginas:
         raise ArquivoInvalido(MSG_SEM_TEXTO)
     return paginas, total
+
+
+def extrair_texto(dados: bytes) -> tuple[list[tuple[int, str]], int]:
+    """Arquivo de texto (TXT ou Markdown): o conteúdo inteiro é a página 1.
+
+    Lê UTF-8 (com ou sem BOM) e, se não for, Windows-1252, comum em arquivos
+    salvos pelo Bloco de Notas antigo. Sem texto: `ArquivoInvalido`.
+    """
+    try:
+        texto = dados.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texto = dados.decode("cp1252", errors="replace")
+    texto = texto.replace("\r\n", "\n").replace("\x00", "").strip()
+    if not _tem_texto(texto):
+        raise ArquivoInvalido(MSG_SEM_TEXTO)
+    return [(1, texto)], 1
 
 
 def _tem_texto(markdown: str) -> bool:
