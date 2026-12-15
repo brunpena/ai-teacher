@@ -11,7 +11,9 @@ function mensagem(e: unknown, padrao: string): string {
 export async function copiarTexto(texto: string, rotulo: string) {
 	try {
 		await navigator.clipboard.writeText(texto);
-		storeToast.sucesso(`${rotulo} copiado.`);
+		storeToast.sucesso(
+			`${rotulo} ${rotulo.toLowerCase().startsWith('senha') ? 'copiada' : 'copiado'}.`
+		);
 	} catch {
 		storeToast.erro('Não foi possível copiar. Selecione e copie manualmente.');
 	}
@@ -19,7 +21,7 @@ export async function copiarTexto(texto: string, rotulo: string) {
 
 /**
  * Código, senha e entradas da disciplina (UC-10, RF-15, RN-16).
- * A senha em texto fica só em `senhaNova`, na memória, depois de gerada; nunca é recarregada.
+ * A senha em texto fica só em `senhaNova`, na memória, depois de gerada ou definida; nunca é recarregada.
  */
 export function useAcessoDisciplina(disciplinaId: () => string, inicial: Acesso) {
 	let acesso = $state<Acesso>(inicial);
@@ -28,21 +30,46 @@ export function useAcessoDisciplina(disciplinaId: () => string, inicial: Acesso)
 	let alternando = $state(false);
 	let erro = $state<string | null>(null);
 
+	/** Sem `senha`, o sistema gera uma. Devolve a mensagem de erro, ou null se deu certo. */
+	async function trocarSenha(senha?: string): Promise<string | null> {
+		try {
+			const { senha_acesso, ...resto } = await disciplinasApi.trocarSenhaAcesso(
+				disciplinaId(),
+				senha ? { senha } : {}
+			);
+			senhaNova = senha_acesso;
+			acesso = resto;
+			return null;
+		} catch (e) {
+			return mensagem(
+				e,
+				senha ? 'Não foi possível definir a senha.' : 'Não foi possível gerar a senha.'
+			);
+		}
+	}
+
 	async function gerarSenha() {
 		erro = null;
 		gerando = true;
+		erro = await trocarSenha();
+		gerando = false;
+	}
+
+	/** Senha escolhida pelo professor (RF-15). O erro volta para o modal mostrar. */
+	async function definirSenha(senha: string): Promise<string | null> {
+		const falha = await trocarSenha(senha);
+		if (!falha) storeToast.sucesso('Senha da disciplina alterada.');
+		return falha;
+	}
+
+	/** Troca o código de acesso (RF-15). O backend normaliza e confere formato e unicidade. */
+	async function alterarCodigo(codigo: string): Promise<string | null> {
 		try {
-			const r = await disciplinasApi.trocarSenhaAcesso(disciplinaId());
-			senhaNova = r.senha_acesso;
-			acesso = {
-				codigo_acesso: r.codigo_acesso,
-				entradas_abertas: r.entradas_abertas,
-				senha_definida: r.senha_definida
-			};
+			acesso = await disciplinasApi.atualizarAcesso(disciplinaId(), { codigo_acesso: codigo });
+			storeToast.sucesso('Código de acesso alterado.');
+			return null;
 		} catch (e) {
-			erro = mensagem(e, 'Não foi possível gerar a senha.');
-		} finally {
-			gerando = false;
+			return mensagem(e, 'Não foi possível alterar o código.');
 		}
 	}
 
@@ -76,6 +103,8 @@ export function useAcessoDisciplina(disciplinaId: () => string, inicial: Acesso)
 			return erro;
 		},
 		gerarSenha,
+		definirSenha,
+		alterarCodigo,
 		definirEntradas,
 		esconderSenha() {
 			senhaNova = null;

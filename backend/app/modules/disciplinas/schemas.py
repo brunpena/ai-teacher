@@ -93,6 +93,8 @@ class AcessoOut(BaseModel):
     entradas_abertas: bool
     # A senha não volta: só se ela já foi definida
     senha_definida: bool
+    # Mínimo da senha definida pelo professor (`SENHA_DISCIPLINA_CARACTERES`), para o front avisar antes
+    senha_minimo: int
 
 
 class AcessoAtualizar(BaseModel):

@@ -536,6 +536,7 @@ def _acesso_out(disciplina: Disciplina) -> AcessoOut:
         codigo_acesso=disciplina.codigo_acesso,
         entradas_abertas=disciplina.entradas_abertas,
         senha_definida=disciplina.senha_acesso_hash is not None,
+        senha_minimo=get_limits().senha_disciplina_caracteres,
     )
 
 

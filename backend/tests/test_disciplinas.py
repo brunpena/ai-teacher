@@ -335,6 +335,7 @@ def test_ver_e_trocar_codigo(client, dados):
         "codigo_acesso": disciplina["codigo_acesso"],
         "entradas_abertas": True,
         "senha_definida": True,
+        "senha_minimo": 6,
     }
     assert client.get(url, headers=_h(dados, "prof2-a")).status_code == 403
     assert client.get(url, headers=_h(dados, "aluno-a")).json()["code"] == "SEM_PERMISSAO"

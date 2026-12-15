@@ -64,6 +64,8 @@ export interface Acesso {
 	codigo_acesso: string;
 	entradas_abertas: boolean;
 	senha_definida: boolean;
+	/** Mínimo da senha definida pelo professor (arquivo de limites do backend). */
+	senha_minimo: number;
 }
 
 /** `SenhaAcessoOut`: `Acesso` mais a senha em texto, que aparece só nesta resposta. */
