@@ -64,6 +64,7 @@
 		LinhaLista,
 		ListCard,
 		Modal,
+		ModalConfirmacao,
 		Selecao,
 		StatCard,
 		Toast
@@ -77,6 +78,7 @@
 	let { titulo, escuro = false }: { titulo: string; escuro?: boolean } = $props();
 
 	let modalAberto = $state(false);
+	let modalConfirmacaoAberto = $state(false);
 
 	const tutorExemplo = {
 		disciplina_id: 'exemplo',
@@ -610,21 +612,34 @@
 		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Modal, toasts e carregando</p>
 		<div class="flex flex-wrap items-center gap-3">
 			<Botao variante="secundario" onclick={() => (modalAberto = true)}>Abrir modal</Botao>
+			<Botao variante="secundario" onclick={() => (modalConfirmacaoAberto = true)}>
+				Abrir confirmação
+			</Botao>
 			<Botao variante="ghost" onclick={() => storeToast.sucesso('Tutor criado com sucesso!')}>
 				Disparar toast
 			</Botao>
 		</div>
 		<Modal
 			bind:aberto={modalAberto}
-			titulo="Arquivar disciplina?"
-			descricao="Os alunos deixam de ver o tutor."
+			titulo="Nova disciplina"
+			descricao="Modal comum: formulário e ação de produto."
 		>
-			<p class="text-sm text-ink-2">Você pode desarquivar depois.</p>
+			<p class="text-sm text-ink-2">O conteúdo do modal entra aqui.</p>
 			{#snippet rodape()}
 				<Botao variante="ghost" onclick={() => (modalAberto = false)}>Cancelar</Botao>
-				<Botao onclick={() => (modalAberto = false)}>Arquivar</Botao>
+				<Botao onclick={() => (modalAberto = false)}>Salvar</Botao>
 			{/snippet}
 		</Modal>
+		<!-- ModalConfirmacao: toda ação que apaga, remove ou desativa; a confirmação é sempre `perigo` -->
+		<ModalConfirmacao
+			bind:aberto={modalConfirmacaoAberto}
+			titulo="Remover aluno?"
+			descricao="Ana Souza deixa de acessar o tutor desta disciplina."
+			rotuloConfirmar="Remover aluno"
+			onconfirmar={() => (modalConfirmacaoAberto = false)}
+		>
+			As conversas continuam guardadas. Você pode readmitir o aluno depois.
+		</ModalConfirmacao>
 		<div class="flex flex-col gap-2">
 			<Toast tipo="sucesso" mensagem="Tutor criado com sucesso!" onfechar={() => {}} />
 			<Toast tipo="erro" mensagem="Não foi possível enviar o arquivo." onfechar={() => {}} />

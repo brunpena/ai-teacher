@@ -1,5 +1,4 @@
-import { error } from '@sveltejs/kit';
-import { chamarApi } from '#lib/server/api.ts';
+import { lerDaApi } from '#lib/server/api.ts';
 import type { Acesso, AlunoDisciplina } from '#tipos/index.ts';
 import type { PageServerLoad } from './$types';
 
@@ -7,13 +6,12 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async (event) => {
 	const base = `/disciplinas/${event.params.id}`;
 	const [acesso, alunos] = await Promise.all([
-		chamarApi(event, `${base}/acesso`),
-		chamarApi(event, `${base}/alunos`)
+		lerDaApi<Acesso>(event, `${base}/acesso`, {
+			padrao: 'Não foi possível carregar o acesso da disciplina.'
+		}),
+		lerDaApi<AlunoDisciplina[]>(event, `${base}/alunos`, {
+			padrao: 'Não foi possível carregar os alunos.'
+		})
 	]);
-	if (!acesso.ok) error(acesso.status, 'Não foi possível carregar o acesso da disciplina.');
-	if (!alunos.ok) error(alunos.status, 'Não foi possível carregar os alunos.');
-	return {
-		acesso: (await acesso.json()) as Acesso,
-		alunos: (await alunos.json()) as AlunoDisciplina[]
-	};
+	return { acesso, alunos };
 };

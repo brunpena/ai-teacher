@@ -175,6 +175,8 @@ Cores próprias do livro da seção 7.2, tiradas da paleta da marca. Só o compo
 - **Ação de produto** (enviar, buscar, confirmar dentro de formulário): `primary` com texto branco.
 - **Ghost:** texto `ink-2`, hover com fundo `muted`.
 - **Perigo:** fundo `danger`, texto `danger-ink` (Deep Plum), pílula. Só na confirmação final de uma ação que apaga ou desativa (dentro do modal); o botão que abre o modal continua secundário.
+
+**ModalConfirmacao** (`ui/modal-confirmacao.svelte`) — toda confirmação de ação que apaga, remove ou desativa usa este modal: título com pergunta, descrição do efeito, "Cancelar" ghost e a confirmação em **Perigo**. Não monte o rodapé à mão com `Modal`.
 - Ícone-botão: círculo de 40px.
  
 **Toast** — card com borda `line`, check em quadrado `accent` com ícone `accent-ink`, texto `ink`, X `ink-3` ("Tutor criado com sucesso!").

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Badge, BotaoIcone, Icone } from '#componentes/ui/index.ts';
-	import { formatarTamanho } from '#lib/materiais.ts';
+	import { formatarTamanho } from '#lib/formatadores.ts';
 	import type { EnvioEmAndamento } from '#hooks/use-materiais.svelte.ts';
 
 	/** Linha de um arquivo em envio: barra de progresso do upload ou o erro, com opção de dispensar. */

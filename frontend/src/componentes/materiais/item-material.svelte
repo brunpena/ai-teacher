@@ -1,13 +1,7 @@
 <script lang="ts">
 	import { Badge, BotaoIcone, Icone } from '#componentes/ui/index.ts';
-	import {
-	ROTULO_STATUS,
-	ROTULO_TIPO,
-	estaNoDestino,
-	formatarData,
-	formatarTamanho,
-	ORDEM_DESTINOS
-} from '#lib/materiais.ts';
+	import { formatarDataAbreviada, formatarTamanho } from '#lib/formatadores.ts';
+	import { ROTULO_STATUS, ROTULO_TIPO, estaNoDestino, ORDEM_DESTINOS } from '#lib/materiais.ts';
 	import type { Destino, Material } from '#tipos/materiais.ts';
 	import DestinosMaterial from './destinos-material.svelte';
 
@@ -36,7 +30,7 @@
 		[
 			ROTULO_TIPO[material.tipo],
 			formatarTamanho(material.tamanho_bytes),
-			formatarData(material.criado_em)
+			formatarDataAbreviada(material.criado_em)
 		].join(' · ')
 	);
 	// Mesmo critério do DestinosMaterial, para não deixar uma linha vazia no celular

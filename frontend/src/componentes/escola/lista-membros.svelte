@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { Badge, Botao, Card, EstadoVazio, Modal, Selecao } from '#componentes/ui/index.ts';
+	import {
+		Badge,
+		Botao,
+		Card,
+		EstadoVazio,
+		ModalConfirmacao,
+		Selecao
+	} from '#componentes/ui/index.ts';
 	import { ROTULO_PAPEL, formatarData } from '#lib/formatadores.ts';
 	import type { Membro } from '#tipos/index.ts';
 
@@ -130,23 +137,12 @@
 	{/if}
 </div>
 
-<Modal
+<ModalConfirmacao
 	aberto={alvo !== null}
 	onfechar={() => (alvo = null)}
 	titulo="Desativar {nomeAlvo}?"
 	descricao="A pessoa perde o acesso a esta escola. O histórico de conversas e de uso é mantido, e você pode reativá-la quando quiser."
->
-	{#snippet rodape()}
-		<Botao
-			variante="ghost"
-			class="max-sm:flex-1"
-			disabled={confirmando}
-			onclick={() => (alvo = null)}
-		>
-			Cancelar
-		</Botao>
-		<Botao variante="perigo" class="max-sm:flex-1" carregando={confirmando} onclick={confirmar}>
-			Desativar
-		</Botao>
-	{/snippet}
-</Modal>
+	rotuloConfirmar="Desativar"
+	carregando={confirmando}
+	onconfirmar={confirmar}
+/>

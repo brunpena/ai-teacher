@@ -1,4 +1,10 @@
-import type { Destino, Destinos, SecaoAluno, StatusMaterial, TipoMaterial } from '#tipos/materiais.ts';
+import type {
+	Destino,
+	Destinos,
+	SecaoAluno,
+	StatusMaterial,
+	TipoMaterial
+} from '#tipos/materiais.ts';
 
 /** Extensões aceitas no envio (TIPOS_ACEITOS do backend) e o tipo de conteúdo de cada uma. */
 export const MIME_POR_EXTENSAO: Record<string, string> = {
@@ -20,7 +26,7 @@ export function tipoDoArquivo(arquivo: File): string {
 	return MIME_POR_EXTENSAO[ext] ?? (arquivo.type || 'application/octet-stream');
 }
 
-/** Rótulos e formatação de materiais, compartilhados pela lista e pelo envio (UC-13, UC-14). */
+/** Rótulos de materiais, compartilhados pela lista e pelo envio (UC-13, UC-14). */
 export const TIPOS_MATERIAL: { valor: TipoMaterial; rotulo: string }[] = [
 	{ valor: 'slide', rotulo: 'Slides' },
 	{ valor: 'apostila', rotulo: 'Apostila' },
@@ -40,21 +46,6 @@ export const ROTULO_STATUS: Record<StatusMaterial, string> = {
 	pronto: 'Pronto',
 	erro: 'Com erro'
 };
-
-export function formatarTamanho(bytes: number): string {
-	if (bytes < 1024) return `${bytes} B`;
-	const kb = bytes / 1024;
-	if (kb < 1024) return `${kb.toFixed(0)} KB`;
-	return `${(kb / 1024).toFixed(1).replace('.', ',')} MB`;
-}
-
-export function formatarData(iso: string): string {
-	return new Date(iso).toLocaleDateString('pt-BR', {
-		day: '2-digit',
-		month: 'short',
-		year: 'numeric'
-	});
-}
 
 /** SHA-256 em hexadecimal, para o backend avisar de arquivo repetido. */
 export async function calcularSha256(arquivo: File): Promise<string | null> {

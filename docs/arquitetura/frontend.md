@@ -23,13 +23,13 @@ frontend/src/
 ├── tipos/                        # Tipos de domínio: usuario.ts, disciplina.ts + index.ts
 ├── lib/
 │   ├── api/                      # Conectores, um por módulo do backend: auth.ts, disciplinas.ts + index.ts
-│   ├── api-client.ts             # fetch para /api (mesmo domínio), erros normalizados em ErroApi
+│   ├── api-client.ts             # fetch para /api (mesmo domínio), erros em ErroApi, mensagemDoErro()
 │   ├── escola.ts                 # Escola a partir do host (subdomínio)
 │   ├── server/                   # Só roda no servidor
-│   │   └── api.ts                # chamarApi(): fetch ao FastAPI com escola, token, chave interna e IP
+│   │   └── api.ts                # chamarApi, pedirApi, lerDaApi e lerErro: toda chamada ao FastAPI
 │   ├── assets/                   # Imagens e SVGs importados pelo código
 │   ├── styles/                   # tokens.css (Tailwind v4 + tokens do docs/design/DESIGN.md)
-│   └── <utilitario>.ts           # formatadores.ts, constantes.ts, sessao.ts...
+│   └── <utilitario>.ts           # formatadores.ts (todo número e data da tela), painel.ts...
 ├── hooks.server.ts               # Escola pelo subdomínio (locals.escolaSlug), sessão e refresh
 ├── env.ts                        # Variáveis de ambiente (API_URL, INTERNAL_KEY, DOMINIO_BASE, ESCOLA_PADRAO)
 ├── service-worker/               # PWA
@@ -180,16 +180,33 @@ export const storeToast = new StoreToast();
 ## Leitura no servidor (`+page.server.ts`)
 
 ```ts
-import { chamarApi } from '#lib/server/api.ts';
+import { lerDaApi, pedirApi } from '#lib/server/api.ts';
+import type { DisciplinaDetalhe, Tutor } from '#tipos/index.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
-	const resposta = await chamarApi(event, '/disciplinas');
-	return { disciplinas: await resposta.json() };
+	// Sem ela a página não abre: falha vira a página de erro com a mensagem da API
+	const disciplina = await lerDaApi<DisciplinaDetalhe>(event, `/disciplinas/${event.params.id}`, {
+		naoEncontrado: 'Disciplina não encontrada.' // 403, 404 e 422 viram 404 (RN-01)
+	});
+	// Opcional: o resultado diz se deu certo, sem derrubar a página
+	const tutor = await pedirApi<Tutor>(event, `/disciplinas/${disciplina.id}/tutor`);
+	return { disciplina, tutor: tutor.ok ? tutor.dados : null };
 };
 ```
 
-`chamarApi` já envia a escola do subdomínio, o access token do cookie, a chave interna e o IP do usuário.
+Tudo passa por `lib/server/api.ts`:
+
+- `chamarApi`: o `fetch` cru, que envia a escola do subdomínio, o access token do cookie, a chave interna e o IP do usuário. Só para casos especiais (proxy `/api`, refresh).
+- `pedirApi<T>`: devolve `{ ok: true, dados }` ou `{ ok: false, erro, status }` (sem conexão: `SEM_CONEXAO`, 503). Use em form actions e em dados opcionais.
+- `lerDaApi<T>`: GET de carga de página; falha vira `error()`.
+- `lerErro`: o único lugar que lê o formato de erro da API (`{ code, message }`, `detail`, 422 do Pydantic).
+
+No navegador, o equivalente é `mensagemDoErro(e, padrao?)` de `lib/api-client.ts`: devolve a mensagem do `ErroApi` ou o texto padrão, nunca a mensagem técnica de outro erro.
+
+## Formatação de número e data
+
+Toda formatação para a tela vem de `lib/formatadores.ts` (RNF-15); não crie `Intl` nem `toLocale*` em componente. Funções sem sufixo recebem data ISO com hora e usam o fuso do navegador (`formatarData` → 14/12/2026, `formatarDiaMes` → 14/12, `formatarDataAbreviada`, `formatarDataHoraAbreviada`, `formatarDataHoraPorExtenso`). As terminadas em `DoDia` recebem `AAAA-MM-DD` e não passam pelo fuso (`formatarDataDoDia`, `formatarDiaMesDoDia`). Também ficam lá `formatarNumero`, `formatarPercentual` e `formatarTamanho`.
 
 ## O que já existe e o que falta
 

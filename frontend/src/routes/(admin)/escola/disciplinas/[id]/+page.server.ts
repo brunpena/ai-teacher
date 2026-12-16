@@ -1,4 +1,4 @@
-import { lerDaApi } from '#lib/server/dados.ts';
+import { lerDaApi } from '#lib/server/api.ts';
 import type { Acesso, AlunoDisciplina, DisciplinaDetalhe, Membro } from '#tipos/index.ts';
 import type { PageServerLoad } from './$types';
 

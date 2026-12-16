@@ -1,11 +1,7 @@
 import { disciplinasApi } from '#lib/api/disciplinas.ts';
-import { ErroApi } from '#lib/api-client.ts';
+import { mensagemDoErro } from '#lib/api-client.ts';
 import type { Acesso } from '#tipos/index.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
-
-function mensagem(e: unknown, padrao: string): string {
-	return e instanceof ErroApi ? e.mensagem : padrao;
-}
 
 /** Copia texto e avisa por toast. Só roda no navegador. */
 export async function copiarTexto(texto: string, rotulo: string) {
@@ -41,7 +37,7 @@ export function useAcessoDisciplina(disciplinaId: () => string, inicial: Acesso)
 			acesso = resto;
 			return null;
 		} catch (e) {
-			return mensagem(
+			return mensagemDoErro(
 				e,
 				senha ? 'Não foi possível definir a senha.' : 'Não foi possível gerar a senha.'
 			);
@@ -69,7 +65,7 @@ export function useAcessoDisciplina(disciplinaId: () => string, inicial: Acesso)
 			storeToast.sucesso('Código de acesso alterado.');
 			return null;
 		} catch (e) {
-			return mensagem(e, 'Não foi possível alterar o código.');
+			return mensagemDoErro(e, 'Não foi possível alterar o código.');
 		}
 	}
 
@@ -80,7 +76,7 @@ export function useAcessoDisciplina(disciplinaId: () => string, inicial: Acesso)
 			acesso = await disciplinasApi.atualizarAcesso(disciplinaId(), { entradas_abertas: abertas });
 			storeToast.sucesso(abertas ? 'Novas entradas abertas.' : 'Novas entradas fechadas.');
 		} catch (e) {
-			erro = mensagem(e, 'Não foi possível alterar as entradas.');
+			erro = mensagemDoErro(e, 'Não foi possível alterar as entradas.');
 		} finally {
 			alternando = false;
 		}

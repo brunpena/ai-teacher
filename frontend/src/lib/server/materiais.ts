@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { chamarApi } from '#lib/server/api.ts';
+import { pedirApi } from '#lib/server/api.ts';
 import type { Material } from '#tipos/materiais.ts';
 
 /**
@@ -8,11 +8,10 @@ import type { Material } from '#tipos/materiais.ts';
  */
 export async function carregarAcervo(event: RequestEvent<{ id: string }>) {
 	const { id } = event.params;
-	try {
-		const resposta = await chamarApi(event, `/disciplinas/${id}/materiais`);
-		if (!resposta.ok) return { disciplinaId: id, materiais: [] as Material[], falhou: true };
-		return { disciplinaId: id, materiais: (await resposta.json()) as Material[], falhou: false };
-	} catch {
-		return { disciplinaId: id, materiais: [] as Material[], falhou: true };
-	}
+	const resultado = await pedirApi<Material[]>(event, `/disciplinas/${id}/materiais`);
+	return {
+		disciplinaId: id,
+		materiais: resultado.ok ? resultado.dados : [],
+		falhou: !resultado.ok
+	};
 }

@@ -1,5 +1,5 @@
 import { disciplinasApi } from '#lib/api/disciplinas.ts';
-import { ErroApi } from '#lib/api-client.ts';
+import { mensagemDoErro } from '#lib/api-client.ts';
 import type { AlunoDisciplina } from '#tipos/index.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
 
@@ -28,7 +28,7 @@ export function useAlunosDisciplina(disciplinaId: () => string, inicial: AlunoDi
 			storeToast.sucesso(remover ? `${novo.nome} foi removido.` : `${novo.nome} foi readmitido.`);
 			return true;
 		} catch (e) {
-			erro = e instanceof ErroApi ? e.mensagem : 'Não foi possível concluir a ação.';
+			erro = mensagemDoErro(e, 'Não foi possível concluir a ação.');
 			return false;
 		} finally {
 			ocupado = null;

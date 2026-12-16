@@ -2,6 +2,7 @@
 	import Botao from '#componentes/ui/botao.svelte';
 	import Carregando from '#componentes/ui/carregando.svelte';
 	import Icone from '#componentes/ui/icone.svelte';
+	import { formatarDataHoraAbreviada } from '#lib/formatadores.ts';
 	import type { Conversa } from '#tipos/index.ts';
 
 	/**
@@ -21,13 +22,6 @@
 		onselecionar: (id: string) => void;
 		onnova: () => void;
 	} = $props();
-
-	const formatoData = new Intl.DateTimeFormat('pt-BR', {
-		day: '2-digit',
-		month: 'short',
-		hour: '2-digit',
-		minute: '2-digit'
-	});
 
 	const foco =
 		'focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none';
@@ -69,7 +63,7 @@
 							{conversa.titulo ?? 'Nova conversa'}
 						</span>
 						<span class="text-xs text-ink-2">
-							{formatoData.format(new Date(conversa.atualizado_em))}
+							{formatarDataHoraAbreviada(conversa.atualizado_em)}
 						</span>
 					</button>
 				</li>

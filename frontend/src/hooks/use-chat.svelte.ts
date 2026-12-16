@@ -1,4 +1,4 @@
-import { ErroApi, MENSAGEM_REDE, erroDaResposta } from '#lib/api-client.ts';
+import { ErroApi, MENSAGEM_REDE, erroDaResposta, mensagemDoErro } from '#lib/api-client.ts';
 import { chatApi } from '#lib/api/chat.ts';
 import type {
 	Conversa,
@@ -49,10 +49,6 @@ function daApi(mensagem: Mensagem): MensagemChat {
 	return { ...mensagem, chave: `m-${mensagem.id}`, status: 'pronta' };
 }
 
-function mensagemDeErro(erro: unknown): string {
-	return erro instanceof ErroApi ? erro.mensagem : MENSAGEM_REDE;
-}
-
 /** Lê um corpo SSE e chama `aoEvento` para cada bloco `event:`/`data:` completo. */
 async function lerEventos(
 	corpo: ReadableStream<Uint8Array>,
@@ -95,7 +91,11 @@ async function lerEventos(
  * `materialId`: arquivo aberto ao lado do chat (UC-27). As conversas listadas e criadas
  * ficam ligadas a ele, e o tutor sabe qual lista ou material o aluno está vendo.
  */
-export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materialId?: string | null }) {
+export function useChat(opcoes: {
+	disciplinaId: string;
+	teste?: boolean;
+	materialId?: string | null;
+}) {
 	const { disciplinaId } = opcoes;
 	const teste = opcoes.teste ?? false;
 	const materialId = opcoes.materialId ?? null;
@@ -120,7 +120,7 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 		try {
 			conversas = await chatApi.listarConversas(disciplinaId, teste, materialId);
 		} catch (e) {
-			erro = mensagemDeErro(e);
+			erro = mensagemDoErro(e, MENSAGEM_REDE);
 		} finally {
 			carregandoConversas = false;
 		}
@@ -137,7 +137,7 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 			const lista = await chatApi.listarMensagens(disciplinaId, id, teste);
 			if (pedido === pedidoMensagens) mensagens = lista.map(daApi);
 		} catch (e) {
-			if (pedido === pedidoMensagens) erro = mensagemDeErro(e);
+			if (pedido === pedidoMensagens) erro = mensagemDoErro(e, MENSAGEM_REDE);
 		} finally {
 			if (pedido === pedidoMensagens) carregandoMensagens = false;
 		}
@@ -276,11 +276,11 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 			if (pergunta.id > 0) {
 				// A pergunta já está salva no backend: fica na conversa, com "tentar de novo"
 				pergunta.pode_tentar_novamente = true;
-				avisar(sinal.aborted ? MENSAGEM_CANCELADA : mensagemDeErro(e));
+				avisar(sinal.aborted ? MENSAGEM_CANCELADA : mensagemDoErro(e, MENSAGEM_REDE));
 			} else {
 				// Recusada (ou cancelada) antes de ser salva: sai da conversa
 				tirar(pergunta);
-				avisar(sinal.aborted ? MENSAGEM_ENVIO_CANCELADO : mensagemDeErro(e));
+				avisar(sinal.aborted ? MENSAGEM_ENVIO_CANCELADO : mensagemDoErro(e, MENSAGEM_REDE));
 			}
 		} finally {
 			gerando = false;
@@ -316,7 +316,7 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 				conversaAtualId = conversa.id;
 				pedidoMensagens++;
 			} catch (e) {
-				erro = mensagemDeErro(e);
+				erro = mensagemDoErro(e, MENSAGEM_REDE);
 				return false;
 			}
 		}
@@ -368,7 +368,7 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 			await chatApi.avaliar(disciplinaId, conversaAtualId, mensagemId, { valor });
 		} catch (e) {
 			mensagem.avaliacao = anterior;
-			erro = mensagemDeErro(e);
+			erro = mensagemDoErro(e, MENSAGEM_REDE);
 		}
 	}
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Card from '#componentes/ui/card.svelte';
-	import { formatarNumero, formatarPercentual } from '#lib/formatar.ts';
+	import { formatarNumero, formatarPercentual } from '#lib/formatadores.ts';
 
 	/**
 	 * Donut aberto (arco de 270°) em SVG próprio (DESIGN.md, seção 7). Até 4 segmentos em

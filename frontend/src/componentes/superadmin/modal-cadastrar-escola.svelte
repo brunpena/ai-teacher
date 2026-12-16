@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Aviso, Botao, Campo, Modal } from '#componentes/ui/index.ts';
 	import { superadminApi } from '#lib/api/superadmin.ts';
-	import { ErroApi } from '#lib/api-client.ts';
+	import { ErroApi, mensagemDoErro } from '#lib/api-client.ts';
 	import { storeToast } from '#store/store-toast.svelte.ts';
 
 	/**
@@ -83,7 +83,7 @@
 			} else if (erro instanceof ErroApi && erro.status === 422) {
 				avisoGeral = 'Confira os dados informados e tente de novo.';
 			} else {
-				avisoGeral = erro instanceof ErroApi ? erro.mensagem : 'Algo deu errado. Tente de novo.';
+				avisoGeral = mensagemDoErro(erro);
 			}
 		} finally {
 			carregando = false;

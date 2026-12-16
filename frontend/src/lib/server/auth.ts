@@ -1,5 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { chamarApi } from '#lib/server/api.ts';
+import { chamarApi, lerErro, pedirApi, type Resultado } from '#lib/server/api.ts';
 import { COOKIE_REFRESH, gravarTokens, limparTokens } from '#lib/server/sessao.ts';
 import type {
 	ConviteApi,
@@ -19,29 +19,6 @@ import type {
 export type ResultadoLogin =
 	{ ok: true; tokens: TokensApi } | { ok: false; erro: ErroApi; status: number };
 
-const ERRO_CONEXAO: ErroApi = {
-	code: 'SEM_CONEXAO',
-	message: 'Não foi possível conectar ao servidor. Tente de novo em instantes.'
-};
-
-async function lerErro(
-	resposta: Response,
-	mensagem422 = 'Confira o e-mail e a senha informados.'
-): Promise<ErroApi> {
-	try {
-		const corpo = (await resposta.json()) as Partial<ErroApi>;
-		if (typeof corpo.message === 'string' && typeof corpo.code === 'string') {
-			return { code: corpo.code, message: corpo.message };
-		}
-	} catch {
-		// corpo sem JSON (ex.: 422 do Pydantic ou erro do proxy)
-	}
-	if (resposta.status === 422) {
-		return { code: 'DADOS_INVALIDOS', message: mensagem422 };
-	}
-	return { code: 'ERRO', message: 'Algo deu errado. Tente de novo em instantes.' };
-}
-
 function postJson(event: RequestEvent, caminho: string, corpo: unknown): Promise<Response> {
 	return chamarApi(event, caminho, {
 		method: 'POST',
@@ -56,17 +33,13 @@ export async function entrar(
 	email: string,
 	senha: string
 ): Promise<ResultadoLogin> {
-	let resposta: Response;
-	try {
-		resposta = await postJson(event, '/auth/login', { email, senha });
-	} catch {
-		return { ok: false, erro: ERRO_CONEXAO, status: 503 };
-	}
-	if (!resposta.ok) return { ok: false, erro: await lerErro(resposta), status: resposta.status };
-
-	const tokens = (await resposta.json()) as TokensApi;
-	gravarTokens(event, tokens);
-	return { ok: true, tokens };
+	const resultado = await pedirApi<TokensApi>(event, '/auth/login', {
+		corpo: { email, senha },
+		mensagem422: 'Confira o e-mail e a senha informados.'
+	});
+	if (!resultado.ok) return resultado;
+	gravarTokens(event, resultado.dados);
+	return { ok: true, tokens: resultado.dados };
 }
 
 export type ResultadoConsulta =
@@ -77,14 +50,10 @@ export async function consultarConvite(
 	event: RequestEvent,
 	token: string
 ): Promise<ResultadoConsulta> {
-	let resposta: Response;
-	try {
-		resposta = await postJson(event, '/auth/convites/consultar', { token });
-	} catch {
-		return { ok: false, erro: ERRO_CONEXAO, status: 503 };
-	}
-	if (!resposta.ok) return { ok: false, erro: await lerErro(resposta), status: resposta.status };
-	return { ok: true, convite: (await resposta.json()) as ConviteApi };
+	const resultado = await pedirApi<ConviteApi>(event, '/auth/convites/consultar', {
+		corpo: { token }
+	});
+	return resultado.ok ? { ok: true, convite: resultado.dados } : resultado;
 }
 
 export interface DadosAceite {
@@ -99,25 +68,17 @@ export async function aceitarConvite(
 	event: RequestEvent,
 	dados: DadosAceite
 ): Promise<ResultadoLogin> {
-	let resposta: Response;
-	try {
-		resposta = await postJson(event, '/auth/convites/aceitar', {
+	const resultado = await pedirApi<TokensApi>(event, '/auth/convites/aceitar', {
+		corpo: {
 			token: dados.token,
 			nome: dados.nome || null,
 			senha: dados.senha,
 			aceite_termos: dados.aceiteTermos
-		});
-	} catch {
-		return { ok: false, erro: ERRO_CONEXAO, status: 503 };
-	}
-	if (!resposta.ok) {
-		const erro = await lerErro(resposta, 'Confira os dados informados.');
-		return { ok: false, erro, status: resposta.status };
-	}
-
-	const tokens = (await resposta.json()) as TokensApi;
-	gravarTokens(event, tokens);
-	return { ok: true, tokens };
+		}
+	});
+	if (!resultado.ok) return resultado;
+	gravarTokens(event, resultado.dados);
+	return { ok: true, tokens: resultado.dados };
 }
 
 export type ResultadoCodigo =
@@ -143,12 +104,11 @@ export async function entrarPorCodigo(
 	dados: DadosEntradaCodigo
 ): Promise<ResultadoCodigo> {
 	const cadastro = dados.nome !== undefined;
-	let resposta: Response;
-	try {
-		resposta = await postJson(
-			event,
-			cadastro ? '/auth/disciplina/cadastrar' : '/auth/disciplina/entrar',
-			{
+	const resultado = await pedirApi<TokensComDisciplina>(
+		event,
+		cadastro ? '/auth/disciplina/cadastrar' : '/auth/disciplina/entrar',
+		{
+			corpo: {
 				codigo: dados.codigo,
 				senha_disciplina: dados.senhaDisciplina,
 				email: dados.email,
@@ -156,18 +116,11 @@ export async function entrarPorCodigo(
 				aceite_termos: dados.aceiteTermos,
 				...(cadastro ? { nome: dados.nome } : {})
 			}
-		);
-	} catch {
-		return { ok: false, erro: ERRO_CONEXAO, status: 503 };
-	}
-	if (!resposta.ok) {
-		const erro = await lerErro(resposta, 'Confira os dados informados.');
-		return { ok: false, erro, status: resposta.status };
-	}
-
-	const tokens = (await resposta.json()) as TokensComDisciplina;
-	gravarTokens(event, tokens);
-	return { ok: true, tokens };
+		}
+	);
+	if (!resultado.ok) return resultado;
+	gravarTokens(event, resultado.dados);
+	return { ok: true, tokens: resultado.dados };
 }
 
 /** UC-05: revoga a sessão na API (se houver) e apaga os cookies. */
@@ -249,44 +202,14 @@ export async function renovarSessao(event: RequestEvent): Promise<void> {
 
 // ---------- Recuperar senha, verificar e-mail e minha conta (UC-03, RF-04, RF-05, RNF-05) ----------
 
-export type Resultado<T> = { ok: true; dados: T } | { ok: false; erro: ErroApi; status: number };
-
-/**
- * Chamada genérica à API para as ações de conta. Os tokens de e-mail e a senha
- * vão no corpo, nunca na URL da API. Sem corpo quando `corpo` não é enviado.
- */
-async function enviar<T>(
-	event: RequestEvent,
-	metodo: 'GET' | 'POST',
-	caminho: string,
-	corpo?: unknown
-): Promise<Resultado<T>> {
-	let resposta: Response;
-	try {
-		resposta = await chamarApi(
-			event,
-			caminho,
-			corpo === undefined
-				? { method: metodo }
-				: {
-						method: metodo,
-						headers: { 'content-type': 'application/json' },
-						body: JSON.stringify(corpo)
-					}
-		);
-	} catch {
-		return { ok: false, erro: ERRO_CONEXAO, status: 503 };
-	}
-	if (!resposta.ok) return { ok: false, erro: await lerErro(resposta), status: resposta.status };
-	return { ok: true, dados: (await resposta.json()) as T };
-}
+export type { Resultado };
 
 /** UC-03: pede o link de redefinição. A resposta é a mesma exista a conta ou não. */
 export function esqueciSenha(
 	event: RequestEvent,
 	email: string
 ): Promise<Resultado<MensagemResposta>> {
-	return enviar(event, 'POST', '/auth/senha/esqueci', { email });
+	return pedirApi(event, '/auth/senha/esqueci', { corpo: { email } });
 }
 
 /** UC-03: troca a senha pelo token do e-mail. A API encerra as sessões abertas. */
@@ -295,7 +218,7 @@ export function redefinirSenha(
 	token: string,
 	senha: string
 ): Promise<Resultado<MensagemResposta>> {
-	return enviar(event, 'POST', '/auth/senha/redefinir', { token, senha });
+	return pedirApi(event, '/auth/senha/redefinir', { corpo: { token, senha } });
 }
 
 /** RF-05: confirma o e-mail pelo token do link. Não exige sessão. */
@@ -303,12 +226,12 @@ export function verificarEmail(
 	event: RequestEvent,
 	token: string
 ): Promise<Resultado<MensagemResposta>> {
-	return enviar(event, 'POST', '/auth/email/verificar', { token });
+	return pedirApi(event, '/auth/email/verificar', { corpo: { token } });
 }
 
 /** RF-05: gera um link novo para o usuário logado (o anterior deixa de valer). */
 export function reenviarVerificacao(event: RequestEvent): Promise<Resultado<ReenvioVerificacao>> {
-	return enviar(event, 'POST', '/auth/email/reenviar-verificacao');
+	return pedirApi(event, '/auth/email/reenviar-verificacao', { metodo: 'POST' });
 }
 
 /** RNF-05: exclui a conta e as conversas. A senha atual confirma o pedido. */
@@ -316,10 +239,10 @@ export function excluirConta(
 	event: RequestEvent,
 	senha: string
 ): Promise<Resultado<MensagemResposta>> {
-	return enviar(event, 'POST', '/auth/conta/excluir', { senha });
+	return pedirApi(event, '/auth/conta/excluir', { corpo: { senha } });
 }
 
 /** Quem está logado e em qual escola (RF-06), para a tela Minha conta. */
 export function buscarSessao(event: RequestEvent): Promise<Resultado<SessaoApi>> {
-	return enviar(event, 'GET', '/auth/me');
+	return pedirApi(event, '/auth/me');
 }

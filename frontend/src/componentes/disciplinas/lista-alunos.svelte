@@ -1,6 +1,14 @@
 <script lang="ts">
-	import { Aviso, Badge, Botao, Card, EstadoVazio, Modal } from '#componentes/ui/index.ts';
+	import {
+		Aviso,
+		Badge,
+		Botao,
+		Card,
+		EstadoVazio,
+		ModalConfirmacao
+	} from '#componentes/ui/index.ts';
 	import { useAlunosDisciplina } from '#hooks/use-alunos-disciplina.svelte.ts';
+	import { formatarData } from '#lib/formatadores.ts';
 	import type { AlunoDisciplina } from '#tipos/index.ts';
 
 	/** Alunos da disciplina, com remover (com confirmação) e readmitir (RF-45). */
@@ -26,11 +34,10 @@
 		modalAberto = false;
 	}
 
-	const data = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 	const quando = (aluno: AlunoDisciplina) =>
 		aluno.ativa
-			? `Entrou em ${data(aluno.entrou_em)}`
-			: `Removido em ${data(aluno.removida_em ?? aluno.entrou_em)}`;
+			? `Entrou em ${formatarData(aluno.entrou_em)}`
+			: `Removido em ${formatarData(aluno.removida_em ?? aluno.entrou_em)}`;
 	const filtros = $derived([
 		{ valor: 'ativos' as const, rotulo: `Ativos (${l.totalAtivos})` },
 		{ valor: 'removidos' as const, rotulo: `Removidos (${l.totalRemovidos})` }
@@ -45,7 +52,11 @@
 				Quem foi removido perde o acesso ao tutor; as conversas ficam guardadas.
 			</p>
 		</div>
-		<div role="group" aria-label="Filtrar alunos" class="flex gap-1 rounded-full bg-muted p-1 max-sm:w-full">
+		<div
+			role="group"
+			aria-label="Filtrar alunos"
+			class="flex gap-1 rounded-full bg-muted p-1 max-sm:w-full"
+		>
 			{#each filtros as f (f.valor)}
 				<button
 					type="button"
@@ -116,16 +127,13 @@
 	{/if}
 </Card>
 
-<Modal
+<ModalConfirmacao
 	bind:aberto={modalAberto}
 	titulo="Remover aluno?"
 	descricao={confirmando ? `${confirmando.nome} deixa de acessar o tutor desta disciplina.` : null}
+	rotuloConfirmar="Remover aluno"
+	carregando={l.ocupado !== null}
+	onconfirmar={confirmarRemocao}
 >
-	<p class="text-sm text-ink-2">
-		As conversas continuam guardadas. Você pode readmitir o aluno depois.
-	</p>
-	{#snippet rodape()}
-		<Botao variante="ghost" onclick={() => (modalAberto = false)}>Cancelar</Botao>
-		<Botao carregando={l.ocupado !== null} onclick={confirmarRemocao}>Remover aluno</Botao>
-	{/snippet}
-</Modal>
+	As conversas continuam guardadas. Você pode readmitir o aluno depois.
+</ModalConfirmacao>

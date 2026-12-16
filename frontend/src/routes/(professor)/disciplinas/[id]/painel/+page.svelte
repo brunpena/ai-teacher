@@ -5,7 +5,7 @@
 	import DonutCard from '#componentes/dashboard/donut-card.svelte';
 	import PageHeader from '#componentes/layout/page-header.svelte';
 	import { LinhaLista, ListCard, StatCard } from '#componentes/ui/index.ts';
-	import { formatarDataCurta, formatarDiaCurto, formatarNumero } from '#lib/formatar.ts';
+	import { formatarDiaMes, formatarDiaMesDoDia, formatarNumero } from '#lib/formatadores.ts';
 	import { PERIODOS_PAINEL_DIAS } from '#lib/painel.ts';
 	import type { PageProps } from './$types';
 
@@ -14,8 +14,8 @@
 
 	const barras = $derived(
 		painel.perguntas_por_dia.map((d) => ({
-			rotulo: formatarDiaCurto(d.data),
-			detalhe: `${formatarDiaCurto(d.data)}/${d.data.slice(0, 4)}`,
+			rotulo: formatarDiaMesDoDia(d.data),
+			detalhe: `${formatarDiaMesDoDia(d.data)}/${d.data.slice(0, 4)}`,
 			valor: d.perguntas
 		}))
 	);
@@ -106,7 +106,7 @@
 					descricao={p.assunto ?? p.pergunta_reescrita}
 					icone="alerta"
 				>
-					{#snippet fim()}{formatarDataCurta(p.data)}{/snippet}
+					{#snippet fim()}{formatarDiaMes(p.data)}{/snippet}
 				</LinhaLista>
 			{:else}
 				<li class="py-6 text-sm text-ink-2">Nenhuma pergunta ficou sem fonte no período.</li>
@@ -123,7 +123,7 @@
 					descricao={r.pergunta ? r.resposta : null}
 					icone="chat"
 				>
-					{#snippet fim()}{formatarDataCurta(r.data)}{/snippet}
+					{#snippet fim()}{formatarDiaMes(r.data)}{/snippet}
 				</LinhaLista>
 			{:else}
 				<li class="py-6 text-sm text-ink-2">Nenhuma resposta foi avaliada como não útil.</li>

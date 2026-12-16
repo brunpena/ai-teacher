@@ -29,6 +29,6 @@ export const actions: Actions = {
 		if (!resultado.ok) {
 			return fail(resultado.status, { entrar: { codigo, erro: resultado.erro.message } });
 		}
-		return { nome: resultado.disciplina.nome };
+		return { nome: resultado.dados.nome };
 	}
 };

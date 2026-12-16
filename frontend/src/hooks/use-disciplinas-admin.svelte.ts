@@ -1,5 +1,5 @@
 import { disciplinasApi } from '#lib/api/disciplinas.ts';
-import { mensagemDoErro } from '#lib/formatadores.ts';
+import { mensagemDoErro } from '#lib/api-client.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
 import type {
 	Disciplina,

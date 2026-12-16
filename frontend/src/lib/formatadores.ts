@@ -1,31 +1,95 @@
-// Formatadores puros para a interface em português do Brasil (RNF-15).
+/**
+ * Formatadores puros de número, data e tamanho em português do Brasil (RNF-15).
+ * Único lugar que formata para a tela: não crie `Intl` ou `toLocale*` em componente.
+ *
+ * Convenção dos nomes de data:
+ * - sem sufixo: recebe data ISO com hora (ex.: `criado_em`) e mostra no fuso do navegador;
+ * - `...DoDia`: recebe data pura `AAAA-MM-DD` (ex.: `desde`, `ate`, dia do gráfico) e não
+ *   passa pelo fuso, para o dia não voltar um.
+ */
 
 const numero = new Intl.NumberFormat('pt-BR');
+const percentual = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 
-/** Número inteiro com separador de milhar (1.284). Nulo vira travessão. */
+const data = new Intl.DateTimeFormat('pt-BR', {
+	day: '2-digit',
+	month: '2-digit',
+	year: 'numeric'
+});
+const diaMes = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
+const dataAbreviada = new Intl.DateTimeFormat('pt-BR', {
+	day: '2-digit',
+	month: 'short',
+	year: 'numeric'
+});
+const dataHoraAbreviada = new Intl.DateTimeFormat('pt-BR', {
+	day: '2-digit',
+	month: 'short',
+	hour: '2-digit',
+	minute: '2-digit'
+});
+const dataHoraPorExtenso = new Intl.DateTimeFormat('pt-BR', {
+	dateStyle: 'long',
+	timeStyle: 'short'
+});
+
+// ---------- Números ----------
+
+/** Inteiro com separador de milhar: 1.284. Nulo vira travessão. */
 export function formatarNumero(valor: number | null | undefined): string {
 	return valor === null || valor === undefined ? '—' : numero.format(valor);
 }
 
-/** Data ISO com hora (ex.: criado_em) no fuso do navegador: 14/12/2026. */
-export function formatarData(iso: string): string {
-	return new Date(iso).toLocaleDateString('pt-BR', {
-		day: '2-digit',
-		month: '2-digit',
-		year: 'numeric'
-	});
+/** Fração de 0 a 1 como porcentagem inteira: 0,42 → "42%". */
+export function formatarPercentual(fracao: number): string {
+	return `${percentual.format(fracao * 100)}%`;
 }
 
-/** Data pura AAAA-MM-DD (ex.: desde, ate do período) sem passar pelo fuso: 14/12/2026. */
-export function formatarDataCurta(aaaammdd: string): string {
-	const [ano, mes, dia] = aaaammdd.split('-');
-	return `${dia}/${mes}/${ano}`;
+/** Tamanho de arquivo: 512 B, 300 KB, 1,4 MB. */
+export function formatarTamanho(bytes: number): string {
+	if (bytes < 1024) return `${bytes} B`;
+	const kb = bytes / 1024;
+	if (kb < 1024) return `${kb.toFixed(0)} KB`;
+	return `${(kb / 1024).toFixed(1).replace('.', ',')} MB`;
 }
 
-/** Mensagem de um erro capturado de uma chamada à API. */
-export function mensagemDoErro(e: unknown): string {
-	return e instanceof Error && e.message ? e.message : 'Algo deu errado. Tente de novo.';
+// ---------- Datas ISO com hora (fuso do navegador) ----------
+
+function comData(iso: string, formato: Intl.DateTimeFormat): string {
+	const valor = new Date(iso);
+	return Number.isNaN(valor.getTime()) ? '' : formato.format(valor);
 }
+
+/** 14/12/2026 */
+export const formatarData = (iso: string) => comData(iso, data);
+
+/** 14/12 */
+export const formatarDiaMes = (iso: string) => comData(iso, diaMes);
+
+/** 14 de dez. de 2026 */
+export const formatarDataAbreviada = (iso: string) => comData(iso, dataAbreviada);
+
+/** 14 de dez., 10:30 */
+export const formatarDataHoraAbreviada = (iso: string) => comData(iso, dataHoraAbreviada);
+
+/** 14 de dezembro de 2026 às 10:30 */
+export const formatarDataHoraPorExtenso = (iso: string) => comData(iso, dataHoraPorExtenso);
+
+// ---------- Datas puras AAAA-MM-DD (sem fuso) ----------
+
+/** "2026-12-14" → 14/12/2026 */
+export function formatarDataDoDia(dia: string): string {
+	const [ano, mes, d] = dia.slice(0, 10).split('-');
+	return `${d}/${mes}/${ano}`;
+}
+
+/** "2026-12-14" → 14/12 */
+export function formatarDiaMesDoDia(dia: string): string {
+	const [, mes, d] = dia.slice(0, 10).split('-');
+	return `${d}/${mes}`;
+}
+
+// ---------- Rótulos ----------
 
 export const ROTULO_PAPEL: Record<string, string> = {
 	admin: 'Administrador',
