@@ -5,6 +5,7 @@
 		Botao,
 		Card,
 		EstadoVazio,
+		LinhaLista,
 		ModalConfirmacao
 	} from '#componentes/ui/index.ts';
 	import { useAlunosDisciplina } from '#hooks/use-alunos-disciplina.svelte.ts';
@@ -91,37 +92,37 @@
 	{:else}
 		<ul class="divide-y divide-line px-4 pb-2 sm:px-6">
 			{#each l.visiveis as aluno (aluno.usuario_id)}
-				<li class="flex min-h-14 items-center gap-3 py-2">
-					<div class="min-w-0 flex-1">
-						<p class="truncate text-sm font-medium text-ink">{aluno.nome}</p>
-						<p class="truncate text-xs text-ink-2">{aluno.email}</p>
+				<LinhaLista titulo={aluno.nome} descricao={aluno.email}>
+					{#snippet abaixo()}
 						<!-- No celular a data vai para baixo do e-mail, para o nome não sumir -->
 						<p class="mt-0.5 truncate text-xs text-ink-3 tabular-nums sm:hidden">{quando(aluno)}</p>
-					</div>
-					<span class="hidden text-xs text-ink-3 tabular-nums sm:inline">{quando(aluno)}</span>
-					{#if !aluno.ativa}<Badge class="max-sm:hidden">Removido</Badge>{/if}
-					{#if aluno.ativa}
-						<Botao
-							variante="ghost"
-							class="shrink-0 max-sm:h-11 max-sm:px-4 sm:h-9 sm:px-4"
-							carregando={l.ocupado === aluno.usuario_id}
-							aria-label={`Remover ${aluno.nome}`}
-							onclick={() => pedirRemocao(aluno)}
-						>
-							Remover
-						</Botao>
-					{:else}
-						<Botao
-							variante="secundario"
-							class="shrink-0 max-sm:h-11 max-sm:px-4 sm:h-9 sm:px-4"
-							carregando={l.ocupado === aluno.usuario_id}
-							aria-label={`Readmitir ${aluno.nome}`}
-							onclick={() => l.readmitir(aluno)}
-						>
-							Readmitir
-						</Botao>
-					{/if}
-				</li>
+					{/snippet}
+					{#snippet fim()}
+						<span class="hidden text-ink-3 sm:inline">{quando(aluno)}</span>
+						{#if !aluno.ativa}<Badge class="max-sm:hidden">Removido</Badge>{/if}
+						{#if aluno.ativa}
+							<Botao
+								variante="ghost"
+								class="max-sm:h-11 max-sm:px-4 sm:h-9 sm:px-4"
+								carregando={l.ocupado === aluno.usuario_id}
+								aria-label={`Remover ${aluno.nome}`}
+								onclick={() => pedirRemocao(aluno)}
+							>
+								Remover
+							</Botao>
+						{:else}
+							<Botao
+								variante="secundario"
+								class="max-sm:h-11 max-sm:px-4 sm:h-9 sm:px-4"
+								carregando={l.ocupado === aluno.usuario_id}
+								aria-label={`Readmitir ${aluno.nome}`}
+								onclick={() => l.readmitir(aluno)}
+							>
+								Readmitir
+							</Botao>
+						{/if}
+					{/snippet}
+				</LinhaLista>
 			{/each}
 		</ul>
 	{/if}

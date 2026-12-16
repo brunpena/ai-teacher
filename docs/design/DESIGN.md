@@ -167,7 +167,9 @@ Cores próprias do livro da seção 7.2, tiradas da paleta da marca. Só o compo
 - Donut aberto (arco de ~270°), espesso, com segmentos `chart-1`…`chart-4`; valor central em `ink`; legenda com pontos de 8px.
 - "Ver detalhes" em pílula `muted`.
  
-**ListCard** — linhas de 56px, divisor `line`, sem zebra, "Ver tudo" em pílula `muted`.
+**ListCard** — linhas de 56px, divisor `line`, sem zebra, "Ver tudo" em pílula `muted`. Toda linha de 56px com ícone, título e descrição usa a `LinhaLista` (`ui/linha-lista.svelte`): `fim` para o que fica à direita e `abaixo` para o que no celular desce para baixo do nome.
+
+**Abas** (`ui/abas.svelte`) — pílulas em faixa; quando não cabem, rolam na horizontal e a aba aberta vem para dentro da tela. Com `bordaABorda`, a faixa vai de borda a borda no mobile.
 
 **ListaFiltrada** (`ui/lista-filtrada.svelte`) — listas de gestão com filtro (membros, convites, disciplinas do admin): filtros em cima, `EstadoVazio` quando nada sobra e, com itens, card com o total (`aria-live`) e linhas com divisor `line` que empilham no mobile (dados em cima, ações embaixo). Lista nova desse tipo usa este componente.
  

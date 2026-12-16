@@ -396,6 +396,16 @@
 		{ rotulo: 'Materiais', href: '#materiais' },
 		{ rotulo: 'Tutor', href: '#tutor' }
 	];
+	// Mais abas do que cabem no celular: a faixa rola e a aberta vem para dentro da tela
+	const abasLongas = [
+		{ rotulo: 'Painel', href: '#painel' },
+		{ rotulo: 'Material do tutor', href: '#material' },
+		{ rotulo: 'Listas', href: '#listas' },
+		{ rotulo: 'Acompanhamento', href: '#acompanhamento' },
+		{ rotulo: 'Provas antigas', href: '#provas' },
+		{ rotulo: 'Tutor', href: '#tutor' },
+		{ rotulo: 'Acesso e alunos', href: '#acesso' }
+	];
 </script>
 
 <section
@@ -608,6 +618,7 @@
 			<LinhaLista titulo="Plano de ensino" icone="documento" href="#plano" />
 		</ListCard>
 		<Abas itens={abas} ativo="#painel" rotulo="Exemplo de abas" />
+		<Abas itens={abasLongas} ativo="#acesso" rotulo="Exemplo de abas que rolam" />
 	</div>
 
 	<div class="flex flex-col gap-3">

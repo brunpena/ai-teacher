@@ -1,24 +1,33 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { cn } from '#lib/classes.ts';
 	import Icone from './icone.svelte';
 	import type { NomeIcone } from './icones.ts';
 
 	/**
-	 * Linha de 56px de um `ListCard`. Com `href`, a linha inteira é um link.
-	 * `fim` é o conteúdo à direita (badge, data, número).
+	 * Linha de 56px de uma lista com divisor (`ListCard` e afins). Com `href`, a linha inteira é
+	 * um link.
+	 * - `fim`: conteúdo à direita (badge, data, número, ações).
+	 * - `abaixo`: conteúdo extra embaixo do título e da descrição (ex.: o que no celular desce
+	 *   da direita para não espremer o nome). Com ele, o ícone se alinha ao topo no mobile.
+	 * Abaixo de 360px o ícone some, para o título caber.
 	 */
 	let {
 		titulo,
 		descricao = null,
 		icone = null,
 		href = null,
-		fim
+		class: classe = '',
+		fim,
+		abaixo
 	}: {
 		titulo: string;
 		descricao?: string | null;
 		icone?: NomeIcone | null;
 		href?: string | null;
+		class?: string;
 		fim?: Snippet;
+		abaixo?: Snippet;
 	} = $props();
 
 	const base =
@@ -27,37 +36,44 @@
 
 {#snippet conteudo()}
 	{#if icone}
-		<span class="grid size-9 shrink-0 place-items-center rounded-tile bg-muted text-ink-2">
+		<span
+			class={[
+				'grid size-9 shrink-0 place-items-center rounded-tile bg-muted text-ink-2 max-[359px]:hidden',
+				abaixo && 'self-start max-md:mt-0.5 md:self-center'
+			]}
+		>
 			<Icone nome={icone} tamanho={18} />
 		</span>
 	{/if}
-	<span class="min-w-0 flex-1">
-		<span class="block truncate text-sm font-medium text-ink">{titulo}</span>
+	<div class="min-w-0 flex-1">
+		<p class="truncate text-sm font-medium text-ink" title={titulo}>{titulo}</p>
 		{#if descricao}
-			<span class="block truncate text-xs text-ink-2">{descricao}</span>
+			<p class="truncate text-xs text-ink-2 tabular-nums">{descricao}</p>
 		{/if}
-	</span>
+		{#if abaixo}{@render abaixo()}{/if}
+	</div>
 	{#if fim}
-		<span class="flex shrink-0 items-center gap-2 text-xs text-ink-2 tabular-nums">
+		<div class="flex shrink-0 items-center gap-2 text-xs text-ink-2 tabular-nums">
 			{@render fim()}
-		</span>
+		</div>
 	{/if}
 {/snippet}
 
-<li>
-	{#if href}
+{#if href}
+	<li>
 		<a
 			{href}
-			class={[
+			class={cn(
 				base,
-				'-mx-2 rounded-tile px-2 transition-colors duration-150 ease-out hover:bg-muted active:bg-muted'
-			]}
+				'-mx-2 rounded-tile px-2 transition-colors duration-150 ease-out hover:bg-muted active:bg-muted',
+				classe
+			)}
 		>
 			{@render conteudo()}
 		</a>
-	{:else}
-		<div class={base}>
-			{@render conteudo()}
-		</div>
-	{/if}
-</li>
+	</li>
+{:else}
+	<li class={cn(base, classe)}>
+		{@render conteudo()}
+	</li>
+{/if}

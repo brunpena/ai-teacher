@@ -6,19 +6,44 @@
 </script>
 
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { cn } from '#lib/classes.ts';
 	import { page } from '$app/state';
 
 	/**
 	 * Navegação por abas em pílula (links). O item ativo vem da URL: é o primeiro cujo
 	 * `href` é o caminho atual ou prefixo dele. `ativo` força a seleção (ex.: na rota /design).
+	 * Quando não cabem na tela, as abas rolam na horizontal e a aberta é trazida para dentro dela.
+	 * `bordaABorda`: no mobile a faixa vai de borda a borda da tela, para ficar claro que rola.
 	 */
 	let {
 		itens,
 		rotulo = 'Seções',
 		ativo = undefined,
+		bordaABorda = false,
 		class: classe = ''
-	}: { itens: ItemAba[]; rotulo?: string; ativo?: string; class?: string } = $props();
+	}: {
+		itens: ItemAba[];
+		rotulo?: string;
+		ativo?: string;
+		bordaABorda?: boolean;
+		class?: string;
+	} = $props();
+
+	let faixa = $state<HTMLElement>();
+
+	$effect(() => {
+		void page.url.pathname;
+		void ativo;
+		void tick().then(() => {
+			const aberta = faixa?.querySelector<HTMLElement>('[aria-current="page"]');
+			if (!faixa || !aberta || faixa.scrollWidth <= faixa.clientWidth) return;
+			faixa.scrollTo({
+				left: aberta.offsetLeft - (faixa.clientWidth - aberta.offsetWidth) / 2,
+				behavior: 'instant'
+			});
+		});
+	});
 
 	function estaAtivo(href: string): boolean {
 		if (ativo !== undefined) return ativo === href;
@@ -27,7 +52,17 @@
 	}
 </script>
 
-<nav aria-label={rotulo} class={cn('max-w-full overflow-x-auto [scrollbar-width:none]', classe)}>
+<nav
+	bind:this={faixa}
+	aria-label={rotulo}
+	class={cn(
+		// contain: a faixa não alarga o pai com a largura das abas; rola dentro dele
+		'max-w-full overflow-x-auto [contain:inline-size] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+		bordaABorda &&
+			'-mx-4 max-w-none px-4 min-[400px]:-mx-5 min-[400px]:px-5 md:mx-0 md:max-w-full md:px-0',
+		classe
+	)}
+>
 	<ul class="inline-flex gap-1 rounded-full border border-line bg-card p-1">
 		{#each itens as item (item.href)}
 			{@const selecionado = estaAtivo(item.href)}

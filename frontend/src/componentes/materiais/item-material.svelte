@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Badge, BotaoIcone, Icone } from '#componentes/ui/index.ts';
+	import { Badge, BotaoIcone, Icone, LinhaLista } from '#componentes/ui/index.ts';
 	import { formatarDataAbreviada, formatarTamanho } from '#lib/formatadores.ts';
 	import { ROTULO_STATUS, ROTULO_TIPO, estaNoDestino, ORDEM_DESTINOS } from '#lib/materiais.ts';
 	import type { Destino, Material } from '#tipos/materiais.ts';
@@ -44,19 +44,9 @@
 	);
 </script>
 
-<!--
-	Mesma linha de 56px da LinhaLista, com um ajuste para o celular: os destinos e o status
-	descem para baixo do título, e as ações ficam com alvo de toque de 44px.
--->
-<li class="flex min-h-14 items-center gap-3 py-2">
-	<span
-		class="grid size-9 shrink-0 place-items-center self-start rounded-tile bg-muted text-ink-2 max-md:mt-0.5 md:self-center"
-	>
-		<Icone nome="documento" tamanho={18} />
-	</span>
-	<div class="min-w-0 flex-1">
-		<p class="truncate text-sm font-medium text-ink" title={material.titulo}>{material.titulo}</p>
-		<p class="truncate text-xs text-ink-2 tabular-nums">{descricao}</p>
+<!-- No celular os destinos e o status descem para baixo do título; as ações ficam com 44px -->
+<LinhaLista titulo={material.titulo} {descricao} icone="documento">
+	{#snippet abaixo()}
 		{#if material.no_tutor && material.status === 'erro' && material.erro}
 			<p class="mt-1 flex items-start gap-1.5 text-xs text-ink">
 				<Icone nome="alerta" tamanho={14} class="mt-px shrink-0 text-danger" />
@@ -69,28 +59,30 @@
 				<DestinosMaterial {material} {atual} />
 			</div>
 		{/if}
-	</div>
-	<div class="hidden shrink-0 items-center gap-2 md:flex">
-		<DestinosMaterial {material} {atual} />
-		{#if mostrarStatus}{@render status()}{/if}
-	</div>
-	<div class="flex shrink-0 items-center gap-1 md:gap-2">
-		{#if onconfigurar}
+	{/snippet}
+	{#snippet fim()}
+		<div class="hidden items-center gap-2 md:flex">
+			<DestinosMaterial {material} {atual} />
+			{#if mostrarStatus}{@render status()}{/if}
+		</div>
+		<div class="flex items-center gap-1 md:gap-2">
+			{#if onconfigurar}
+				<BotaoIcone
+					icone="configuracoes"
+					rotulo="Onde {material.titulo} aparece"
+					class="max-md:size-11"
+					onclick={() => onconfigurar(material)}
+				/>
+			{/if}
 			<BotaoIcone
-				icone="configuracoes"
-				rotulo="Onde {material.titulo} aparece"
+				icone="fechar"
+				rotulo="Remover {material.titulo}"
 				class="max-md:size-11"
-				onclick={() => onconfigurar(material)}
+				onclick={() => onremover(material)}
 			/>
-		{/if}
-		<BotaoIcone
-			icone="fechar"
-			rotulo="Remover {material.titulo}"
-			class="max-md:size-11"
-			onclick={() => onremover(material)}
-		/>
-	</div>
-</li>
+		</div>
+	{/snippet}
+</LinhaLista>
 
 {#snippet status()}
 	<Badge {variante}>
