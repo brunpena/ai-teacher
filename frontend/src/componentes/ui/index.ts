@@ -17,6 +17,7 @@ export { default as Carregando } from './carregando.svelte';
 export { default as ConteinerToasts } from './conteiner-toasts.svelte';
 export { default as LinhaLista } from './linha-lista.svelte';
 export { default as ListCard } from './list-card.svelte';
+export { default as ListaFiltrada } from './lista-filtrada.svelte';
 export { default as Modal } from './modal.svelte';
 export { default as ModalConfirmacao } from './modal-confirmacao.svelte';
 export { default as StatCard } from './stat-card.svelte';

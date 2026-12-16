@@ -1,46 +1,36 @@
 import { escolasApi } from '#lib/api/escolas.ts';
-import { mensagemDoErro } from '#lib/api-client.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
 import type { ConvidarMembros, ConviteNaLista, ConvitesCriados } from '#tipos/index.ts';
+import { useAcao } from './use-acao.svelte.ts';
 
 /** Convites da escola: enviar (um ou lista colada), listar e reenviar (UC-08, RF-11, RF-12). */
 export function useConvites(inicial: () => ConviteNaLista[]) {
 	let convites = $state<ConviteNaLista[]>(inicial());
-	let enviando = $state(false);
-	let reenviando = $state<string | null>(null);
 	let resultado = $state<ConvitesCriados | null>(null);
+	const envio = useAcao<true>();
+	const reenvio = useAcao();
 
 	async function recarregar() {
 		convites = await escolasApi.listarConvites();
 	}
 
 	async function convidar(dados: ConvidarMembros): Promise<boolean> {
-		enviando = true;
-		try {
+		const desfecho = await envio.executar(true, async () => {
 			resultado = await escolasApi.convidar(dados);
 			await recarregar();
-			return true;
-		} catch (e) {
-			storeToast.erro(mensagemDoErro(e));
-			return false;
-		} finally {
-			enviando = false;
-		}
+		});
+		return desfecho.ok;
 	}
 
 	async function reenviar(id: string) {
-		reenviando = id;
-		try {
+		const desfecho = await reenvio.executar(id, async () => {
 			const enviado = await escolasApi.reenviarConvite(id);
 			await recarregar();
-			if (enviado.enviado) storeToast.sucesso('Convite reenviado.');
-			else
-				storeToast.erro('O convite foi renovado, mas o e-mail não saiu. Tente reenviar de novo.');
-		} catch (e) {
-			storeToast.erro(mensagemDoErro(e));
-		} finally {
-			reenviando = null;
-		}
+			return enviado;
+		});
+		if (!desfecho.ok) return;
+		if (desfecho.valor.enviado) storeToast.sucesso('Convite reenviado.');
+		else storeToast.erro('O convite foi renovado, mas o e-mail não saiu. Tente reenviar de novo.');
 	}
 
 	return {
@@ -48,10 +38,10 @@ export function useConvites(inicial: () => ConviteNaLista[]) {
 			return convites;
 		},
 		get enviando() {
-			return enviando;
+			return envio.ocupado !== null;
 		},
 		get reenviando() {
-			return reenviando;
+			return reenvio.ocupado;
 		},
 		get resultado() {
 			return resultado;

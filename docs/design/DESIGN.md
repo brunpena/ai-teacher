@@ -168,6 +168,8 @@ Cores próprias do livro da seção 7.2, tiradas da paleta da marca. Só o compo
 - "Ver detalhes" em pílula `muted`.
  
 **ListCard** — linhas de 56px, divisor `line`, sem zebra, "Ver tudo" em pílula `muted`.
+
+**ListaFiltrada** (`ui/lista-filtrada.svelte`) — listas de gestão com filtro (membros, convites, disciplinas do admin): filtros em cima, `EstadoVazio` quando nada sobra e, com itens, card com o total (`aria-live`) e linhas com divisor `line` que empilham no mobile (dados em cima, ações embaixo). Lista nova desse tipo usa este componente.
  
 **Botões** (iguais à identidade)
 - **Primário:** fundo `accent` (lime), texto `accent-ink`, pílula, seta → opcional.

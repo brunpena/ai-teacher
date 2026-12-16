@@ -1,7 +1,6 @@
 import { disciplinasApi } from '#lib/api/disciplinas.ts';
-import { mensagemDoErro } from '#lib/api-client.ts';
 import type { AlunoDisciplina } from '#tipos/index.ts';
-import { storeToast } from '#store/store-toast.svelte.ts';
+import { useAcao } from './use-acao.svelte.ts';
 
 export type FiltroAlunos = 'ativos' | 'removidos';
 
@@ -9,7 +8,7 @@ export type FiltroAlunos = 'ativos' | 'removidos';
 export function useAlunosDisciplina(disciplinaId: () => string, inicial: AlunoDisciplina[]) {
 	let alunos = $state<AlunoDisciplina[]>(inicial);
 	let filtro = $state<FiltroAlunos>('ativos');
-	let ocupado = $state<string | null>(null);
+	const acao = useAcao();
 	let erro = $state<string | null>(null);
 
 	const visiveis = $derived(alunos.filter((a) => a.ativa === (filtro === 'ativos')));
@@ -18,21 +17,26 @@ export function useAlunosDisciplina(disciplinaId: () => string, inicial: AlunoDi
 
 	async function alterar(aluno: AlunoDisciplina, remover: boolean) {
 		erro = null;
-		ocupado = aluno.usuario_id;
-		try {
-			const id = disciplinaId();
-			const novo = remover
-				? await disciplinasApi.removerAluno(id, aluno.usuario_id)
-				: await disciplinasApi.readmitirAluno(id, aluno.usuario_id);
+		const id = disciplinaId();
+		const desfecho = await acao.executar(
+			aluno.usuario_id,
+			() =>
+				remover
+					? disciplinasApi.removerAluno(id, aluno.usuario_id)
+					: disciplinasApi.readmitirAluno(id, aluno.usuario_id),
+			{
+				sucesso: (novo) =>
+					remover ? `${novo.nome} foi removido.` : `${novo.nome} foi readmitido.`,
+				padrao: 'Não foi possível concluir a ação.',
+				// O erro aparece no Aviso do card, perto da lista, e não num toast
+				aoErrar: (mensagem) => (erro = mensagem)
+			}
+		);
+		if (desfecho.ok) {
+			const novo = desfecho.valor;
 			alunos = alunos.map((a) => (a.usuario_id === novo.usuario_id ? novo : a));
-			storeToast.sucesso(remover ? `${novo.nome} foi removido.` : `${novo.nome} foi readmitido.`);
-			return true;
-		} catch (e) {
-			erro = mensagemDoErro(e, 'Não foi possível concluir a ação.');
-			return false;
-		} finally {
-			ocupado = null;
 		}
+		return desfecho.ok;
 	}
 
 	return {
@@ -49,7 +53,7 @@ export function useAlunosDisciplina(disciplinaId: () => string, inicial: AlunoDi
 			filtro = v;
 		},
 		get ocupado() {
-			return ocupado;
+			return acao.ocupado;
 		},
 		get erro() {
 			return erro;

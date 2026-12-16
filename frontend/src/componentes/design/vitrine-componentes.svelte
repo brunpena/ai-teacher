@@ -866,6 +866,10 @@
 			</Selecao>
 			<AreaTexto id="demo-area{sfx}" rotulo="Área de texto" dica="Uma dica abaixo do campo." />
 		</div>
+		<p class="text-xs text-ink-2">
+			ListaFiltrada: base das listas abaixo (membros, convites e disciplinas). Filtros em cima,
+			estado vazio com ✦, contador e linhas que empilham no mobile.
+		</p>
 		<ListaMembros
 			sufixoId={sfx}
 			membros={membrosDemo}

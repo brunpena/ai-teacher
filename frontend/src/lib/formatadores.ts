@@ -40,6 +40,11 @@ export function formatarNumero(valor: number | null | undefined): string {
 	return valor === null || valor === undefined ? '—' : numero.format(valor);
 }
 
+/** Quantidade com a palavra no singular ou no plural: "1 membro", "1.284 membros". */
+export function formatarContagem(quantidade: number, singular: string, plural: string): string {
+	return `${numero.format(quantidade)} ${quantidade === 1 ? singular : plural}`;
+}
+
 /** Fração de 0 a 1 como porcentagem inteira: 0,42 → "42%". */
 export function formatarPercentual(fracao: number): string {
 	return `${percentual.format(fracao * 100)}%`;

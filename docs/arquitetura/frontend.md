@@ -80,7 +80,7 @@ componente / página
 | `routes/` | Monta a página com componentes, carrega dados (`+page.server.ts`), define layouts | Regras de negócio grandes, componentes reutilizáveis |
 | `componentes/ui/` | Peças visuais genéricas, sem saber de domínio (botão, campo, card, modal) | Chamar API |
 | `componentes/<feature>/` | Componentes de uma funcionalidade (ex.: `chat/caixa-mensagem.svelte`) | Acessar `lib/server` |
-| `hooks/` | Estado + efeitos reaproveitáveis (ex.: `use-chat.svelte.ts` cuidando do streaming) | Markup |
+| `hooks/` | Estado + efeitos reaproveitáveis (ex.: `use-chat.svelte.ts` cuidando do streaming). Ações de tela (salvar, desativar, reenviar) passam por `useAcao` (`use-acao.svelte.ts`): estado de ocupado, toast de sucesso e erro num lugar só | Markup |
 | `store/` | Estado global de UI compartilhado entre telas (toast, sidebar, tema) | Dados do servidor que pertencem a uma página |
 | `tipos/` | Interfaces e tipos de domínio, espelhando os schemas `*Out` do backend | Lógica |
 | `lib/api/` | Uma função por endpoint do módulo, tipada com `tipos/` | Estado, UI |
