@@ -60,6 +60,7 @@
 		Card,
 		Carregando,
 		EstadoVazio,
+		Gaveta,
 		Icone,
 		LinhaLista,
 		ListCard,
@@ -79,6 +80,7 @@
 
 	let modalAberto = $state(false);
 	let modalConfirmacaoAberto = $state(false);
+	let gavetaAberta = $state(false);
 
 	const tutorExemplo = {
 		disciplina_id: 'exemplo',
@@ -609,12 +611,15 @@
 	</div>
 
 	<div class="flex flex-col gap-3">
-		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Modal, toasts e carregando</p>
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">
+			Modal, gaveta, toasts e carregando
+		</p>
 		<div class="flex flex-wrap items-center gap-3">
 			<Botao variante="secundario" onclick={() => (modalAberto = true)}>Abrir modal</Botao>
 			<Botao variante="secundario" onclick={() => (modalConfirmacaoAberto = true)}>
 				Abrir confirmação
 			</Botao>
+			<Botao variante="secundario" onclick={() => (gavetaAberta = true)}>Abrir gaveta</Botao>
 			<Botao variante="ghost" onclick={() => storeToast.sucesso('Tutor criado com sucesso!')}>
 				Disparar toast
 			</Botao>
@@ -640,6 +645,10 @@
 		>
 			As conversas continuam guardadas. Você pode readmitir o aluno depois.
 		</ModalConfirmacao>
+		<!-- Gaveta: painel lateral (menu do mobile, conversas do chat); fecha pelo ✕, fundo, Esc ou arrasto -->
+		<Gaveta bind:aberta={gavetaAberta} titulo="Conversas">
+			<p class="text-sm text-ink-2">O conteúdo da gaveta entra aqui.</p>
+		</Gaveta>
 		<div class="flex flex-col gap-2">
 			<Toast tipo="sucesso" mensagem="Tutor criado com sucesso!" onfechar={() => {}} />
 			<Toast tipo="erro" mensagem="Não foi possível enviar o arquivo." onfechar={() => {}} />

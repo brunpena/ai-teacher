@@ -197,7 +197,7 @@ Detalhes, medidas e animações em [MOBILE.md](MOBILE.md). Resumo:
 
 - **Tela cheia:** sem moldura `surface`; fundo `canvas` de borda a borda, conteúdo numa coluna centralizada de até 680px.
 - **Barra superior flutuante** (56px, `canvas` 80% + blur, divisor `line` ao rolar): à esquerda a **bolinha** (círculo de 44px, `card`, borda `line`, `shadow-card`, ícone de menu `ink`); no centro o título da página (aparece ao rolar, ou fixo no chat); à direita a ação da página (ex.: nova conversa).
-- **Gaveta lateral** (`<dialog>`, `card-raised`, largura `min(85vw, 320px)`, raio `22px` à direita): marca, itens do papel (linhas de 48px, ativo `strong`/`strong-ink`), a seção emprestada pela página (conversas do chat) e, no rodapé, conta, tema e sair. Entra pela esquerda em 280ms (`cubic-bezier(0.32, 0.72, 0, 1)`), fecha em 220ms; fundo `ink` a 40%. Fecha pelo ✕, toque no fundo, Esc/voltar, arrasto para a esquerda ou ao navegar.
+- **Gaveta lateral** (`<dialog>`, `card-raised`, largura `min(85vw, 320px)`, raio `22px` à direita): marca, itens do papel (linhas de 48px, ativo `strong`/`strong-ink`), a seção emprestada pela página (conversas do chat) e, no rodapé, conta, tema e sair. Entra pela esquerda em 280ms (`cubic-bezier(0.32, 0.72, 0, 1)`), fecha em 220ms; fundo `ink` a 40%. Fecha pelo ✕, toque no fundo, Esc/voltar, arrasto para a esquerda ou ao navegar. Toda gaveta lateral usa a `Gaveta` (`ui/gaveta.svelte`): a de navegação e a de conversas do chat no tablet.
 - **Modais** viram folhas que sobem de baixo, com alça `line`.
 
 ### 7.2 Avatar do tutor (livro)

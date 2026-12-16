@@ -432,3 +432,8 @@ export function useChat(opcoes: {
 }
 
 export type Chat = ReturnType<typeof useChat>;
+
+/** Por que não dá para perguntar agora: o bloqueio da página ou o limite diário de mensagens. */
+export function motivoBloqueio(chat: Chat, bloqueio: string | null): string | null {
+	return bloqueio ?? (chat.limite ? 'Limite diário atingido.' : null);
+}

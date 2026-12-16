@@ -8,6 +8,7 @@ export { default as CaixaMarcacao } from './caixa-marcacao.svelte';
 export { default as Campo } from './campo.svelte';
 export { default as EmConstrucao } from './em-construcao.svelte';
 export { default as EstadoVazio } from './estado-vazio.svelte';
+export { default as Gaveta } from './gaveta.svelte';
 export { default as Icone } from './icone.svelte';
 export { default as Abas } from './abas.svelte';
 export type { ItemAba } from './abas.svelte';

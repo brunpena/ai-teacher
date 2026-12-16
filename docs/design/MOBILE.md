@@ -58,7 +58,7 @@ Princípios:
 
 ## 3. A gaveta lateral (sidebar)
 
-Tocar na bolinha abre a gaveta, que reúne o que hoje está no IconRail **e** na lista de conversas (`gaveta-conversas.svelte`) num lugar só.
+Tocar na bolinha abre a gaveta, que reúne o que hoje está no IconRail **e** na lista de conversas num lugar só.
 
 ```
 ┌──────────────────────────┬──────┐
@@ -105,7 +105,7 @@ Tocar na bolinha abre a gaveta, que reúne o que hoje está no IconRail **e** na
 
 ### 3.3 Acessibilidade
 
-- Continua no `<dialog>` nativo, como a `gaveta-conversas` já faz: foco preso, Esc fecha, página inerte por trás.
+- Usa a `Gaveta` (`componentes/ui/gaveta.svelte`), sobre o `<dialog>` nativo: foco preso, Esc fecha, página inerte por trás. A mesma base serve a gaveta de conversas do chat no tablet.
 - A bolinha tem `aria-label="Abrir menu"`, `aria-expanded` e `aria-controls` apontando para a gaveta. Ao fechar, o foco volta para ela.
 - Toda área tocável tem no mínimo 44×44px.
 
@@ -174,7 +174,7 @@ Nenhuma cor nova: tudo usa os tokens do DESIGN.md e funciona nos dois temas (no 
 ## 7. Onde está no código
 
 - `componentes/layout/app-shell.svelte`: abaixo de `md`, sem moldura e com a coluna centralizada; monta a barra e a gaveta.
-- `componentes/layout/barra-superior-mobile.svelte`, `botao-menu.svelte` (a bolinha) e `gaveta-navegacao.svelte`.
+- `componentes/layout/barra-superior-mobile.svelte`, `botao-menu.svelte` (a bolinha) e `gaveta-navegacao.svelte` (conteúdo da gaveta, sobre a `ui/gaveta.svelte`, que tem a moldura, as animações e o arrasto para fechar).
 - `store/store-navegacao-mobile.svelte.ts`: gaveta aberta, título da barra e o que a página empresta (`registrar({ secao, acao })`).
 - `componentes/layout/icon-rail.svelte`: só do `md` para cima. `componentes/layout/page-header.svelte`: passa o título para a barra; prop `compacto` para o chat.
 - `componentes/chat/*`: chat em tela cheia, caixa presa embaixo, bolhas do mobile. A `gaveta-conversas.svelte` continua só entre `md` e `lg`.
