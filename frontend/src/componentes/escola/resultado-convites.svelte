@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Badge, Botao, Card, Icone } from '#componentes/ui/index.ts';
+	import { Badge, Botao, CabecalhoCard, Card, Icone } from '#componentes/ui/index.ts';
 	import type { ConvitesCriados, MotivoRecusa } from '#tipos/index.ts';
 
 	/**
@@ -31,13 +31,16 @@
 
 <Card class="max-sm:p-4">
 	<div class="flex flex-col gap-3">
-		<div class="flex items-start justify-between gap-3">
-			<div class="min-w-0">
-				<h2 class="text-[15px] font-semibold text-ink">Resultado do envio</h2>
-				<p class="mt-0.5 text-xs text-ink-2 tabular-nums" role="status">{resumo}</p>
-			</div>
-			<Botao variante="ghost" class="h-11 shrink-0 px-4 sm:h-9" onclick={onfechar}>Fechar</Botao>
-		</div>
+		<CabecalhoCard
+			titulo="Resultado do envio"
+			subtitulo={resumo}
+			subtituloAoVivo
+			class="flex-nowrap"
+		>
+			{#snippet acoes()}
+				<Botao variante="ghost" class="h-11 shrink-0 px-4 sm:h-9" onclick={onfechar}>Fechar</Botao>
+			{/snippet}
+		</CabecalhoCard>
 		<ul class="divide-y divide-line" aria-label="Resultado por e-mail">
 			{#each resultado.convidados as c (c.id)}
 				<li class="flex flex-col gap-1.5 py-3">

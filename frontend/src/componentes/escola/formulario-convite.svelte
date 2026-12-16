@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { AreaTexto, Botao, Card, Selecao } from '#componentes/ui/index.ts';
+	import { AreaTexto, Botao, CabecalhoCard, Card, Selecao } from '#componentes/ui/index.ts';
 	import type { ConvidarMembros, PapelConvidado } from '#tipos/index.ts';
 
 	/**
@@ -45,7 +45,7 @@
 
 <Card class="max-sm:p-4">
 	<form onsubmit={enviar} class="flex flex-col gap-4" novalidate>
-		<h2 class="text-[15px] font-semibold text-ink">Novo convite</h2>
+		<CabecalhoCard titulo="Novo convite" />
 		<AreaTexto
 			id="convite-emails{sufixoId}"
 			rotulo="E-mails"
@@ -70,9 +70,7 @@
 				{quantidade}
 				{quantidade === 1 ? 'e-mail' : 'e-mails'}
 			</p>
-			<Botao type="submit" class="max-sm:w-full" carregando={enviando} seta>
-				Enviar convites
-			</Botao>
+			<Botao type="submit" class="max-sm:w-full" carregando={enviando} seta>Enviar convites</Botao>
 		</div>
 	</form>
 </Card>

@@ -14,6 +14,7 @@ export { default as Abas } from './abas.svelte';
 export type { ItemAba } from './abas.svelte';
 export { default as Badge } from './badge.svelte';
 export { default as Card } from './card.svelte';
+export { default as CabecalhoCard } from './cabecalho-card.svelte';
 export { default as Carregando } from './carregando.svelte';
 export { default as ConteinerToasts } from './conteiner-toasts.svelte';
 export { default as LinhaLista } from './linha-lista.svelte';

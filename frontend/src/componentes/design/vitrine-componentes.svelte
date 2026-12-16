@@ -55,6 +55,7 @@
 		Badge,
 		Botao,
 		BotaoIcone,
+		CabecalhoCard,
 		CaixaMarcacao,
 		Campo,
 		Card,
@@ -582,8 +583,11 @@
 			/>
 			<StatCard titulo="Materiais" valor="12" icone="documento" tom="accent" meta="2 pendentes" />
 			<Card interativo>
-				<p class="text-[15px] font-semibold text-ink">Card interativo</p>
-				<p class="mt-1 text-sm text-ink-2">A sombra aumenta no hover.</p>
+				<CabecalhoCard titulo="Card interativo" subtitulo="A sombra aumenta no hover.">
+					{#snippet acoes()}
+						<Badge variante="primary">CabecalhoCard</Badge>
+					{/snippet}
+				</CabecalhoCard>
 			</Card>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">

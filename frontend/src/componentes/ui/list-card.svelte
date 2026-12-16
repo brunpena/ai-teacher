@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import CabecalhoCard from './cabecalho-card.svelte';
 	import Card from './card.svelte';
 
 	/**
@@ -24,22 +25,18 @@
 </script>
 
 <Card semPadding class={classe}>
-	<header class="flex items-start justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
-		<div class="min-w-0">
-			<h3 class="text-[15px] font-semibold text-ink">{titulo}</h3>
-			{#if subtitulo}
-				<p class="mt-0.5 text-xs text-ink-2">{subtitulo}</p>
+	<CabecalhoCard {titulo} {subtitulo} nivel={3} class="flex-nowrap px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
+		{#snippet acoes()}
+			{#if verTudoHref}
+				<a
+					href={verTudoHref}
+					class="relative shrink-0 rounded-full bg-muted px-3.5 py-1.5 text-xs font-medium whitespace-nowrap text-ink-2 transition-colors duration-150 ease-out after:absolute after:-inset-2 after:rounded-full hover:bg-line hover:text-ink focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
+				>
+					{verTudoRotulo}
+				</a>
 			{/if}
-		</div>
-		{#if verTudoHref}
-			<a
-				href={verTudoHref}
-				class="relative shrink-0 rounded-full bg-muted px-3.5 py-1.5 text-xs font-medium whitespace-nowrap text-ink-2 transition-colors duration-150 ease-out after:absolute after:-inset-2 after:rounded-full hover:bg-line hover:text-ink focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
-			>
-				{verTudoRotulo}
-			</a>
-		{/if}
-	</header>
+		{/snippet}
+	</CabecalhoCard>
 	<ul class="divide-y divide-line px-4 pb-2 sm:px-6">
 		{@render children()}
 	</ul>

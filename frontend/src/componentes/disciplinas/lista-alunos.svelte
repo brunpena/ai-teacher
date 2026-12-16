@@ -3,6 +3,7 @@
 		Aviso,
 		Badge,
 		Botao,
+		CabecalhoCard,
 		Card,
 		EstadoVazio,
 		LinhaLista,
@@ -46,34 +47,34 @@
 </script>
 
 <Card semPadding>
-	<header class="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
-		<div class="min-w-0">
-			<h2 class="text-[15px] font-semibold text-ink">Alunos</h2>
-			<p class="mt-0.5 text-xs text-ink-2">
-				Quem foi removido perde o acesso ao tutor; as conversas ficam guardadas.
-			</p>
-		</div>
-		<div
-			role="group"
-			aria-label="Filtrar alunos"
-			class="flex gap-1 rounded-full bg-muted p-1 max-sm:w-full"
-		>
-			{#each filtros as f (f.valor)}
-				<button
-					type="button"
-					aria-pressed={l.filtro === f.valor}
-					onclick={() => (l.filtro = f.valor)}
-					class={[
-						'inline-flex h-11 items-center justify-center rounded-full px-4 text-sm font-medium whitespace-nowrap tabular-nums transition-colors duration-150 ease-out max-sm:flex-1 sm:h-8 sm:px-3.5 sm:text-xs',
-						'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
-						l.filtro === f.valor ? 'bg-strong text-strong-ink' : 'text-ink-2 hover:text-ink'
-					]}
-				>
-					{f.rotulo}
-				</button>
-			{/each}
-		</div>
-	</header>
+	<CabecalhoCard
+		titulo="Alunos"
+		subtitulo="Quem foi removido perde o acesso ao tutor; as conversas ficam guardadas."
+		class="items-center px-4 pt-4 pb-3 sm:px-6 sm:pt-6"
+	>
+		{#snippet acoes()}
+			<div
+				role="group"
+				aria-label="Filtrar alunos"
+				class="flex gap-1 rounded-full bg-muted p-1 max-sm:w-full"
+			>
+				{#each filtros as f (f.valor)}
+					<button
+						type="button"
+						aria-pressed={l.filtro === f.valor}
+						onclick={() => (l.filtro = f.valor)}
+						class={[
+							'inline-flex h-11 items-center justify-center rounded-full px-4 text-sm font-medium whitespace-nowrap tabular-nums transition-colors duration-150 ease-out max-sm:flex-1 sm:h-8 sm:px-3.5 sm:text-xs',
+							'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+							l.filtro === f.valor ? 'bg-strong text-strong-ink' : 'text-ink-2 hover:text-ink'
+						]}
+					>
+						{f.rotulo}
+					</button>
+				{/each}
+			</div>
+		{/snippet}
+	</CabecalhoCard>
 
 	{#if l.erro}
 		<div class="px-4 pb-3 sm:px-6"><Aviso>{l.erro}</Aviso></div>
