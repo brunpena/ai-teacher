@@ -193,6 +193,8 @@ class IAFalsa:
     async def chat(self, mensagens, *, uso: UsoTokens | None = None, **_):
         if uso is not None:
             uso.tokens_entrada, uso.tokens_saida = 20, 5
+        if mensagens[0]["content"] == chat_service.PROMPT_ESCOPO:
+            return '{"decisao": "permitir"}'  # checagem de escopo (UC-18), em paralelo com a busca
         if mensagens[0]["content"] == chat_service.PROMPT_ASSUNTO:
             return '{"assunto": "lacos de repeticao"}'
         return json.dumps(self.classificacoes.pop(0))

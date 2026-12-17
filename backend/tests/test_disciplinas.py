@@ -404,7 +404,9 @@ def test_trocar_senha(client, dados):
     assert definida.json()["senha_acesso"] == "turma2027"
     curta = client.post(url, json={"senha": "abc"}, headers=_h(dados, "prof-a"))
     assert curta.status_code == 400 and curta.json()["code"] == "SENHA_CURTA"
-    assert client.post(url, json={}, headers=_h(dados, "prof2-a")).status_code == 403
+    # Professor de outra disciplina: o SELECT ... FOR UPDATE passa pela policy de UPDATE da
+    # migration 0006, a linha não aparece para ele e a troca vira 404 (nada é alterado)
+    assert client.post(url, json={}, headers=_h(dados, "prof2-a")).status_code == 404
 
     client.post(f"/disciplinas/{disciplina['id']}/arquivar", headers=_h(dados, "admin-a"))
     assert client.post(url, json={}, headers=_h(dados, "prof-a")).json()["code"] == "DISCIPLINA_ARQUIVADA"
