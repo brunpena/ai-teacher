@@ -1,17 +1,16 @@
 <script lang="ts">
 	import {
-		Abas,
 		Aviso,
 		Badge,
 		Botao,
 		CabecalhoCard,
 		Card,
 		EstadoVazio,
-		Modal
+		LinhaLista,
+		ModalConfirmacao
 	} from '#componentes/ui/index.ts';
-	import type { FiltroAlunos } from '#hooks/use-alunos-disciplina.svelte.ts';
-	import { formatarData } from '#lib/formatadores.ts';
 	import { useAlunosDisciplina } from '#hooks/use-alunos-disciplina.svelte.ts';
+	import { formatarData } from '#lib/formatadores.ts';
 	import type { AlunoDisciplina } from '#tipos/index.ts';
 
 	/** Alunos da disciplina, com remover (com confirmação) e readmitir (RF-45). */
@@ -42,8 +41,8 @@
 			? `Entrou em ${formatarData(aluno.entrou_em)}`
 			: `Removido em ${formatarData(aluno.removida_em ?? aluno.entrou_em)}`;
 	const filtros = $derived([
-		{ valor: 'ativos', rotulo: `Ativos (${l.totalAtivos})` },
-		{ valor: 'removidos', rotulo: `Removidos (${l.totalRemovidos})` }
+		{ valor: 'ativos' as const, rotulo: `Ativos (${l.totalAtivos})` },
+		{ valor: 'removidos' as const, rotulo: `Removidos (${l.totalRemovidos})` }
 	]);
 </script>
 
@@ -54,15 +53,26 @@
 		class="items-center px-4 pt-4 pb-3 sm:px-6 sm:pt-6"
 	>
 		{#snippet acoes()}
-			<Abas
-				itens={filtros}
-				ativo={l.filtro}
-				onselecionar={(v) => (l.filtro = v as FiltroAlunos)}
-				rotulo="Filtrar alunos"
-				fundo="muted"
-				cheia
-				class="max-sm:w-full"
-			/>
+			<div
+				role="group"
+				aria-label="Filtrar alunos"
+				class="flex gap-1 rounded-full bg-muted p-1 max-sm:w-full"
+			>
+				{#each filtros as f (f.valor)}
+					<button
+						type="button"
+						aria-pressed={l.filtro === f.valor}
+						onclick={() => (l.filtro = f.valor)}
+						class={[
+							'inline-flex h-11 items-center justify-center rounded-full px-4 text-sm font-medium whitespace-nowrap tabular-nums transition-colors duration-150 ease-out max-sm:flex-1 sm:h-8 sm:px-3.5 sm:text-xs',
+							'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
+							l.filtro === f.valor ? 'bg-strong text-strong-ink' : 'text-ink-2 hover:text-ink'
+						]}
+					>
+						{f.rotulo}
+					</button>
+				{/each}
+			</div>
 		{/snippet}
 	</CabecalhoCard>
 
@@ -83,49 +93,49 @@
 	{:else}
 		<ul class="divide-y divide-line px-4 pb-2 sm:px-6">
 			{#each l.visiveis as aluno (aluno.usuario_id)}
-				<li class="flex min-h-14 items-center gap-3 py-2">
-					<div class="min-w-0 flex-1">
-						<p class="truncate text-sm font-medium text-ink">{aluno.nome}</p>
-						<p class="truncate text-xs text-ink-2">{aluno.email}</p>
+				<LinhaLista titulo={aluno.nome} descricao={aluno.email}>
+					{#snippet abaixo()}
 						<!-- No celular a data vai para baixo do e-mail, para o nome não sumir -->
 						<p class="mt-0.5 truncate text-xs text-ink-3 tabular-nums sm:hidden">{quando(aluno)}</p>
-					</div>
-					<span class="hidden text-xs text-ink-3 tabular-nums sm:inline">{quando(aluno)}</span>
-					{#if !aluno.ativa}<Badge class="max-sm:hidden">Removido</Badge>{/if}
-					{#if aluno.ativa}
-						<Botao
-							variante="ghost"
-							class="shrink-0 max-sm:h-11 max-sm:px-4 sm:h-9 sm:px-4"
-							carregando={l.ocupado === aluno.usuario_id}
-							aria-label={`Remover ${aluno.nome}`}
-							onclick={() => pedirRemocao(aluno)}
-						>
-							Remover
-						</Botao>
-					{:else}
-						<Botao
-							variante="secundario"
-							class="shrink-0 max-sm:h-11 max-sm:px-4 sm:h-9 sm:px-4"
-							carregando={l.ocupado === aluno.usuario_id}
-							aria-label={`Readmitir ${aluno.nome}`}
-							onclick={() => l.readmitir(aluno)}
-						>
-							Readmitir
-						</Botao>
-					{/if}
-				</li>
+					{/snippet}
+					{#snippet fim()}
+						<span class="hidden text-ink-3 sm:inline">{quando(aluno)}</span>
+						{#if !aluno.ativa}<Badge class="max-sm:hidden">Removido</Badge>{/if}
+						{#if aluno.ativa}
+							<Botao
+								variante="ghost"
+								class="max-sm:h-11 max-sm:px-4 sm:h-9 sm:px-4"
+								carregando={l.ocupado === aluno.usuario_id}
+								aria-label={`Remover ${aluno.nome}`}
+								onclick={() => pedirRemocao(aluno)}
+							>
+								Remover
+							</Botao>
+						{:else}
+							<Botao
+								variante="secundario"
+								class="max-sm:h-11 max-sm:px-4 sm:h-9 sm:px-4"
+								carregando={l.ocupado === aluno.usuario_id}
+								aria-label={`Readmitir ${aluno.nome}`}
+								onclick={() => l.readmitir(aluno)}
+							>
+								Readmitir
+							</Botao>
+						{/if}
+					{/snippet}
+				</LinhaLista>
 			{/each}
 		</ul>
 	{/if}
 </Card>
 
-<Modal
+<ModalConfirmacao
 	bind:aberto={modalAberto}
 	titulo="Remover aluno?"
 	descricao={confirmando ? `${confirmando.nome} deixa de acessar o tutor desta disciplina.` : null}
-	acao={{ rotulo: 'Remover aluno', carregando: l.ocupado !== null, onclick: confirmarRemocao }}
+	rotuloConfirmar="Remover aluno"
+	carregando={l.ocupado !== null}
+	onconfirmar={confirmarRemocao}
 >
-	<p class="text-sm text-ink-2">
-		As conversas continuam guardadas. Você pode readmitir o aluno depois.
-	</p>
-</Modal>
+	As conversas continuam guardadas. Você pode readmitir o aluno depois.
+</ModalConfirmacao>

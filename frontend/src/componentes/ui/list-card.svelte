@@ -6,12 +6,10 @@
 	/**
 	 * Card de lista (DESIGN.md, seção 7): título, "Ver tudo" em pílula `muted` e linhas
 	 * (`LinhaLista`) de 56px separadas por divisor `line`, sem zebra.
-	 * Sem `titulo`, mostra só a `contagem` (ex.: "3 membros"), anunciada quando um filtro muda.
 	 */
 	let {
 		titulo = null,
 		subtitulo = null,
-		contagem = null,
 		verTudoHref = null,
 		verTudoRotulo = 'Ver tudo',
 		class: classe = '',
@@ -19,7 +17,6 @@
 	}: {
 		titulo?: string | null;
 		subtitulo?: string | null;
-		contagem?: string | null;
 		verTudoHref?: string | null;
 		verTudoRotulo?: string;
 		class?: string;
@@ -29,7 +26,12 @@
 
 <Card semPadding class={classe}>
 	{#if titulo}
-		<CabecalhoCard {titulo} {subtitulo} nivel={3} class="px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
+		<CabecalhoCard
+			{titulo}
+			{subtitulo}
+			nivel={3}
+			class="flex-nowrap px-4 pt-4 pb-3 sm:px-6 sm:pt-6"
+		>
 			{#snippet acoes()}
 				{#if verTudoHref}
 					<a
@@ -41,9 +43,6 @@
 				{/if}
 			{/snippet}
 		</CabecalhoCard>
-	{/if}
-	{#if contagem}
-		<p class="px-4 pt-4 text-xs text-ink-2 tabular-nums sm:px-6" aria-live="polite">{contagem}</p>
 	{/if}
 	<ul class="divide-y divide-line px-4 pb-2 sm:px-6">
 		{@render children()}

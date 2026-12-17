@@ -1,5 +1,4 @@
-import { error } from '@sveltejs/kit';
-import { chamarApi } from '#lib/server/api.ts';
+import { lerDaApi } from '#lib/server/api.ts';
 import type { DisciplinaDetalhe } from '#tipos/index.ts';
 import type { LayoutServerLoad } from './$types';
 
@@ -8,9 +7,9 @@ import type { LayoutServerLoad } from './$types';
  * só roda este load de novo quando o `id` muda, então trocar de aba não chama a API de novo.
  * As abas que precisam do nome ou do estado (painel, testar) leem `data.disciplina`.
  */
-export const load: LayoutServerLoad = async (event) => {
-	const resposta = await chamarApi(event, `/disciplinas/${event.params.id}`);
-	if ([403, 404, 422].includes(resposta.status)) error(404, 'Disciplina não encontrada.');
-	if (!resposta.ok) error(resposta.status, 'Não foi possível abrir a disciplina.');
-	return { disciplina: (await resposta.json()) as DisciplinaDetalhe };
-};
+export const load: LayoutServerLoad = async (event) => ({
+	disciplina: await lerDaApi<DisciplinaDetalhe>(event, `/disciplinas/${event.params.id}`, {
+		padrao: 'Não foi possível abrir a disciplina.',
+		naoEncontrado: 'Disciplina não encontrada.'
+	})
+});

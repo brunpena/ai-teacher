@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { Chat } from '#hooks/use-chat.svelte.ts';
+	import { motivoBloqueio, type Chat } from '#hooks/use-chat.svelte.ts';
 	import Aviso from '#componentes/ui/aviso.svelte';
 	import BotaoIcone from '#componentes/ui/botao-icone.svelte';
 	import Carregando from '#componentes/ui/carregando.svelte';
 	import AvatarAivo from './avatar-aivo.svelte';
-	import CaixaMensagem from './caixa-mensagem.svelte';
 	import ListaMensagens from './lista-mensagens.svelte';
+	import RodapeChat from './rodape-chat.svelte';
 
 	/**
 	 * O aivo no canto, ao lado de uma lista ou material aberto (UC-27). Usa o mesmo hook do
@@ -32,20 +32,12 @@
 		onfechar?: () => void;
 	} = $props();
 
-	let texto = $state('');
-	let caixa = $state<{ focar: () => void }>();
-	const motivo = $derived(bloqueio ?? (chat.limite ? 'Limite diário atingido.' : null));
-
-	async function enviar(valor: string) {
-		texto = '';
-		const aceita = await chat.enviar(valor);
-		if (!aceita && !texto) texto = valor;
-		caixa?.focar();
-	}
+	let rodape = $state<{ enviar: (valor: string) => Promise<void>; focar: () => void }>();
+	const motivo = $derived(motivoBloqueio(chat, bloqueio));
 
 	function nova() {
 		chat.novaConversa();
-		caixa?.focar();
+		rodape?.focar();
 	}
 </script>
 
@@ -89,7 +81,7 @@
 							<button
 								type="button"
 								class="w-full rounded-tile border border-line bg-lavender-soft px-3 py-2 text-left text-sm text-ink transition-colors duration-150 ease-out hover:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
-								onclick={() => void enviar(sugestao)}
+								onclick={() => void rodape?.enviar(sugestao)}
 							>
 								{sugestao}
 							</button>
@@ -110,22 +102,5 @@
 		/>
 	{/if}
 
-	<p class="sr-only" aria-live="polite">{chat.anunciado}</p>
-
-	{#if chat.limite}
-		<Aviso tipo="info">{chat.limite.mensagem}</Aviso>
-	{:else if chat.erro}
-		<Aviso>{chat.erro}</Aviso>
-	{/if}
-
-	<CaixaMensagem
-		bind:this={caixa}
-		bind:valor={texto}
-		gerando={chat.gerando}
-		desabilitado={!!motivo}
-		motivoDesabilitado={motivo}
-		placeholder="Pergunte sobre este arquivo…"
-		onenviar={enviar}
-		oncancelar={chat.cancelar}
-	/>
+	<RodapeChat bind:this={rodape} {chat} {bloqueio} placeholder="Pergunte sobre este arquivo…" />
 </section>

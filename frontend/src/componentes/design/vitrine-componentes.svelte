@@ -56,20 +56,21 @@
 		Badge,
 		Botao,
 		BotaoIcone,
+		CabecalhoCard,
 		CaixaMarcacao,
 		Campo,
-		CabecalhoCard,
 		Card,
 		CardLink,
 		Carregando,
 		EstadoVazio,
+		Gaveta,
 		Icone,
-		LinhaGerenciavel,
 		LinhaLista,
 		MensagemErro,
 		TileIcone,
 		ListCard,
 		Modal,
+		ModalConfirmacao,
 		Selecao,
 		StatCard,
 		Toast
@@ -84,6 +85,8 @@
 
 	let modalAberto = $state(false);
 	let filtroDemo = $state('ativos');
+	let modalConfirmacaoAberto = $state(false);
+	let gavetaAberta = $state(false);
 
 	const tutorExemplo = {
 		disciplina_id: 'exemplo',
@@ -399,6 +402,16 @@
 		{ rotulo: 'Listas', href: '#listas', icone: 'lista' },
 		{ rotulo: 'Tutor', href: '#tutor', icone: 'tutor' }
 	];
+	// Mais abas do que cabem no celular: a faixa rola e a aberta vem para dentro da tela
+	const abasLongas = [
+		{ rotulo: 'Painel', href: '#painel' },
+		{ rotulo: 'Material do tutor', href: '#material' },
+		{ rotulo: 'Listas', href: '#listas' },
+		{ rotulo: 'Acompanhamento', href: '#acompanhamento' },
+		{ rotulo: 'Provas antigas', href: '#provas' },
+		{ rotulo: 'Tutor', href: '#tutor' },
+		{ rotulo: 'Acesso e alunos', href: '#acesso' }
+	];
 </script>
 
 <section
@@ -575,8 +588,11 @@
 			/>
 			<StatCard titulo="Materiais" valor="12" icone="material" tom="accent" meta="2 pendentes" />
 			<Card interativo>
-				<p class="text-[15px] font-semibold text-ink">Card interativo</p>
-				<p class="mt-1 text-sm text-ink-2">A sombra aumenta no hover.</p>
+				<CabecalhoCard titulo="Card interativo" subtitulo="A sombra aumenta no hover.">
+					{#snippet acoes()}
+						<Badge variante="primary">CabecalhoCard</Badge>
+					{/snippet}
+				</CabecalhoCard>
 			</Card>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
@@ -617,34 +633,6 @@
 			rotulo="Abas como filtro"
 			fundo="muted"
 		/>
-		<ListCard contagem="2 membros">
-			<LinhaGerenciavel>
-				{#snippet principal()}
-					<p class="truncate text-sm font-medium text-ink">Ana Souza</p>
-					<p class="truncate text-xs text-ink-2">ana@escola.edu.br</p>
-				{/snippet}
-				{#snippet selos()}
-					<Badge variante="primary">Professor</Badge>
-					<Badge variante="accent">Ativo</Badge>
-				{/snippet}
-				{#snippet acao()}
-					<Botao variante="secundario" class="h-11 px-4 sm:h-9">Desativar</Botao>
-				{/snippet}
-			</LinhaGerenciavel>
-			<LinhaGerenciavel>
-				{#snippet principal()}
-					<p class="truncate text-sm font-medium text-ink">Bruno Lima</p>
-					<p class="truncate text-xs text-ink-2">bruno@escola.edu.br</p>
-				{/snippet}
-				{#snippet selos()}
-					<Badge variante="primary">Aluno</Badge>
-					<Badge>Inativo</Badge>
-				{/snippet}
-				{#snippet acao()}
-					<Botao variante="secundario" class="h-11 px-4 sm:h-9">Reativar</Botao>
-				{/snippet}
-			</LinhaGerenciavel>
-		</ListCard>
 	</div>
 
 	<div class="flex flex-col gap-3">
@@ -674,12 +662,19 @@
 			</CardLink>
 		</div>
 		<MensagemErro>O convite foi criado, mas o e-mail não saiu.</MensagemErro>
+		<Abas itens={abasLongas} ativo="#acesso" rotulo="Exemplo de abas que rolam" />
 	</div>
 
 	<div class="flex flex-col gap-3">
-		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Modal, toasts e carregando</p>
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">
+			Modal, gaveta, toasts e carregando
+		</p>
 		<div class="flex flex-wrap items-center gap-3">
 			<Botao variante="secundario" onclick={() => (modalAberto = true)}>Abrir modal</Botao>
+			<Botao variante="secundario" onclick={() => (modalConfirmacaoAberto = true)}>
+				Abrir confirmação
+			</Botao>
+			<Botao variante="secundario" onclick={() => (gavetaAberta = true)}>Abrir gaveta</Botao>
 			<Botao variante="ghost" onclick={() => storeToast.sucesso('Tutor criado com sucesso!')}>
 				Disparar toast
 			</Botao>
@@ -692,6 +687,20 @@
 		>
 			<p class="text-sm text-ink-2">Você pode desarquivar depois.</p>
 		</Modal>
+		<!-- ModalConfirmacao: toda ação que apaga, remove ou desativa; a confirmação é sempre `perigo` -->
+		<ModalConfirmacao
+			bind:aberto={modalConfirmacaoAberto}
+			titulo="Remover aluno?"
+			descricao="Ana Souza deixa de acessar o tutor desta disciplina."
+			rotuloConfirmar="Remover aluno"
+			onconfirmar={() => (modalConfirmacaoAberto = false)}
+		>
+			As conversas continuam guardadas. Você pode readmitir o aluno depois.
+		</ModalConfirmacao>
+		<!-- Gaveta: painel lateral (menu do mobile, conversas do chat); fecha pelo ✕, fundo, Esc ou arrasto -->
+		<Gaveta bind:aberta={gavetaAberta} titulo="Conversas">
+			<p class="text-sm text-ink-2">O conteúdo da gaveta entra aqui.</p>
+		</Gaveta>
 		<div class="flex flex-col gap-2">
 			<Toast tipo="sucesso" mensagem="Tutor criado com sucesso!" onfechar={() => {}} />
 			<Toast tipo="erro" mensagem="Não foi possível enviar o arquivo." onfechar={() => {}} />
@@ -720,6 +729,43 @@
 				{/each}
 			</ul>
 		{/each}
+	</div>
+
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Acesso</p>
+		<MarcaAivo />
+		<PainelMarca class="min-h-[420px]" />
+		<p class="text-xs text-ink-2">CabecalhoAcesso: selo, ícone e título do card de acesso.</p>
+		<div class="grid gap-4 sm:grid-cols-2">
+			<div class="rounded-card border border-line bg-card p-6">
+				<CabecalhoAcesso titulo="Entrar" selo="Escola Alfa">
+					Use o e-mail e a senha da sua escola.
+				</CabecalhoAcesso>
+			</div>
+			<div class="rounded-card border border-line bg-card p-6">
+				<CabecalhoAcesso titulo="Conta criada!" icone="sucesso" selo="Aluno" tomSelo="neutra">
+					Você já pode entrar na disciplina.
+				</CabecalhoAcesso>
+			</div>
+			<div class="rounded-card border border-line bg-card p-6">
+				<CabecalhoAcesso titulo="Verifique seu e-mail" icone="marca" />
+			</div>
+		</div>
+		<p class="text-xs text-ink-2">
+			MolduraAcesso: moldura das telas de acesso (painel de marca do lg para cima; tela cheia no
+			mobile). Exemplo dentro de uma janela com rolagem.
+		</p>
+		<div class="h-[640px] overflow-auto rounded-card border border-line">
+			<MolduraAcesso exemplo>
+				<CabecalhoAcesso titulo="Entrar" selo="Escola Alfa">
+					Use o e-mail e a senha da sua escola.
+				</CabecalhoAcesso>
+				<Campo id="demo-moldura-email{sfx}" rotulo="E-mail" placeholder="voce@escola.edu.br" />
+				{#snippet rodape()}
+					Ao entrar você aceita o termo de uso.
+				{/snippet}
+			</MolduraAcesso>
+		</div>
 	</div>
 
 	<div class="flex flex-col gap-3">
@@ -888,6 +934,10 @@
 			</Selecao>
 			<AreaTexto id="demo-area{sfx}" rotulo="Área de texto" dica="Uma dica abaixo do campo." />
 		</div>
+		<p class="text-xs text-ink-2">
+			ListaFiltrada: base das listas abaixo (membros, convites e disciplinas). Filtros em cima,
+			estado vazio com o motivo da marca, contador e linhas que empilham no mobile.
+		</p>
 		<ListaMembros
 			sufixoId={sfx}
 			membros={membrosDemo}

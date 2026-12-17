@@ -39,7 +39,9 @@
 			<img src={simbolo} alt="" width="26" height="26" />
 		</a>
 
-		<ul class="mt-6 flex flex-col items-center gap-2 [@media(max-height:560px)]:mt-3 [@media(max-height:560px)]:gap-1">
+		<ul
+			class="mt-6 flex flex-col items-center gap-2 [@media(max-height:560px)]:mt-3 [@media(max-height:560px)]:gap-1"
+		>
 			{#each itens as item (item.href)}
 				{@const selecionado = ativo(item.href)}
 				<li>

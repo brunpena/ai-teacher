@@ -1,4 +1,4 @@
-import { ErroApi } from '#lib/api-client.ts';
+import { ErroApi, mensagemDoErro } from '#lib/api-client.ts';
 import { materiaisApi } from '#lib/api/materiais.ts';
 import { chavesCache, gravarCache } from '#lib/cache-sessao.ts';
 import { DESTINOS, calcularSha256, estaNoDestino, tipoDoArquivo } from '#lib/materiais.ts';
@@ -38,10 +38,6 @@ function lerDuplicado(erro: unknown): EnvioEmAndamento['duplicado'] {
 	};
 }
 
-function mensagemDe(erro: unknown): string {
-	return erro instanceof ErroApi ? erro.mensagem : 'Algo deu errado. Tente de novo.';
-}
-
 /** PUT direto no storage (URL pré-assinada), com progresso por XHR. */
 function enviarAoStorage(
 	upload: UploadUrl,
@@ -58,10 +54,10 @@ function enviarAoStorage(
 		xhr.onload = () =>
 			xhr.status >= 200 && xhr.status < 300
 				? resolver()
-				: rejeitar(new Error('O armazenamento recusou o arquivo. Tente de novo.'));
+				: rejeitar(new ErroApi(xhr.status, 'O armazenamento recusou o arquivo. Tente de novo.'));
 		xhr.onerror = () =>
 			rejeitar(
-				new Error('A conexão caiu durante o envio. Verifique sua internet e tente de novo.')
+				new ErroApi(0, 'A conexão caiu durante o envio. Verifique sua internet e tente de novo.')
 			);
 		xhr.send(arquivo);
 	});
@@ -171,7 +167,7 @@ export function useMateriais(
 		} catch (erro) {
 			atualizarEnvio(chave, {
 				etapa: 'erro',
-				erro: erro instanceof Error ? erro.message : 'Não foi possível enviar o arquivo.',
+				erro: mensagemDoErro(erro, 'Não foi possível enviar o arquivo.'),
 				duplicado: lerDuplicado(erro)
 			});
 		}
@@ -192,7 +188,7 @@ export function useMateriais(
 			substituir(atualizado);
 			return true;
 		} catch (erro) {
-			storeToast.erro(mensagemDe(erro));
+			storeToast.erro(mensagemDoErro(erro));
 			return false;
 		}
 	}
@@ -248,7 +244,7 @@ export function useMateriais(
 			storeToast.sucesso(`"${alvo.titulo}" removido do acervo.`);
 			paraRemover = null;
 		} catch (erro) {
-			storeToast.erro(mensagemDe(erro));
+			storeToast.erro(mensagemDoErro(erro));
 		} finally {
 			removendo = false;
 		}

@@ -1,5 +1,4 @@
-import { error } from '@sveltejs/kit';
-import { chamarApi } from '#lib/server/api.ts';
+import { lerDaApi } from '#lib/server/api.ts';
 import type { Painel } from '#tipos/index.ts';
 import type { PageServerLoad } from './$types';
 
@@ -9,7 +8,8 @@ export const load: PageServerLoad = async (event) => {
 	const dias = event.url.searchParams.get('dias');
 	const query = dias && /^\d+$/.test(dias) ? `?dias=${dias}` : '';
 
-	const painel = await chamarApi(event, `/disciplinas/${event.params.id}/painel${query}`);
-	if (!painel.ok) error(painel.status, 'Não foi possível carregar o painel.');
-	return { painel: (await painel.json()) as Painel };
+	const painel = await lerDaApi<Painel>(event, `/disciplinas/${event.params.id}/painel${query}`, {
+		padrao: 'Não foi possível carregar o painel.'
+	});
+	return { painel };
 };

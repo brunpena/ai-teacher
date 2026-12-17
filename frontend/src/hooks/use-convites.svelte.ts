@@ -1,52 +1,55 @@
 import { escolasApi } from '#lib/api/escolas.ts';
-import { executar } from '#lib/executar.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
 import type { ConvidarMembros, ConviteNaLista, ConvitesCriados } from '#tipos/index.ts';
+import { useAcao } from './use-acao.svelte.ts';
 
 /** Convites da escola: enviar (um ou lista colada), listar e reenviar (UC-08, RF-11, RF-12). */
-class Convites {
-	convites = $state<ConviteNaLista[]>([]);
-	enviando = $state(false);
-	/** Id do convite sendo reenviado. */
-	reenviando = $state<string | null>(null);
-	resultado = $state<ConvitesCriados | null>(null);
+export function useConvites(inicial: () => ConviteNaLista[]) {
+	let convites = $state<ConviteNaLista[]>(inicial());
+	let resultado = $state<ConvitesCriados | null>(null);
+	const envio = useAcao<true>();
+	const reenvio = useAcao();
 
-	constructor(inicial: ConviteNaLista[]) {
-		this.convites = inicial;
+	async function recarregar() {
+		convites = await escolasApi.listarConvites();
 	}
 
-	private async recarregar() {
-		this.convites = await escolasApi.listarConvites();
+	async function convidar(dados: ConvidarMembros): Promise<boolean> {
+		const desfecho = await envio.executar(true, async () => {
+			resultado = await escolasApi.convidar(dados);
+			await recarregar();
+		});
+		return desfecho.ok;
 	}
 
-	convidar = async (dados: ConvidarMembros): Promise<boolean> => {
-		this.enviando = true;
-		const ok = await executar(async () => {
-			this.resultado = await escolasApi.convidar(dados);
-			await this.recarregar();
+	async function reenviar(id: string) {
+		const desfecho = await reenvio.executar(id, async () => {
+			const enviado = await escolasApi.reenviarConvite(id);
+			await recarregar();
+			return enviado;
 		});
-		this.enviando = false;
-		return ok;
-	};
+		if (!desfecho.ok) return;
+		if (desfecho.valor.enviado) storeToast.sucesso('Convite reenviado.');
+		else storeToast.erro('O convite foi renovado, mas o e-mail não saiu. Tente reenviar de novo.');
+	}
 
-	reenviar = async (id: string) => {
-		this.reenviando = id;
-		await executar(async () => {
-			const { enviado, expira_em } = await escolasApi.reenviarConvite(id);
-			// O reenvio renova o prazo: o convite volta a pendente, sem buscar a lista de novo
-			this.convites = this.convites.map((c) =>
-				c.id === id ? { ...c, expira_em, status: 'pendente' } : c
-			);
-			if (enviado) storeToast.sucesso('Convite reenviado.');
-			else
-				storeToast.erro('O convite foi renovado, mas o e-mail não saiu. Tente reenviar de novo.');
-		});
-		this.reenviando = null;
-	};
-
-	limparResultado = () => {
-		this.resultado = null;
+	return {
+		get convites() {
+			return convites;
+		},
+		get enviando() {
+			return envio.ocupado !== null;
+		},
+		get reenviando() {
+			return reenvio.ocupado;
+		},
+		get resultado() {
+			return resultado;
+		},
+		limparResultado() {
+			resultado = null;
+		},
+		convidar,
+		reenviar
 	};
 }
-
-export const useConvites = (inicial: () => ConviteNaLista[]) => new Convites(inicial());

@@ -3,19 +3,14 @@
 	import ConviteIndisponivel from '#componentes/auth/convite-indisponivel.svelte';
 	import FormularioConvite from '#componentes/auth/formulario-convite.svelte';
 	import MolduraAcesso from '#componentes/auth/moldura-acesso.svelte';
+	import { formatarDataHoraPorExtenso } from '#lib/formatadores.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	const PAPEIS = { admin: 'administrador', professor: 'professor', aluno: 'aluno' } as const;
 	const convite = $derived(data.convite);
-	const validade = $derived(
-		convite
-			? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short' }).format(
-					new Date(convite.expira_em)
-				)
-			: ''
-	);
+	const validade = $derived(convite ? formatarDataHoraPorExtenso(convite.expira_em) : '');
 </script>
 
 <svelte:head>

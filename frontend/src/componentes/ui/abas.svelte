@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { cn } from '#lib/classes.ts';
 	import { page } from '$app/state';
 	import Icone from './icone.svelte';
@@ -22,7 +23,9 @@
 	 * `aria-pressed`). Item ativo em `strong`. Com links, o ativo vem da URL (o primeiro
 	 * cujo `href` é o caminho atual ou prefixo dele), a não ser que `ativo` seja passado.
 	 * `fundo="muted"` é a variante dentro de card; `cheia` divide a largura igualmente.
-	 * No mobile a faixa rola na horizontal e esmaece nas bordas, para mostrar que há mais abas.
+	 * Quando não cabem na tela, as abas rolam na horizontal, esmaecem nas bordas no mobile e a
+	 * aberta é trazida para dentro dela.
+	 * `bordaABorda`: no mobile a faixa vai de borda a borda da tela, para ficar claro que rola.
 	 */
 	let {
 		itens,
@@ -32,6 +35,7 @@
 		fundo = 'card',
 		cheia = false,
 		substituirHistorico = false,
+		bordaABorda = false,
 		class: classe = ''
 	}: {
 		itens: ItemAba[];
@@ -42,8 +46,27 @@
 		cheia?: boolean;
 		/** Troca a URL sem criar entrada no histórico nem rolar a página (abas de um formulário). */
 		substituirHistorico?: boolean;
+		bordaABorda?: boolean;
 		class?: string;
 	} = $props();
+
+	let faixa = $state<HTMLElement>();
+
+	// Traz a aba aberta (link com aria-current ou botão com aria-pressed) para dentro da faixa
+	$effect(() => {
+		void page.url.pathname;
+		void ativo;
+		void tick().then(() => {
+			const aberta = faixa?.querySelector<HTMLElement>(
+				'[aria-current="page"], [aria-pressed="true"]'
+			);
+			if (!faixa || !aberta || faixa.scrollWidth <= faixa.clientWidth) return;
+			faixa.scrollTo({
+				left: aberta.offsetLeft - (faixa.clientWidth - aberta.offsetWidth) / 2,
+				behavior: 'instant'
+			});
+		});
+	});
 
 	const navegacao = $derived(itens.some((i) => i.href));
 	const chave = (item: ItemAba) => item.href ?? item.valor ?? item.rotulo;
@@ -70,12 +93,16 @@
 
 <svelte:element
 	this={navegacao ? 'nav' : 'div'}
+	bind:this={faixa}
 	role={navegacao ? undefined : 'group'}
 	aria-label={rotulo}
 	class={cn(
-		'max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+		// contain: a faixa não alarga o pai com a largura das abas; rola dentro dele
+		'max-w-full overflow-x-auto [contain:inline-size] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
 		!cheia &&
 			'max-md:[mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)]',
+		bordaABorda &&
+			'-mx-4 max-w-none px-4 min-[400px]:-mx-5 min-[400px]:px-5 md:mx-0 md:max-w-full md:px-0',
 		classe
 	)}
 >

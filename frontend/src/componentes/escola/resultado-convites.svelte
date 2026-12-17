@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Badge, Botao, CabecalhoCard, Card, MensagemErro } from '#componentes/ui/index.ts';
-	import { contar } from '#lib/formatadores.ts';
+	import { formatarContagem } from '#lib/formatadores.ts';
 	import type { ConvitesCriados, MotivoRecusa } from '#tipos/index.ts';
 
 	/**
@@ -20,9 +20,10 @@
 	const naoSairam = $derived(resultado.convidados.length - enviados);
 	const resumo = $derived(
 		[
-			contar(enviados, 'enviado', 'enviados'),
+			formatarContagem(enviados, 'enviado', 'enviados'),
 			naoSairam > 0 && `${naoSairam} sem e-mail`,
-			resultado.recusados.length > 0 && contar(resultado.recusados.length, 'recusado', 'recusados')
+			resultado.recusados.length > 0 &&
+				formatarContagem(resultado.recusados.length, 'recusado', 'recusados')
 		]
 			.filter(Boolean)
 			.join(' · ')
@@ -31,12 +32,16 @@
 
 <Card class="max-sm:p-4">
 	<div class="flex flex-col gap-3">
-		<CabecalhoCard titulo="Resultado do envio" subtitulo={resumo}>
+		<CabecalhoCard
+			titulo="Resultado do envio"
+			subtitulo={resumo}
+			subtituloAoVivo
+			class="flex-nowrap"
+		>
 			{#snippet acoes()}
 				<Botao variante="ghost" class="h-11 shrink-0 px-4 sm:h-9" onclick={onfechar}>Fechar</Botao>
 			{/snippet}
 		</CabecalhoCard>
-		<p class="sr-only" role="status">{resumo}</p>
 		<ul class="divide-y divide-line" aria-label="Resultado por e-mail">
 			{#each resultado.convidados as c (c.id)}
 				<li class="flex flex-col gap-1.5 py-3">

@@ -167,7 +167,13 @@ Cores próprias do livro da seção 7.2, tiradas da paleta da marca. Só o compo
 - Donut aberto (arco de ~270°), espesso, com segmentos `chart-1`…`chart-4`; valor central em `ink`; legenda com pontos de 8px.
 - "Ver detalhes" em pílula `muted`.
  
-**ListCard** — linhas de 56px, divisor `line`, sem zebra, "Ver tudo" em pílula `muted`.
+**ListCard** — linhas de 56px, divisor `line`, sem zebra, "Ver tudo" em pílula `muted`. Toda linha de 56px com ícone, título e descrição usa a `LinhaLista` (`ui/linha-lista.svelte`): `fim` para o que fica à direita e `abaixo` para o que no celular desce para baixo do nome.
+
+**CabecalhoCard** (`ui/cabecalho-card.svelte`) — título de card (15px, semibold) com subtítulo `ink-2` de 12px e as ações à direita, que descem quando não cabem. Todo card com título usa este cabeçalho, inclusive `ListCard`, `BarChartCard` e `DonutCard`; o `StatCard` tem o seu, com o ícone.
+
+**Abas** (`ui/abas.svelte`) — pílulas em faixa; quando não cabem, rolam na horizontal e a aba aberta vem para dentro da tela. Com `bordaABorda`, a faixa vai de borda a borda no mobile.
+
+**ListaFiltrada** (`ui/lista-filtrada.svelte`) — listas de gestão com filtro (membros, convites, disciplinas do admin): filtros em cima, `EstadoVazio` quando nada sobra e, com itens, card com o total (`aria-live`) e linhas com divisor `line` que empilham no mobile (dados em cima, ações embaixo). Lista nova desse tipo usa este componente.
  
 **Botões** (iguais à identidade)
 - **Primário:** fundo `accent` (lime), texto `accent-ink`, pílula, seta → opcional.
@@ -176,6 +182,8 @@ Cores próprias do livro da seção 7.2, tiradas da paleta da marca. Só o compo
 - **Ghost:** texto `ink-2`, hover com fundo `muted`.
 - **Perigo:** fundo `danger`, texto `danger-ink` (Deep Plum), pílula. Só na confirmação final de uma ação que apaga ou desativa (dentro do modal); o botão que abre o modal continua secundário.
 - Ícone-botão: círculo de 40px.
+
+**ModalConfirmacao** (`ui/modal-confirmacao.svelte`) — toda confirmação de ação que apaga, remove ou desativa usa este modal: título com pergunta, descrição do efeito, "Cancelar" ghost e a confirmação em **Perigo**. Não monte o rodapé à mão com `Modal`.
  
 **Toast** — card com borda `line`, check em quadrado `accent` com ícone `accent-ink`, texto `ink`, X `ink-3` ("Tutor criado com sucesso!").
  
@@ -193,7 +201,7 @@ Detalhes, medidas e animações em [MOBILE.md](MOBILE.md). Resumo:
 
 - **Tela cheia:** sem moldura `surface`; fundo `canvas` de borda a borda, conteúdo numa coluna centralizada de até 680px.
 - **Barra superior flutuante** (56px, `canvas` 80% + blur, divisor `line` ao rolar): à esquerda a **bolinha** (círculo de 44px, `card`, borda `line`, `shadow-card`, ícone de menu `ink`); no centro o título da página (aparece ao rolar, ou fixo no chat); à direita a ação da página (ex.: nova conversa).
-- **Gaveta lateral** (`<dialog>`, `card-raised`, largura `min(85vw, 320px)`, raio `22px` à direita): marca, itens do papel (linhas de 48px, ativo `strong`/`strong-ink`), a seção emprestada pela página (conversas do chat) e, no rodapé, conta, tema e sair. Entra pela esquerda em 280ms (`cubic-bezier(0.32, 0.72, 0, 1)`), fecha em 220ms; fundo `ink` a 40%. Fecha pelo ✕, toque no fundo, Esc/voltar, arrasto para a esquerda ou ao navegar.
+- **Gaveta lateral** (`<dialog>`, `card-raised`, largura `min(85vw, 320px)`, raio `22px` à direita): marca, itens do papel (linhas de 48px, ativo `strong`/`strong-ink`), a seção emprestada pela página (conversas do chat) e, no rodapé, conta, tema e sair. Entra pela esquerda em 280ms (`cubic-bezier(0.32, 0.72, 0, 1)`), fecha em 220ms; fundo `ink` a 40%. Fecha pelo ✕, toque no fundo, Esc/voltar, arrasto para a esquerda ou ao navegar. Toda gaveta lateral usa a `Gaveta` (`ui/gaveta.svelte`): a de navegação e a de conversas do chat no tablet.
 - **Modais** viram folhas que sobem de baixo, com alça `line`.
 
 ### 7.2 Avatar do tutor (livro)

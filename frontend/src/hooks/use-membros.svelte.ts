@@ -1,34 +1,33 @@
 import { escolasApi } from '#lib/api/escolas.ts';
-import { executar } from '#lib/executar.ts';
 import type { Membro } from '#tipos/index.ts';
+import { useAcao } from './use-acao.svelte.ts';
 
 /** Lista de membros da escola com desativar e reativar (UC-08, RF-16). */
-class Membros {
-	membros = $state<Membro[]>([]);
-	/** Id do membro com ação em andamento. */
-	ocupado = $state<string | null>(null);
+export function useMembros(inicial: () => Membro[]) {
+	let membros = $state<Membro[]>(inicial());
+	const acao = useAcao();
 
-	constructor(inicial: Membro[]) {
-		this.membros = inicial;
-	}
-
-	private async alterar(usuarioId: string, ativar: boolean): Promise<boolean> {
-		this.ocupado = usuarioId;
-		const ok = await executar(
-			async () => {
-				const novo = ativar
-					? await escolasApi.reativarMembro(usuarioId)
-					: await escolasApi.desativarMembro(usuarioId);
-				this.membros = this.membros.map((m) => (m.usuario_id === novo.usuario_id ? novo : m));
-			},
+	async function alterar(usuarioId: string, ativar: boolean): Promise<boolean> {
+		const desfecho = await acao.executar(
+			usuarioId,
+			() => (ativar ? escolasApi.reativarMembro(usuarioId) : escolasApi.desativarMembro(usuarioId)),
 			{ sucesso: ativar ? 'Membro reativado.' : 'Membro desativado.' }
 		);
-		this.ocupado = null;
-		return ok;
+		if (desfecho.ok) {
+			const atualizado = desfecho.valor;
+			membros = membros.map((m) => (m.usuario_id === atualizado.usuario_id ? atualizado : m));
+		}
+		return desfecho.ok;
 	}
 
-	desativar = (id: string) => this.alterar(id, false);
-	reativar = (id: string) => this.alterar(id, true);
+	return {
+		get membros() {
+			return membros;
+		},
+		get ocupado() {
+			return acao.ocupado;
+		},
+		desativar: (id: string) => alterar(id, false),
+		reativar: (id: string) => alterar(id, true)
+	};
 }
-
-export const useMembros = (inicial: () => Membro[]) => new Membros(inicial());

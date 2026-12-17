@@ -1,7 +1,7 @@
 import { disciplinasApi } from '#lib/api/disciplinas.ts';
-import { executar } from '#lib/executar.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
 import type { Acesso } from '#tipos/index.ts';
+import { useAcao } from './use-acao.svelte.ts';
 
 /** Copia texto e avisa por toast. Só roda no navegador. */
 export async function copiarTexto(texto: string, rotulo: string) {
@@ -25,6 +25,7 @@ class AcessoDisciplina {
 	gerando = $state(false);
 	alternando = $state(false);
 	erro = $state<string | null>(null);
+	private acao = useAcao<true>();
 
 	constructor(
 		private disciplinaId: () => string,
@@ -42,9 +43,9 @@ class AcessoDisciplina {
 		padrao: string,
 		sucesso?: string
 	): Promise<string | null> {
-		let falha: string | null = null;
-		await executar(acao, { sucesso, padrao, aoFalhar: (m) => (falha = m) });
-		return falha;
+		// aoErrar vazio: o erro volta para quem chamou, em vez de ir para um toast
+		const desfecho = await this.acao.executar(true, acao, { sucesso, padrao, aoErrar: () => {} });
+		return desfecho.ok ? null : desfecho.mensagem;
 	}
 
 	/** Sem `senha`, o sistema gera uma. */

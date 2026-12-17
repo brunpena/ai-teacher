@@ -1,69 +1,36 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { chamarApi } from '#lib/server/api.ts';
-import type { Disciplina, DisciplinaDetalhe, ErroApi } from '#tipos/index.ts';
+import { pedirApi, type Resultado } from '#lib/server/api.ts';
+import type { Disciplina, DisciplinaDetalhe } from '#tipos/index.ts';
 
 /** Chamadas do servidor às disciplinas do aluno logado (UC-17, UC-24). O token vem do cookie. */
 
 export type ResultadoDisciplinas =
 	{ ok: true; disciplinas: DisciplinaDetalhe[] } | { ok: false; erro: string };
 
-export type ResultadoEntrada =
-	{ ok: true; disciplina: Disciplina } | { ok: false; erro: ErroApi; status: number };
-
-const MSG_ERRO = 'Algo deu errado. Tente de novo em instantes.';
-const MSG_CONEXAO = 'Não foi possível conectar ao servidor. Tente de novo em instantes.';
-
-async function lerErro(resposta: Response): Promise<ErroApi> {
-	try {
-		const corpo = (await resposta.json()) as Partial<ErroApi>;
-		if (typeof corpo.message === 'string' && typeof corpo.code === 'string') {
-			return { code: corpo.code, message: corpo.message };
-		}
-	} catch {
-		// sem JSON (422 do Pydantic, erro do proxy)
-	}
-	return {
-		code: resposta.status === 422 ? 'DADOS_INVALIDOS' : 'ERRO',
-		message: resposta.status === 422 ? 'Confira o código e a senha informados.' : MSG_ERRO
-	};
-}
-
 /**
  * RF-28: disciplinas do aluno, cada uma com os professores (nome) para o card. Uma chamada só:
  * `com_professores` traz os professores na própria lista, sem um detalhe por disciplina.
  */
 export async function listarMinhasDisciplinas(event: RequestEvent): Promise<ResultadoDisciplinas> {
-	let resposta: Response;
-	try {
-		resposta = await chamarApi(event, '/disciplinas?com_professores=true');
-	} catch {
-		return { ok: false, erro: MSG_CONEXAO };
-	}
-	if (!resposta.ok) return { ok: false, erro: (await lerErro(resposta)).message };
-
-	const lista = (await resposta.json()) as Disciplina[];
+	const lista = await pedirApi<Disciplina[]>(event, '/disciplinas?com_professores=true');
+	if (!lista.ok) return { ok: false, erro: lista.erro.message };
 	return {
 		ok: true,
-		disciplinas: lista.map((d): DisciplinaDetalhe => ({ ...d, professores: d.professores ?? [] }))
+		disciplinas: lista.dados.map((d): DisciplinaDetalhe => ({
+			...d,
+			professores: d.professores ?? []
+		}))
 	};
 }
 
 /** UC-24: aluno já logado entra numa disciplina com código e senha. */
-export async function entrarNaDisciplina(
+export function entrarNaDisciplina(
 	event: RequestEvent,
 	codigo: string,
 	senha: string
-): Promise<ResultadoEntrada> {
-	let resposta: Response;
-	try {
-		resposta = await chamarApi(event, '/disciplinas/entrar', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ codigo, senha })
-		});
-	} catch {
-		return { ok: false, erro: { code: 'SEM_CONEXAO', message: MSG_CONEXAO }, status: 503 };
-	}
-	if (!resposta.ok) return { ok: false, erro: await lerErro(resposta), status: resposta.status };
-	return { ok: true, disciplina: (await resposta.json()) as Disciplina };
+): Promise<Resultado<Disciplina>> {
+	return pedirApi<Disciplina>(event, '/disciplinas/entrar', {
+		corpo: { codigo, senha },
+		mensagem422: 'Confira o código e a senha informados.'
+	});
 }

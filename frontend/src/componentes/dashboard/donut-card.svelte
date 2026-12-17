@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import CabecalhoCard from '#componentes/ui/cabecalho-card.svelte';
 	import Card from '#componentes/ui/card.svelte';
 	import { formatarNumero, formatarPercentual } from '#lib/formatadores.ts';
 
@@ -77,10 +78,7 @@
 </script>
 
 <Card class="flex flex-col gap-4 max-sm:p-4 {classe}">
-	<div>
-		<h3 class="text-[15px] font-semibold text-ink">{titulo}</h3>
-		{#if subtitulo}<p class="mt-0.5 text-xs text-ink-2">{subtitulo}</p>{/if}
-	</div>
+	<CabecalhoCard {titulo} {subtitulo} nivel={3} />
 
 	{#if fatias.length === 0}
 		<p class="py-10 text-center text-sm text-ink-2">{vazio}</p>

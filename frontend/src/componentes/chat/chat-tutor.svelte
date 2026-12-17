@@ -2,19 +2,18 @@
 	import type { Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { Chat } from '#hooks/use-chat.svelte.ts';
-	import Aviso from '#componentes/ui/aviso.svelte';
 	import Badge from '#componentes/ui/badge.svelte';
 	import Carregando from '#componentes/ui/carregando.svelte';
 	import BotaoIcone from '#componentes/ui/botao-icone.svelte';
+	import Gaveta from '#componentes/ui/gaveta.svelte';
 	import MotivoMarca from '#componentes/ui/motivo-marca.svelte';
 	import { storeNavegacaoMobile as nav } from '#store/store-navegacao-mobile.svelte.ts';
 	import type { Fonte } from '#tipos/index.ts';
 	import AvatarLivro from './avatar-livro.svelte';
 	import { carregarRenderizador } from './conteudo-markdown.svelte';
-	import CaixaMensagem from './caixa-mensagem.svelte';
-	import GavetaConversas from './gaveta-conversas.svelte';
 	import ListaConversas from './lista-conversas.svelte';
 	import ListaMensagens from './lista-mensagens.svelte';
+	import RodapeChat from './rodape-chat.svelte';
 
 	/**
 	 * Tela de conversa com o tutor (UC-18 a UC-21), usada pelo aluno e pela área de teste do
@@ -44,9 +43,8 @@
 		topo?: Snippet;
 	} = $props();
 
-	let texto = $state('');
 	let gavetaAberta = $state(false);
-	let caixa = $state<{ focar: () => void }>();
+	let rodape = $state<{ focar: () => void }>();
 	let alturaRodape = $state(0);
 	const mobile = new MediaQuery('max-width: 767.98px');
 	// A gaveta de conversas só existe entre `md` e `lg` (abaixo é a gaveta de navegação, acima a coluna)
@@ -71,15 +69,6 @@
 	});
 
 	const conversaAtual = $derived(chat.conversas.find((c) => c.id === chat.conversaAtualId) ?? null);
-	const motivo = $derived(bloqueio ?? (chat.limite ? 'Limite diário atingido.' : null));
-
-	async function enviar(valor: string) {
-		texto = '';
-		const aceita = await chat.enviar(valor);
-		// Recusada antes de ser salva: o texto volta para a caixa
-		if (!aceita && !texto) texto = valor;
-		caixa?.focar();
-	}
 
 	function selecionar(id: string) {
 		gavetaAberta = false;
@@ -91,7 +80,7 @@
 		gavetaAberta = false;
 		nav.fechar();
 		chat.novaConversa();
-		caixa?.focar();
+		rodape?.focar();
 	}
 </script>
 
@@ -182,34 +171,16 @@
 			/>
 		{/if}
 
-		<p class="sr-only" aria-live="polite">{chat.anunciado}</p>
-
 		<!-- No mobile fica preso embaixo, na mesma coluna do conteúdo; a altura vira folga da lista -->
 		<div
 			bind:clientHeight={alturaRodape}
-			class="flex flex-col gap-3 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:bg-canvas/90 max-md:px-4 max-md:pt-2 max-md:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-md:backdrop-blur-md"
+			class="max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:bg-canvas/90 max-md:px-4 max-md:pt-2 max-md:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-md:backdrop-blur-md"
 		>
-			<div class="mx-auto flex w-full max-w-[680px] flex-col gap-3">
-				{#if chat.limite}
-					<Aviso tipo="info">{chat.limite.mensagem}</Aviso>
-				{:else if chat.erro}
-					<Aviso>{chat.erro}</Aviso>
-				{/if}
-
-				<CaixaMensagem
-					bind:this={caixa}
-					bind:valor={texto}
-					gerando={chat.gerando}
-					desabilitado={!!motivo}
-					motivoDesabilitado={motivo}
-					onenviar={enviar}
-					oncancelar={chat.cancelar}
-				/>
-			</div>
+			<RodapeChat bind:this={rodape} {chat} {bloqueio} class="mx-auto w-full max-w-[680px]" />
 		</div>
 	</section>
 </div>
 
-<GavetaConversas bind:aberta={gavetaAberta}>
+<Gaveta bind:aberta={gavetaAberta} titulo="Conversas">
 	{@render lista()}
-</GavetaConversas>
+</Gaveta>

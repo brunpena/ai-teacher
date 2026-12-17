@@ -35,6 +35,15 @@ export class ErroApi extends Error {
 	}
 }
 
+/**
+ * Mensagem para mostrar de um erro capturado. Só o `ErroApi` traz texto pronto para o
+ * usuário; qualquer outro erro (bug, rede fora do `api`) vira `padrao`, para não vazar
+ * mensagem técnica na tela.
+ */
+export function mensagemDoErro(erro: unknown, padrao = MENSAGEM_PADRAO): string {
+	return erro instanceof ErroApi ? erro.mensagem : padrao;
+}
+
 function texto(valor: unknown): string | null {
 	return typeof valor === 'string' && valor.trim() ? valor : null;
 }

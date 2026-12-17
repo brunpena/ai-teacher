@@ -23,13 +23,13 @@ frontend/src/
 ├── tipos/                        # Tipos de domínio: usuario.ts, disciplina.ts + index.ts
 ├── lib/
 │   ├── api/                      # Conectores, um por módulo do backend: auth.ts, disciplinas.ts + index.ts
-│   ├── api-client.ts             # fetch para /api (mesmo domínio), erros normalizados em ErroApi
+│   ├── api-client.ts             # fetch para /api (mesmo domínio), erros em ErroApi, mensagemDoErro()
 │   ├── escola.ts                 # Escola a partir do host (subdomínio)
 │   ├── server/                   # Só roda no servidor
-│   │   └── api.ts                # chamarApi(): fetch ao FastAPI com escola, token, chave interna e IP
+│   │   └── api.ts                # chamarApi, pedirApi, lerDaApi e lerErro: toda chamada ao FastAPI
 │   ├── assets/                   # Imagens e SVGs importados pelo código
 │   ├── styles/                   # tokens.css (Tailwind v4 + tokens do docs/design/DESIGN.md)
-│   └── <utilitario>.ts           # formatadores.ts, constantes.ts, sessao.ts...
+│   └── <utilitario>.ts           # formatadores.ts (todo número e data da tela), periodos.ts...
 ├── hooks.server.ts               # Escola pelo subdomínio (locals.escolaSlug), sessão e refresh
 ├── env.ts                        # Variáveis de ambiente (API_URL, INTERNAL_KEY, DOMINIO_BASE, ESCOLA_PADRAO)
 ├── service-worker/               # PWA
@@ -80,7 +80,7 @@ componente / página
 | `routes/` | Monta a página com componentes, carrega dados (`+page.server.ts`), define layouts | Regras de negócio grandes, componentes reutilizáveis |
 | `componentes/ui/` | Peças visuais genéricas, sem saber de domínio (botão, campo, card, modal) | Chamar API |
 | `componentes/<feature>/` | Componentes de uma funcionalidade (ex.: `chat/caixa-mensagem.svelte`) | Acessar `lib/server` |
-| `hooks/` | Estado + efeitos reaproveitáveis (ex.: `use-chat.svelte.ts` cuidando do streaming) | Markup |
+| `hooks/` | Estado + efeitos reaproveitáveis (ex.: `use-chat.svelte.ts` cuidando do streaming). Ações de tela (salvar, desativar, reenviar) passam por `useAcao` (`use-acao.svelte.ts`): estado de ocupado, toast de sucesso e erro num lugar só | Markup |
 | `store/` | Estado global de UI compartilhado entre telas (toast, sidebar, tema) | Dados do servidor que pertencem a uma página |
 | `tipos/` | Interfaces e tipos de domínio, espelhando os schemas `*Out` do backend | Lógica |
 | `lib/api/` | Uma função por endpoint do módulo, tipada com `tipos/` | Estado, UI |
@@ -90,17 +90,20 @@ componente / página
 
 | Precisa de | Use |
 |---|---|
-| Número, data, plural ("3 membros"), mensagem de erro da API, resumo "código · período" | `lib/formatadores.ts` |
-| Chamar a API com toast de sucesso e de erro | `lib/executar.ts` |
+| Número, data, tamanho, plural ("3 membros", `formatarContagem`), resumo "código · período" | `lib/formatadores.ts` |
+| Mensagem de erro da API para a tela | `mensagemDoErro` (`lib/api-client.ts`) |
+| Ação de tela com "ocupado", toast de sucesso e de erro | `useAcao` (`hooks/use-acao.svelte.ts`) |
 | Rótulo + controle + dica + erro de formulário | `MolduraCampo` (já usada por `Campo`, `Selecao`, `AreaTexto`, `CaixaMarcacao`) |
 | Linha de erro curta (ícone `danger` + texto) | `MensagemErro` |
 | Ícone em quadrado tintado | `TileIcone` (`tom`: neutro, primary, lavender, accent) |
 | Título de card com subtítulo e ações | `CabecalhoCard` |
 | Card inteiro clicável | `CardLink` |
-| Lista em card com contagem ("3 convites") | `ListCard` com `contagem` |
-| Linha de lista com selos e um botão de ação | `LinhaGerenciavel` |
+| Lista em card | `ListCard` + `LinhaLista` (com `fim` e `abaixo`) |
+| Lista de gestão com filtro, vazio e contagem | `ListaFiltrada` |
 | Abas ou filtro em pílula | `Abas` (com `href`: navegação; sem: botões com `onselecionar`) |
 | Modal com "Cancelar" + ação | `Modal` com `acao={{ rotulo, onclick ou form, carregando, variante }}` |
+| Confirmar ação que apaga, remove ou desativa | `ModalConfirmacao` |
+| Gaveta lateral (navegação, conversas) | `Gaveta` |
 
 ## Convenções
 
@@ -142,31 +145,31 @@ export const disciplinasApi = {
 
 ### Hook (`hooks/use-disciplinas.svelte.ts`)
 
-O hook é uma classe com campos `$state`/`$derived` (como os stores), devolvida por uma função `useX`. Os métodos são arrow functions, para continuarem funcionando quando passados como callback (`onclick={d.arquivar}`). Chamadas à API que avisam por toast passam por `executar` (`lib/executar.ts`), e mensagens de erro por `mensagemDoErro` (`lib/formatadores.ts`).
+O hook é uma classe com campos `$state`/`$derived` (como os stores), devolvida por uma função `useX`. Os métodos são arrow functions, para continuarem funcionando quando passados como callback (`onclick={d.arquivar}`). Ações que avisam por toast passam por `useAcao` (`hooks/use-acao.svelte.ts`), que também guarda qual ação está em andamento; mensagens de erro por `mensagemDoErro` (`lib/api-client.ts`).
 
 ```ts
 import { disciplinasApi } from '#lib/api/disciplinas.ts';
-import { executar } from '#lib/executar.ts';
 import type { Disciplina } from '#tipos/disciplina.ts';
+import { useAcao } from './use-acao.svelte.ts';
 
 class Disciplinas {
 	itens = $state<Disciplina[]>([]);
-	ocupado = $state<string | null>(null);
+	private acao = useAcao();
 
 	constructor(inicial: Disciplina[]) {
 		this.itens = inicial;
 	}
 
+	/** Id da linha com ação em andamento: o botão dela mostra o carregando. */
+	get ocupado() {
+		return this.acao.ocupado;
+	}
+
 	arquivar = async (id: string) => {
-		this.ocupado = id;
-		await executar(
-			async () => {
-				const atualizada = await disciplinasApi.arquivar(id);
-				this.itens = this.itens.map((d) => (d.id === id ? atualizada : d));
-			},
-			{ sucesso: 'Disciplina arquivada.' }
-		);
-		this.ocupado = null;
+		const r = await this.acao.executar(id, () => disciplinasApi.arquivar(id), {
+			sucesso: 'Disciplina arquivada.'
+		});
+		if (r.ok) this.itens = this.itens.map((d) => (d.id === id ? r.valor : d));
 	};
 }
 
@@ -198,16 +201,33 @@ export const storeToast = new StoreToast();
 ## Leitura no servidor (`+page.server.ts`)
 
 ```ts
-import { chamarApi } from '#lib/server/api.ts';
+import { lerDaApi, pedirApi } from '#lib/server/api.ts';
+import type { DisciplinaDetalhe, Tutor } from '#tipos/index.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
-	const resposta = await chamarApi(event, '/disciplinas');
-	return { disciplinas: await resposta.json() };
+	// Sem ela a página não abre: falha vira a página de erro com a mensagem da API
+	const disciplina = await lerDaApi<DisciplinaDetalhe>(event, `/disciplinas/${event.params.id}`, {
+		naoEncontrado: 'Disciplina não encontrada.' // 403, 404 e 422 viram 404 (RN-01)
+	});
+	// Opcional: o resultado diz se deu certo, sem derrubar a página
+	const tutor = await pedirApi<Tutor>(event, `/disciplinas/${disciplina.id}/tutor`);
+	return { disciplina, tutor: tutor.ok ? tutor.dados : null };
 };
 ```
 
-`chamarApi` já envia a escola do subdomínio, o access token do cookie, a chave interna e o IP do usuário.
+Tudo passa por `lib/server/api.ts`:
+
+- `chamarApi`: o `fetch` cru, que envia a escola do subdomínio, o access token do cookie, a chave interna e o IP do usuário. Só para casos especiais (proxy `/api`, refresh).
+- `pedirApi<T>`: devolve `{ ok: true, dados }` ou `{ ok: false, erro, status }` (sem conexão: `SEM_CONEXAO`, 503). Use em form actions e em dados opcionais.
+- `lerDaApi<T>`: GET de carga de página; falha vira `error()`.
+- `lerErro`: o único lugar que lê o formato de erro da API (`{ code, message }`, `detail`, 422 do Pydantic).
+
+No navegador, o equivalente é `mensagemDoErro(e, padrao?)` de `lib/api-client.ts`: devolve a mensagem do `ErroApi` ou o texto padrão, nunca a mensagem técnica de outro erro.
+
+## Formatação de número e data
+
+Toda formatação para a tela vem de `lib/formatadores.ts` (RNF-15); não crie `Intl` nem `toLocale*` em componente. Funções sem sufixo recebem data ISO com hora e usam o fuso do navegador (`formatarData` → 14/12/2026, `formatarDiaMes` → 14/12, `formatarDataAbreviada`, `formatarDataHoraAbreviada`, `formatarDataHoraPorExtenso`). As terminadas em `DoDia` recebem `AAAA-MM-DD` e não passam pelo fuso (`formatarDataDoDia`, `formatarDiaMesDoDia`). Também ficam lá `formatarNumero`, `formatarPercentual` e `formatarTamanho`.
 
 ## Chamadas ao back e cache da sessão
 

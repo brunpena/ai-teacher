@@ -1,6 +1,6 @@
 import { disciplinasApi } from '#lib/api/disciplinas.ts';
 import { ErroApi } from '#lib/api-client.ts';
-import { mensagemDoErro } from '#lib/formatadores.ts';
+import { mensagemDoErro } from '#lib/api-client.ts';
 import type { NivelAjuda, Tutor } from '#tipos/index.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
 

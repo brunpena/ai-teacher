@@ -103,12 +103,7 @@
 	{/if}
 
 	<div class="flex justify-end">
-		<Botao
-			type="submit"
-			carregando={f.salvando}
-			disabled={!f.alterado}
-			class="max-sm:w-full"
-		>
+		<Botao type="submit" carregando={f.salvando} disabled={!f.alterado} class="max-sm:w-full">
 			{f.salvando ? 'Salvando…' : 'Salvar tutor'}
 		</Botao>
 	</div>

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Badge, BotaoIcone, Icone } from '#componentes/ui/index.ts';
-	import { formatarTamanho } from '#lib/materiais.ts';
+	import { Badge, BotaoIcone, LinhaLista } from '#componentes/ui/index.ts';
+	import { formatarTamanho } from '#lib/formatadores.ts';
 	import type { EnvioEmAndamento } from '#hooks/use-materiais.svelte.ts';
 
 	/** Linha de um arquivo em envio: barra de progresso do upload ou o erro, com opção de dispensar. */
@@ -27,25 +27,21 @@
 	);
 </script>
 
-<!-- Linha de 56px no padrão da LinhaLista; no celular a ação "usar o que já existe" desce para baixo do nome -->
-<li class="flex min-h-14 items-center gap-3 py-2">
-	<span
-		class="grid size-9 shrink-0 place-items-center self-start rounded-tile bg-muted text-ink-2 max-md:mt-0.5 md:self-center"
-	>
-		<Icone nome="enviar-arquivo" tamanho={18} />
-	</span>
-	<div class="min-w-0 flex-1">
-		<p class="truncate text-sm font-medium text-ink" title={envio.nome}>{envio.nome}</p>
+<!-- No celular a ação "usar o que já existe" desce para baixo do nome -->
+<LinhaLista
+	titulo={envio.nome}
+	descricao={erro ? null : formatarTamanho(envio.tamanho)}
+	icone="enviar-arquivo"
+>
+	{#snippet abaixo()}
 		{#if erro}
 			<p class="text-xs text-ink-2">{envio.erro}</p>
-		{:else}
-			<p class="truncate text-xs text-ink-2 tabular-nums">{formatarTamanho(envio.tamanho)}</p>
 		{/if}
 		{#if duplicado}
 			<div class="mt-2 md:hidden">{@render usarExistente()}</div>
 		{/if}
-	</div>
-	<div class="flex shrink-0 items-center gap-2">
+	{/snippet}
+	{#snippet fim()}
 		<Badge variante={erro ? 'danger' : 'primary'}>
 			<span class="tabular-nums">{rotulo}</span>
 		</Badge>
@@ -60,8 +56,8 @@
 				onclick={() => ondescartar(envio.chave)}
 			/>
 		{/if}
-	</div>
-</li>
+	{/snippet}
+</LinhaLista>
 {#if !erro}
 	<li class="pb-3 pl-12">
 		<div

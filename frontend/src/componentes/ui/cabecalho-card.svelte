@@ -1,23 +1,27 @@
 <script lang="ts">
-	import { cn } from '#lib/classes.ts';
 	import type { Snippet } from 'svelte';
+	import { cn } from '#lib/classes.ts';
 
 	/**
-	 * Título de card (DESIGN.md, seção 4: 15px, semibold, `ink`) com subtítulo opcional e
-	 * ações à direita, que descem para baixo do título quando falta espaço.
+	 * Cabeçalho de card (DESIGN.md, seção 4): título de 15px e subtítulo `ink-2` de 12px, com as
+	 * ações do card à direita (filtro, badge, botão), que descem para baixo quando não cabem.
+	 * - `nivel`: 2 para um card solto na página, 3 para um card dentro de uma seção com título.
+	 * - `subtituloAoVivo`: o subtítulo muda com o resultado de uma ação e o leitor de tela o anuncia.
 	 */
 	let {
 		titulo,
 		subtitulo = null,
 		nivel = 2,
+		subtituloAoVivo = false,
 		idTitulo = undefined,
 		class: classe = '',
 		acoes
 	}: {
 		titulo: string;
 		subtitulo?: string | null;
-		/** Nível do título na página: h2 num card solto, h3 dentro de uma seção. */
 		nivel?: 2 | 3;
+		subtituloAoVivo?: boolean;
+		/** Para o card apontar o título com `aria-labelledby`. */
 		idTitulo?: string;
 		class?: string;
 		acoes?: Snippet;
@@ -30,8 +34,14 @@
 			{titulo}
 		</svelte:element>
 		{#if subtitulo}
-			<p class="mt-0.5 text-xs text-ink-2 tabular-nums">{subtitulo}</p>
+			<!-- Ao vivo, o resumo traz contagens que mudam: números com largura fixa -->
+			<p
+				class={['mt-0.5 text-xs text-ink-2', subtituloAoVivo && 'tabular-nums']}
+				role={subtituloAoVivo ? 'status' : undefined}
+			>
+				{subtitulo}
+			</p>
 		{/if}
 	</div>
-	{@render acoes?.()}
+	{#if acoes}{@render acoes()}{/if}
 </header>

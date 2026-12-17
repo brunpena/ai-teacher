@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { Aviso, Campo, Modal } from '#componentes/ui/index.ts';
 	import { superadminApi } from '#lib/api/superadmin.ts';
-	import { ErroApi } from '#lib/api-client.ts';
-	import { mensagemDoErro } from '#lib/formatadores.ts';
+	import { ErroApi, mensagemDoErro } from '#lib/api-client.ts';
 	import { storeToast } from '#store/store-toast.svelte.ts';
 
 	/**

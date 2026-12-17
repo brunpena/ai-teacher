@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Aviso, Badge, Botao, Card, Icone } from '#componentes/ui/index.ts';
+	import { Aviso, Badge, Botao, CabecalhoCard, Card, Icone } from '#componentes/ui/index.ts';
 	import { copiarTexto, useAcessoDisciplina } from '#hooks/use-acesso-disciplina.svelte.ts';
 	import type { Acesso } from '#tipos/index.ts';
 	import ModalEditarAcesso from './modal-editar-acesso.svelte';
@@ -19,17 +19,16 @@
 </script>
 
 <Card class="flex flex-col gap-5 max-sm:p-4">
-	<header class="flex flex-wrap items-start justify-between gap-3">
-		<div class="min-w-0">
-			<h2 class="text-[15px] font-semibold text-ink">Código e senha de acesso</h2>
-			<p class="mt-0.5 text-xs text-ink-2">
-				O aluno entra na disciplina informando o código e a senha.
-			</p>
-		</div>
-		<Badge variante={a.acesso.entradas_abertas ? 'accent' : 'neutra'}>
-			{a.acesso.entradas_abertas ? 'Entradas abertas' : 'Entradas fechadas'}
-		</Badge>
-	</header>
+	<CabecalhoCard
+		titulo="Código e senha de acesso"
+		subtitulo="O aluno entra na disciplina informando o código e a senha."
+	>
+		{#snippet acoes()}
+			<Badge variante={a.acesso.entradas_abertas ? 'accent' : 'neutra'}>
+				{a.acesso.entradas_abertas ? 'Entradas abertas' : 'Entradas fechadas'}
+			</Badge>
+		{/snippet}
+	</CabecalhoCard>
 
 	<div class="flex flex-col gap-1.5">
 		<span class="text-sm font-medium text-ink">Código de acesso</span>

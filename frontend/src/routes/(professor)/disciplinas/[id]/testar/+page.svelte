@@ -5,7 +5,7 @@
 	import PageHeader from '#componentes/layout/page-header.svelte';
 	import { useChat } from '#hooks/use-chat.svelte.ts';
 	import { materiaisApi } from '#lib/api/materiais.ts';
-	import { mensagemDoErro } from '#lib/formatadores.ts';
+	import { mensagemDoErro } from '#lib/api-client.ts';
 	import { storeToast } from '#store/store-toast.svelte.ts';
 	import type { Fonte } from '#tipos/index.ts';
 	import type { PageProps } from './$types';

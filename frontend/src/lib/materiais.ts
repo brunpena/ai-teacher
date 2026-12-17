@@ -1,5 +1,11 @@
 import type { NomeIcone } from '#componentes/ui/icones.ts';
-import type { Destino, Destinos, SecaoAluno, StatusMaterial, TipoMaterial } from '#tipos/materiais.ts';
+import type {
+	Destino,
+	Destinos,
+	SecaoAluno,
+	StatusMaterial,
+	TipoMaterial
+} from '#tipos/materiais.ts';
 
 /** Extensões aceitas no envio (TIPOS_ACEITOS do backend) e o tipo de conteúdo de cada uma. */
 export const MIME_POR_EXTENSAO: Record<string, string> = {
@@ -21,7 +27,7 @@ export function tipoDoArquivo(arquivo: File): string {
 	return MIME_POR_EXTENSAO[ext] ?? (arquivo.type || 'application/octet-stream');
 }
 
-/** Rótulos e formatação de materiais, compartilhados pela lista e pelo envio (UC-13, UC-14). */
+/** Rótulos de materiais, compartilhados pela lista e pelo envio (UC-13, UC-14). */
 export const TIPOS_MATERIAL: { valor: TipoMaterial; rotulo: string }[] = [
 	{ valor: 'slide', rotulo: 'Slides' },
 	{ valor: 'apostila', rotulo: 'Apostila' },
@@ -41,13 +47,6 @@ export const ROTULO_STATUS: Record<StatusMaterial, string> = {
 	pronto: 'Pronto',
 	erro: 'Com erro'
 };
-
-export function formatarTamanho(bytes: number): string {
-	if (bytes < 1024) return `${bytes} B`;
-	const kb = bytes / 1024;
-	if (kb < 1024) return `${kb.toFixed(0)} KB`;
-	return `${(kb / 1024).toFixed(1).replace('.', ',')} MB`;
-}
 
 /** SHA-256 em hexadecimal, para o backend avisar de arquivo repetido. */
 export async function calcularSha256(arquivo: File): Promise<string | null> {
@@ -116,23 +115,24 @@ export function destinosDoEnvio(
 }
 
 /** Abas do aluno (UC-26), na ordem em que aparecem. */
-export const SECOES_ALUNO: Record<SecaoAluno, { rotulo: string; vazio: string; icone: NomeIcone }> = {
-	listas: {
-		rotulo: 'Listas de exercícios',
-		icone: 'lista',
-		vazio: 'O professor ainda não publicou nenhuma lista.'
-	},
-	acompanhamento: {
-		rotulo: 'Materiais de acompanhamento',
-		icone: 'acompanhamento',
-		vazio: 'O professor ainda não publicou materiais de acompanhamento.'
-	},
-	provas_antigas: {
-		rotulo: 'Provas antigas',
-		icone: 'prova',
-		vazio: 'O professor ainda não liberou nenhuma prova antiga.'
-	}
-};
+export const SECOES_ALUNO: Record<SecaoAluno, { rotulo: string; vazio: string; icone: NomeIcone }> =
+	{
+		listas: {
+			rotulo: 'Listas de exercícios',
+			icone: 'lista',
+			vazio: 'O professor ainda não publicou nenhuma lista.'
+		},
+		acompanhamento: {
+			rotulo: 'Materiais de acompanhamento',
+			icone: 'acompanhamento',
+			vazio: 'O professor ainda não publicou materiais de acompanhamento.'
+		},
+		provas_antigas: {
+			rotulo: 'Provas antigas',
+			icone: 'prova',
+			vazio: 'O professor ainda não liberou nenhuma prova antiga.'
+		}
+	};
 
 /** Caminho da aba do aluno para cada seção. */
 export const ROTA_SECAO_ALUNO: Record<SecaoAluno, string> = {
