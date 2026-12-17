@@ -289,6 +289,26 @@ def test_cada_papel_ve_as_suas(client, dados):
     assert outra["id"] not in _ids("admin-a", arquivada="false")
 
 
+def test_lista_com_professores_numa_chamada(client, dados):
+    """RF-28: os cards do aluno saem da lista, sem um detalhe por disciplina. E-mail só para quem gerencia."""
+    disciplina = _nova(client, dados, "Grafos", professores=("prof-a", "prof2-a"))
+    _matricular(dados, disciplina["id"], "aluno2-a")
+
+    def _linha(quem: str, **params) -> dict:
+        resposta = client.get("/disciplinas", params=params, headers=_h(dados, quem))
+        assert resposta.status_code == 200, resposta.text
+        return next(d for d in resposta.json() if d["id"] == disciplina["id"])
+
+    assert _linha("aluno2-a")["professores"] is None  # sem o parâmetro, a lista fica leve
+
+    do_aluno = _linha("aluno2-a", com_professores="true")["professores"]
+    assert [p["nome"] for p in do_aluno] == ["Prof-a", "Prof2-a"]
+    assert all(p["email"] is None for p in do_aluno)
+
+    do_admin = _linha("admin-a", com_professores="true")["professores"]
+    assert {p["email"] for p in do_admin} == {f"prof-a{DOMINIO}", f"prof2-a{DOMINIO}"}
+
+
 def test_detalhe_por_papel(client, dados):
     disciplina = _nova(client, dados, "Compiladores", professores=("prof-a",))
     _matricular(dados, disciplina["id"], "aluno-a")

@@ -1,5 +1,6 @@
 import { ErroApi } from '#lib/api-client.ts';
 import { materiaisApi } from '#lib/api/materiais.ts';
+import { chavesCache, gravarCache } from '#lib/cache-sessao.ts';
 import { DESTINOS, calcularSha256, estaNoDestino, tipoDoArquivo } from '#lib/materiais.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
 import type {
@@ -72,13 +73,19 @@ function enviarAoStorage(
  * aba aberta: `doDestino` são os arquivos dela e `foraDoDestino`, os que podem ser trazidos.
  * Chame durante a inicialização do componente: o polling roda num `$effect` e para sozinho
  * quando tudo está pronto/com erro ou ao sair da página.
+ *
+ * Cada mudança da lista vai para o cache da sessão (`lib/acervo.ts`), então as outras abas
+ * abrem com ela sem chamar a API. Com `falhou` (a carga inicial não veio), o cache só é
+ * gravado depois que uma consulta trouxer a lista completa.
  */
 export function useMateriais(
 	disciplinaId: string,
 	iniciais: Material[],
-	destino: Destino = 'tutor'
+	destino: Destino = 'tutor',
+	falhou = false
 ) {
 	let materiais = $state<Material[]>(iniciais);
+	let listaCompleta = !falhou;
 	let envios = $state<EnvioEmAndamento[]>([]);
 	let paraRemover = $state<Material | null>(null);
 	let removendo = $state(false);
@@ -96,10 +103,16 @@ export function useMateriais(
 	async function atualizar() {
 		try {
 			materiais = await materiaisApi.listar(disciplinaId);
+			listaCompleta = true;
 		} catch {
 			// Falha de rede no polling: tenta de novo no próximo ciclo, sem incomodar.
 		}
 	}
+
+	$effect(() => {
+		const atual = $state.snapshot(materiais);
+		if (listaCompleta) gravarCache(chavesCache.acervo(disciplinaId), atual);
+	});
 
 	$effect(() => {
 		if (!emProcessamento) return;

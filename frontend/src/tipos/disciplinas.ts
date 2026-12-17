@@ -17,6 +17,8 @@ export interface Disciplina {
 	tutor_liberado: boolean;
 	codigo_acesso?: string | null;
 	entradas_abertas?: boolean | null;
+	/** Só com `?com_professores=true` (cards do aluno, RF-28). */
+	professores?: Professor[] | null;
 }
 
 /** `ProfessorOut`: `email` só para admin e professor; o aluno vê só o nome. */

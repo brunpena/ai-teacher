@@ -16,6 +16,8 @@ import { COOKIE_REFRESH, lerSessao } from '#lib/server/sessao.ts';
  * 2. Se o access token venceu e há refresh token, renova a sessão (RF-03).
  * 3. Guarda em `event.locals.sessao` o que o access token diz (papel, superadmin),
  *    usado pelos layouts para escolher a área e o menu (RF-06).
+ * 4. Página de quem está logado sai com `private, no-store`: os dados dela não ficam em
+ *    cache compartilhado nem no disco (computador de laboratório, por exemplo).
  */
 export const handle: Handle = async ({ event, resolve }) => {
 	const origem = escolaDoHost(event.url.host, DOMINIO_BASE);
@@ -33,5 +35,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	event.locals.sessao = sessao;
 
-	return resolve(event);
+	const resposta = await resolve(event);
+	if (
+		sessao &&
+		!event.url.pathname.startsWith('/_app/') &&
+		!resposta.headers.has('cache-control')
+	) {
+		try {
+			resposta.headers.set('cache-control', 'private, no-store');
+		} catch {
+			// Resposta com headers imutáveis (ex.: arquivo estático): fica como veio
+		}
+	}
+	return resposta;
 };

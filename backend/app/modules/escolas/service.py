@@ -117,6 +117,12 @@ class EscolaService:
         convites = await self.repository.listar_convites(status, agora)
         return [(convite, status_do_convite(convite, agora)) for convite in convites]
 
+    async def resumo(self, escola_id: uuid.UUID) -> tuple[dict[str, int], int]:
+        """Membros ativos por papel e convites pendentes: só contagens, sem dados pessoais."""
+        membros = await self.repository.contar_membros_ativos(escola_id)
+        pendentes = await self.repository.contar_convites_pendentes(datetime.now(UTC))
+        return membros, pendentes
+
     async def convidar(
         self, escola_id: uuid.UUID, emails: list[str], papel: str, criado_por: uuid.UUID
     ) -> tuple[list[tuple[Convite, bool]], list[tuple[str, str]]]:

@@ -76,6 +76,15 @@ export interface ConvitesCriados {
 
 export type PapelMembro = 'admin' | 'professor' | 'aluno';
 
+/** `ResumoEscola`: contagens da visão geral do admin, sem dados pessoais. */
+export interface ResumoEscola {
+	membros_ativos: number;
+	professores: number;
+	alunos: number;
+	convites_pendentes: number;
+	disciplinas_ativas: number;
+}
+
 /** `MembroOut` (UC-08, RF-16). */
 export interface Membro {
 	usuario_id: string;

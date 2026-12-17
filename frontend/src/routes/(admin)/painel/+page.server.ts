@@ -1,19 +1,16 @@
 import { lerDaApi } from '#lib/server/dados.ts';
-import type { ConviteNaLista, Disciplina, Membro } from '#tipos/index.ts';
+import type { ResumoEscola } from '#tipos/index.ts';
 import type { PageServerLoad } from './$types';
 
-// Visão geral calculada a partir das listas que a API já tem (sem endpoint de estatísticas).
+// Visão geral da escola: só as contagens, numa chamada leve (/escolas/resumo), sem baixar
+// a lista de membros com nome e e-mail de todo mundo.
 export const load: PageServerLoad = async (event) => {
-	const [membros, convites, disciplinas] = await Promise.all([
-		lerDaApi<Membro[]>(event, '/escolas/membros'),
-		lerDaApi<ConviteNaLista[]>(event, '/escolas/convites?status=pendente'),
-		lerDaApi<Disciplina[]>(event, '/disciplinas?arquivada=false')
-	]);
+	const resumo = await lerDaApi<ResumoEscola>(event, '/escolas/resumo');
 	return {
-		membrosAtivos: membros.filter((m) => m.ativo).length,
-		professores: membros.filter((m) => m.ativo && m.papel === 'professor').length,
-		alunos: membros.filter((m) => m.ativo && m.papel === 'aluno').length,
-		convitesPendentes: convites.length,
-		disciplinasAtivas: disciplinas.length
+		membrosAtivos: resumo.membros_ativos,
+		professores: resumo.professores,
+		alunos: resumo.alunos,
+		convitesPendentes: resumo.convites_pendentes,
+		disciplinasAtivas: resumo.disciplinas_ativas
 	};
 };

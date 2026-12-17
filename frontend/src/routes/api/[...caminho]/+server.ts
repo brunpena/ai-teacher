@@ -37,6 +37,9 @@ const repassar: RequestHandler = async (event) => {
 	resposta.headers.forEach((valor, nome) => {
 		if (!HEADERS_DESCARTADOS.has(nome)) headers.set(nome, valor);
 	});
+	// Dados de um usuário: nada de cache compartilhado (proxy, CDN) nem cópia em disco.
+	// O reaproveitamento fica no cache em memória da sessão (lib/cache-sessao.ts).
+	if (!headers.has('cache-control')) headers.set('cache-control', 'private, no-store');
 
 	return new Response(resposta.body, { status: resposta.status, headers });
 };

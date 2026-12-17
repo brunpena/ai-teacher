@@ -191,6 +191,26 @@ def test_lista_os_membros_da_escola_por_nome(client, dados):
     assert saiu["papel"] == "aluno" and saiu["ativo"] is False and saiu["criado_em"]
 
 
+def test_resumo_traz_so_contagens(client, dados):
+    """Visão geral do admin numa chamada leve: números da própria escola, sem nome nem e-mail."""
+    resposta = client.get("/escolas/resumo", headers=_headers(dados))
+    assert resposta.status_code == 200, resposta.text
+    # memb-a: admin-a, admin2-a, prof-a, aluno-a e duplo ativos ("saiu-a" está desativado)
+    assert resposta.json() == {
+        "membros_ativos": 5,
+        "professores": 1,
+        "alunos": 2,
+        "convites_pendentes": 0,
+        "disciplinas_ativas": 0,
+    }
+    assert DOMINIO not in resposta.text
+
+    outra = client.get("/escolas/resumo", headers=_headers(dados, "admin-b")).json()
+    assert outra["membros_ativos"] == 3 and outra["alunos"] == 2  # RN-01 ("duplo" é aluno nas duas)
+
+    assert client.get("/escolas/resumo", headers=_headers(dados, "prof-a")).status_code == 403
+
+
 def test_ordem_alfabetica_do_portugues():
     """Acento fica junto da letra base e maiúscula não muda a ordem, seja qual for a
     collation padrão do banco (a `C` poria "Ágata" depois de "Zeca")."""

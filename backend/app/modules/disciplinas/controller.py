@@ -46,11 +46,15 @@ def get_service(db: AsyncSession = Depends(get_db)) -> DisciplinaService:
 @router.get("", response_model=list[DisciplinaOut])
 async def listar(
     arquivada: bool | None = None,
+    com_professores: bool = False,
     tenant: Tenant = Depends(require("disciplina:ver")),
     service: DisciplinaService = Depends(get_service),
 ):
-    """Admin: todas da escola. Professor: as suas. Aluno: as com matrícula ativa (RF-28)."""
-    return await service.listar(tenant, arquivada)
+    """Admin: todas da escola. Professor: as suas. Aluno: as com matrícula ativa (RF-28).
+
+    Com `com_professores`, cada linha traz os professores (o e-mail só para quem gerencia).
+    """
+    return await service.listar(tenant, arquivada, com_professores)
 
 
 @router.post("", response_model=DisciplinaCriada, status_code=status.HTTP_201_CREATED)

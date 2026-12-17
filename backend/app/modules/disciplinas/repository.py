@@ -46,6 +46,12 @@ class DisciplinaRepository(RepositorioBase):
             consulta = consulta.where(Disciplina.arquivada.is_(arquivada))
         return list(await self.db.scalars(consulta))
 
+    async def contar(self, arquivada: bool | None) -> int:
+        consulta = select(func.count()).select_from(Disciplina)
+        if arquivada is not None:
+            consulta = consulta.where(Disciplina.arquivada.is_(arquivada))
+        return await self.db.scalar(consulta) or 0
+
     async def listar_arquivadas_antes(self, corte: datetime) -> list[Disciplina]:
         return list(
             await self.db.scalars(

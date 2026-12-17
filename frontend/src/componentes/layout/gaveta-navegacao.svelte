@@ -9,6 +9,7 @@
 	import { page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
 	import simbolo from '#lib/assets/brand/aivo-simbolo.svg';
+	import { limparCache } from '#lib/cache-sessao.ts';
 	import { ITEM_CONTA, itemAtivo, type ItemNavegacao } from '#lib/navegacao.ts';
 	import { AlternarTema, BotaoIcone, Icone } from '#componentes/ui/index.ts';
 	import { storeNavegacaoMobile as nav } from '#store/store-navegacao-mobile.svelte.ts';
@@ -216,7 +217,7 @@
 				<span class="truncate text-sm font-medium text-ink">{ITEM_CONTA.rotulo}</span>
 			</a>
 			<AlternarTema class="size-11 border-transparent bg-transparent" />
-			<form method="POST" action="/sair">
+			<form method="POST" action="/sair" onsubmit={limparCache}>
 				<BotaoIcone
 					type="submit"
 					icone="sair"

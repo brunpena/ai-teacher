@@ -50,6 +50,8 @@ class DisciplinaOut(BaseModel):
     tutor_liberado: bool
     codigo_acesso: str | None = None
     entradas_abertas: bool | None = None
+    # Só com `?com_professores=true`: os cards do aluno saem numa chamada, sem um detalhe por disciplina
+    professores: list[ProfessorOut] | None = None
 
 
 class DisciplinaDetalhe(DisciplinaOut):

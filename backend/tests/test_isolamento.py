@@ -58,6 +58,7 @@ ROTAS_POR_ESCOLA = [
     "/_teste/disciplinas",
     "/escolas/convites",
     "/escolas/membros",
+    "/escolas/resumo",
     "/disciplinas",
     f"/disciplinas/{_ID}",
     f"/disciplinas/{_ID}/acesso",

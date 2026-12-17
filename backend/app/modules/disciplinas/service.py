@@ -163,9 +163,18 @@ class DisciplinaService:
     # Disciplinas (UC-09, UC-17, RF-13, RF-28)
     # =====================================================================
 
-    async def listar(self, tenant: Tenant, arquivada: bool | None) -> list[DisciplinaOut]:
+    async def listar(
+        self, tenant: Tenant, arquivada: bool | None, com_professores: bool = False
+    ) -> list[DisciplinaOut]:
         disciplinas = await self.repository.listar(arquivada, await self.ids_visiveis(tenant))
-        return await self._montar(tenant, disciplinas)
+        linhas = await self._montar(tenant, disciplinas)
+        if com_professores:
+            await self._com_professores(tenant, linhas)
+        return linhas
+
+    async def contar_ativas(self) -> int:
+        """Disciplinas não arquivadas da escola ativa (RLS), para a visão geral do admin."""
+        return await self.repository.contar(arquivada=False)
 
     async def detalhar(self, tenant: Tenant, disciplina_id: uuid.UUID) -> DisciplinaDetalhe:
         disciplina = await self.obter_para_ver(tenant, disciplina_id)
@@ -470,6 +479,19 @@ class DisciplinaService:
             for linha in await self.repository.listar_professores([disciplina_id])
         ]
 
+    async def _com_professores(self, tenant: Tenant, linhas: list[DisciplinaOut]) -> None:
+        """Professores de todas as linhas numa consulta só. E-mail como no detalhe: só para quem gerencia."""
+        por_disciplina: dict[uuid.UUID, list] = {linha.id: [] for linha in linhas}
+        for p in await self.repository.listar_professores(list(por_disciplina)):
+            por_disciplina[p.disciplina_id].append(p)
+        for linha in linhas:
+            professores = por_disciplina[linha.id]
+            gerente = pode_gerenciar(tenant, {p.id for p in professores})
+            linha.professores = [
+                ProfessorOut(usuario_id=p.id, nome=p.nome, email=p.email if gerente else None)
+                for p in professores
+            ]
+
     async def _montar(self, tenant: Tenant, disciplinas: list[Disciplina]) -> list[DisciplinaOut]:
         """Linhas da lista com tutor e liberação. Código de acesso só para quem gerencia."""
         ids = [d.id for d in disciplinas]
@@ -500,7 +522,7 @@ class DisciplinaService:
         gerente = pode_gerenciar(tenant, professores)
         alunos = await self.repository.contar_alunos_ativos([disciplina.id]) if gerente else {}
         return DisciplinaDetalhe(
-            **linha.model_dump(),
+            **linha.model_dump(exclude={"professores"}),
             professores=await self._professores(disciplina.id, com_email=gerente),
             total_alunos=alunos.get(disciplina.id, 0) if gerente else None,
             materiais_prontos=await self._materiais().contar_prontos(disciplina.id) if gerente else None,

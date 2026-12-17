@@ -1,3 +1,4 @@
+import 'katex/dist/katex.min.css';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js/lib/core';
 import bash from 'highlight.js/lib/languages/bash';
@@ -17,6 +18,8 @@ import MarkdownIt, { type RendererRule } from 'markdown-it';
 
 /**
  * Markdown das respostas do tutor (RF-32): código com destaque de sintaxe e fórmulas com KaTeX.
+ * Pesado (~160 KB gzip com o CSS e as fontes do KaTeX): só é baixado sob demanda, pelo
+ * `conteudo-markdown.svelte`. Não importe este módulo de forma estática em componentes.
  *
  * Segurança (XSS): o texto vem do modelo, então é tratado como não confiável.
  * - `html: false`: HTML cru no texto vira texto escapado, nunca tag.

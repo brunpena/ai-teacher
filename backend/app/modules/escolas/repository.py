@@ -91,6 +91,22 @@ class EscolaRepository(RepositorioBase):
             consulta = consulta.where(EscolaMembro.ativo.is_(ativo))
         return list(await self.db.execute(consulta))
 
+    async def contar_membros_ativos(self, escola_id: uuid.UUID) -> dict[str, int]:
+        """Membros ativos por papel, sem ler nome nem e-mail (visão geral do admin)."""
+        linhas = await self.db.execute(
+            select(EscolaMembro.papel, func.count())
+            .where(EscolaMembro.escola_id == escola_id, EscolaMembro.ativo.is_(True))
+            .group_by(EscolaMembro.papel)
+        )
+        return {papel: total for papel, total in linhas}
+
+    async def contar_convites_pendentes(self, agora: datetime) -> int:
+        return await self.db.scalar(
+            select(func.count())
+            .select_from(Convite)
+            .where(Convite.aceito_em.is_(None), Convite.expira_em > agora)
+        ) or 0
+
     async def obter_membro_travado(self, escola_id: uuid.UUID, usuario_id: uuid.UUID) -> EscolaMembro | None:
         return await self.db.scalar(
             select(EscolaMembro)

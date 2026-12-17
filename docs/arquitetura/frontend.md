@@ -209,6 +209,20 @@ export const load: PageServerLoad = async (event) => {
 
 `chamarApi` já envia a escola do subdomínio, o access token do cookie, a chave interna e o IP do usuário.
 
+## Chamadas ao back e cache da sessão
+
+Regras para a tela chamar a API só quando precisa e sem expor dados do usuário:
+
+- **Login persistente só pelo refresh token**, no cookie httpOnly `aivo_refresh` (RNF-01). Ele evita o login a cada visita; o `hooks.server.ts` renova o access token sozinho. Nenhum dado do usuário vai para localStorage, sessionStorage ou IndexedDB.
+- **Cache de leituras em memória** (`lib/cache-sessao.ts`): `lerComCache(chave, buscar)` busca uma vez e reaproveita; chamadas iguais em paralelo esperam a mesma busca. Quem muda o dado grava o valor novo com `gravarCache` (ou `invalidarCache`). Só no navegador: no servidor o módulo é compartilhado entre usuários e não guarda nada. As chaves ficam em `chavesCache`.
+- **O cache é de um usuário só**: o AppShell chama `vincularUsuario` e o formulário de sair chama `limparCache`. Recarregar a página também zera tudo.
+- **Dado comum a várias abas vai no layout** (`+layout.server.ts`), que o SvelteKit só roda de novo quando o parâmetro muda. Ex.: `/disciplinas/[id]` carrega a disciplina uma vez para todas as abas do professor.
+- **Lista que várias abas filtram** usa load universal (`+page.ts`) com o cache. Ex.: o acervo (`lib/acervo.ts`), que as abas de material, listas, acompanhamento e provas reaproveitam.
+- **Depois de criar, alterar ou remover, use a resposta da API** para atualizar a lista na tela, sem buscar a lista inteira de novo.
+- **Nada de N+1**: se a tela precisa de um dado por item, a API devolve junto na lista (ex.: `GET /disciplinas?com_professores=true`).
+- **Contagem não baixa lista**: a visão geral usa endpoint de contagem (`GET /escolas/resumo`), sem nomes nem e-mails.
+- Respostas com dados de quem está logado (proxy `/api` e páginas) saem com `cache-control: private, no-store`.
+
 ## O que já existe e o que falta
 
 - **Pronto:** `hooks.server.ts` (escola pelo subdomínio e renovação da sessão), `env.ts`, `lib/escola.ts`, `lib/server/api.ts`, o proxy `routes/api/[...caminho]/+server.ts`, `store/store-tema.svelte.ts` e a rota `/design`.

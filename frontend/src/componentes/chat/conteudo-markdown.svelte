@@ -1,19 +1,40 @@
-<script lang="ts">
-	import 'katex/dist/katex.min.css';
-	import { renderizarMarkdown } from '#lib/markdown.ts';
+<script lang="ts" module>
+	// O renderizador (markdown-it + KaTeX + highlight.js) é o maior pedaço do chat: baixa uma
+	// vez, sob demanda, e fica em cache para todas as respostas (COMPONENTES.md, seção 2).
+	type Renderizar = (texto: string) => string;
+	let renderizador = $state<Renderizar | null>(null);
+	let carregando: Promise<void> | null = null;
 
+	export function carregarRenderizador() {
+		carregando ??= import('#lib/markdown.ts').then((m) => {
+			renderizador = m.renderizarMarkdown;
+		});
+		return carregando;
+	}
+</script>
+
+<script lang="ts">
 	/**
 	 * Texto em markdown da resposta do tutor (RF-32): listas, código com destaque e fórmulas.
 	 * O HTML vem de `renderizarMarkdown`, que não aceita HTML cru e sanitiza a saída (XSS).
+	 * Enquanto o renderizador chega, mostra o texto puro no mesmo lugar.
 	 */
 	let { texto }: { texto: string } = $props();
 
-	const html = $derived(renderizarMarkdown(texto));
+	$effect(() => {
+		void carregarRenderizador();
+	});
+
+	const html = $derived(renderizador ? renderizador(texto) : null);
 </script>
 
 <div class="md text-sm leading-relaxed text-ink max-md:text-[15px]">
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -- HTML sanitizado em lib/markdown.ts -->
-	{@html html}
+	{#if html !== null}
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- HTML sanitizado em lib/markdown.ts -->
+		{@html html}
+	{:else}
+		<p class="whitespace-pre-wrap">{texto}</p>
+	{/if}
 </div>
 
 <style>

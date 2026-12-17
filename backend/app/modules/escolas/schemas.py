@@ -118,6 +118,16 @@ class ConviteNaLista(ConviteOut):
 PapelMembro = Literal["admin", "professor", "aluno"]
 
 
+class ResumoEscola(BaseModel):
+    """Visão geral do admin: só números, sem nome nem e-mail de ninguém."""
+
+    membros_ativos: int
+    professores: int
+    alunos: int
+    convites_pendentes: int
+    disciplinas_ativas: int
+
+
 class MembroOut(BaseModel):
     usuario_id: uuid.UUID
     nome: str

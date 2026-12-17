@@ -6,9 +6,11 @@
 	import Badge from '#componentes/ui/badge.svelte';
 	import Carregando from '#componentes/ui/carregando.svelte';
 	import BotaoIcone from '#componentes/ui/botao-icone.svelte';
+	import MotivoMarca from '#componentes/ui/motivo-marca.svelte';
 	import { storeNavegacaoMobile as nav } from '#store/store-navegacao-mobile.svelte.ts';
 	import type { Fonte } from '#tipos/index.ts';
 	import AvatarLivro from './avatar-livro.svelte';
+	import { carregarRenderizador } from './conteudo-markdown.svelte';
 	import CaixaMensagem from './caixa-mensagem.svelte';
 	import GavetaConversas from './gaveta-conversas.svelte';
 	import ListaConversas from './lista-conversas.svelte';
@@ -56,6 +58,17 @@
 
 	// Empresta as conversas à gaveta e o "nova conversa" à barra do mobile
 	$effect(() => nav.registrar({ secao: lista, acao: botaoNova }));
+
+	// Baixa o markdown com o navegador ocioso: a primeira resposta já chega formatada
+	$effect(() => {
+		// O Safari do iOS não tem requestIdleCallback: lá vai por um setTimeout curto
+		if (!('requestIdleCallback' in window)) {
+			const id = setTimeout(() => void carregarRenderizador(), 1500);
+			return () => clearTimeout(id);
+		}
+		const id = requestIdleCallback(() => void carregarRenderizador(), { timeout: 2000 });
+		return () => cancelIdleCallback(id);
+	});
 
 	const conversaAtual = $derived(chat.conversas.find((c) => c.id === chat.conversaAtualId) ?? null);
 	const motivo = $derived(bloqueio ?? (chat.limite ? 'Limite diário atingido.' : null));
@@ -142,15 +155,7 @@
 			<div
 				class="relative flex flex-1 flex-col items-center justify-center overflow-hidden p-6 text-center max-md:min-h-[calc(100dvh-18rem)]"
 			>
-				<span aria-hidden="true" class="absolute top-6 left-8 text-3xl text-chart-3 opacity-40">
-					✦
-				</span>
-				<span
-					aria-hidden="true"
-					class="absolute right-10 bottom-8 text-5xl text-chart-3 opacity-30"
-				>
-					✦
-				</span>
+				<MotivoMarca />
 				<AvatarLivro tamanho={64} />
 				<p
 					class="mt-4 font-display text-xl font-bold tracking-[-0.01em] text-ink max-md:text-[28px] max-md:tracking-[-0.02em]"

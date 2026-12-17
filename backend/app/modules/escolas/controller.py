@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.permissions import require
 from app.core.tenancy import Tenant
 from app.database import get_db
+from app.modules.disciplinas.service import DisciplinaService
 from app.modules.escolas.schemas import (
     ConvidarMembros,
     ConviteEnviado,
@@ -23,6 +24,7 @@ from app.modules.escolas.schemas import (
     EmailRecusado,
     MembroOut,
     PapelMembro,
+    ResumoEscola,
     StatusConvite,
 )
 from app.modules.escolas.service import EscolaService
@@ -78,6 +80,26 @@ async def reenviar_convite(
 ):
     convite, enviado = await service.reenviar_convite(tenant.escola_id, convite_id)
     return _enviado(convite, enviado)
+
+
+# ---------- Visão geral do admin ----------
+
+
+@router.get("/resumo", response_model=ResumoEscola)
+async def resumo(
+    tenant: Tenant = Depends(require("membro:ver")),
+    service: EscolaService = Depends(get_service),
+    db: AsyncSession = Depends(get_db),
+):
+    """Contagens da escola ativa numa chamada leve, no lugar de baixar as listas completas."""
+    membros, pendentes = await service.resumo(tenant.escola_id)
+    return ResumoEscola(
+        membros_ativos=sum(membros.values()),
+        professores=membros.get("professor", 0),
+        alunos=membros.get("aluno", 0),
+        convites_pendentes=pendentes,
+        disciplinas_ativas=await DisciplinaService(db).contar_ativas(),
+    )
 
 
 # ---------- Membros (UC-08, RF-16) ----------

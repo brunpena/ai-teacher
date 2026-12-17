@@ -28,29 +28,24 @@ async function lerErro(resposta: Response): Promise<ErroApi> {
 	};
 }
 
-/** RF-28: disciplinas do aluno, cada uma com os professores (nome) para o card. */
+/**
+ * RF-28: disciplinas do aluno, cada uma com os professores (nome) para o card. Uma chamada só:
+ * `com_professores` traz os professores na própria lista, sem um detalhe por disciplina.
+ */
 export async function listarMinhasDisciplinas(event: RequestEvent): Promise<ResultadoDisciplinas> {
 	let resposta: Response;
 	try {
-		resposta = await chamarApi(event, '/disciplinas');
+		resposta = await chamarApi(event, '/disciplinas?com_professores=true');
 	} catch {
 		return { ok: false, erro: MSG_CONEXAO };
 	}
 	if (!resposta.ok) return { ok: false, erro: (await lerErro(resposta)).message };
 
 	const lista = (await resposta.json()) as Disciplina[];
-	const disciplinas = await Promise.all(
-		lista.map(async (d): Promise<DisciplinaDetalhe> => {
-			try {
-				const detalhe = await chamarApi(event, `/disciplinas/${d.id}`);
-				if (detalhe.ok) return (await detalhe.json()) as DisciplinaDetalhe;
-			} catch {
-				// sem os professores o card ainda abre
-			}
-			return { ...d, professores: [] };
-		})
-	);
-	return { ok: true, disciplinas };
+	return {
+		ok: true,
+		disciplinas: lista.map((d): DisciplinaDetalhe => ({ ...d, professores: d.professores ?? [] }))
+	};
 }
 
 /** UC-24: aluno já logado entra numa disciplina com código e senha. */

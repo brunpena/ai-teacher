@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import simbolo from '#lib/assets/brand/aivo-simbolo.svg';
+	import { limparCache } from '#lib/cache-sessao.ts';
 	import { ITEM_CONTA, itemAtivo, type ItemNavegacao } from '#lib/navegacao.ts';
 	import { AlternarTema, Icone } from '#componentes/ui/index.ts';
 
@@ -72,7 +73,7 @@
 			>
 				<Icone nome="usuario" tamanho={18} />
 			</a>
-			<form method="POST" action="/sair">
+			<form method="POST" action="/sair" onsubmit={limparCache}>
 				<button
 					type="submit"
 					title="Sair"
