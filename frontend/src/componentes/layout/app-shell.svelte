@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { page } from '$app/state';
+	import { vincularUsuario } from '#lib/cache-sessao.ts';
 	import type { ItemNavegacao } from '#lib/navegacao.ts';
 	import { ConteinerToasts } from '#componentes/ui/index.ts';
 	import BarraSuperiorMobile from './barra-superior-mobile.svelte';
@@ -17,13 +19,18 @@
 	let { itens, children }: { itens: ItemNavegacao[]; children: Snippet } = $props();
 
 	const idGaveta = $props.id();
+
+	// O cache de leituras é de um usuário só: se quem está logado mudar, ele começa vazio
+	$effect.pre(() => {
+		vincularUsuario((page.data.sessao as { usuarioId?: string } | undefined)?.usuarioId ?? null);
+	});
 </script>
 
 <BarraSuperiorMobile {idGaveta} />
 
-<div class="min-h-dvh bg-canvas md:p-4">
+<div class="min-h-dvh bg-canvas md:p-4 [@media(max-height:560px)]:md:p-2">
 	<div
-		class="flex min-h-dvh gap-4 md:min-h-[calc(100dvh-2rem)] md:rounded-shell md:border md:border-line md:bg-surface md:p-4"
+		class="flex min-h-dvh gap-4 md:min-h-[calc(100dvh-2rem)] md:rounded-shell md:border md:border-line md:bg-surface md:p-4 [@media(max-height:560px)]:md:min-h-[calc(100dvh-1rem)] [@media(max-height:560px)]:md:p-2"
 	>
 		<IconRail {itens} />
 		<main

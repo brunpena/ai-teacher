@@ -21,13 +21,15 @@
 <aside
 	class={[
 		// pílula vertical que acompanha a rolagem; some no mobile
+		// em telas baixas (celular deitado) a moldura encolhe: o rail acompanha e rola se faltar altura
 		'sticky top-4 hidden h-[calc(100dvh-2rem-2rem)] w-[72px] shrink-0 self-start md:block',
+		'[@media(max-height:560px)]:top-2 [@media(max-height:560px)]:h-[calc(100dvh-1rem-1rem)]',
 		classe
 	]}
 >
 	<nav
 		aria-label="Navegação principal"
-		class="flex h-full flex-col items-center gap-1 rounded-full border border-line bg-card py-4 shadow-card"
+		class="flex h-full flex-col items-center gap-1 overflow-y-auto rounded-full border border-line bg-card py-4 shadow-card [scrollbar-width:none] [@media(max-height:560px)]:py-3 [&::-webkit-scrollbar]:hidden"
 	>
 		<a
 			href="/"
@@ -37,7 +39,7 @@
 			<img src={simbolo} alt="" width="26" height="26" />
 		</a>
 
-		<ul class="mt-6 flex flex-col items-center gap-2">
+		<ul class="mt-6 flex flex-col items-center gap-2 [@media(max-height:560px)]:mt-3 [@media(max-height:560px)]:gap-1">
 			{#each itens as item (item.href)}
 				{@const selecionado = ativo(item.href)}
 				<li>
@@ -57,7 +59,9 @@
 			{/each}
 		</ul>
 
-		<div class="mt-auto flex flex-col items-center gap-2 border-t border-line pt-4">
+		<div
+			class="mt-auto flex flex-col items-center gap-2 border-t border-line pt-4 [@media(max-height:560px)]:gap-1 [@media(max-height:560px)]:pt-2"
+		>
 			<AlternarTema class="border-transparent bg-transparent" />
 			<a
 				href={ITEM_CONTA.href}

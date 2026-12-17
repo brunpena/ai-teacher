@@ -153,6 +153,10 @@ Mesma barra superior e mesma gaveta. O conteúdo segue a coluna centralizada:
 
 ---
 
+### 5.1 Celular deitado (paisagem)
+
+Deitado, o celular passa de 768px de largura e mostra o layout de desktop (IconRail + moldura), mas com uns 360–430px de altura. Abaixo de 560px de altura a moldura encolhe a margem para 8px, o IconRail fica compacto e rola por dentro, sem cortar itens. As faixas de abas continuam rolando na horizontal. Regras para componentes em [COMPONENTES.md](COMPONENTES.md), seção 5.
+
 ## 6. Medidas e tokens
 
 | Elemento | Medida | Tokens |

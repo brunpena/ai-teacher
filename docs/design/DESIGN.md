@@ -4,7 +4,7 @@
 > - **Identidade visual (cores, tipografia, logo, ícone ✦, gradiente):** pasta de identidade visual do repositório → `docs/identidade-visual/styleboard.png`. Ela é a fonte da verdade de marca.
 > - **Layout e "cara de tecnologia clean":** `docs/design/reference.png` (dashboard com cards de KPI, gráfico de barras e donut). Use **só a estrutura, espaçamento, formas e hierarquia**. **Não use as cores da imagem de referência** (verde-sálvia, preto, bege).
 >
-> Toda tela nova ou refatorada DEVE seguir este documento.
+> Toda tela nova ou refatorada DEVE seguir este documento. **Como construir** componentes e ícones (organização, peso, ícones próprios, orientação no mobile): [COMPONENTES.md](COMPONENTES.md).
  
 ---
  
@@ -211,7 +211,9 @@ O tutor aparece como um livro com o ✦ da marca (`componentes/chat/avatar-livro
 - Decorativo (`aria-hidden`): o estado já é dito em texto (indicador de digitação, `aria-busy`). Com `rotulo`, vira imagem com nome.
 - Com `prefers-reduced-motion`, troca de estado sem animação e sem anel girando.
 
-**Motivo ✦** — padrão de sparkles `chart-3` com opacidade de 30–50%, só em estados vazios, onboarding e no card de destaque.
+**Motivo ✦** — padrão de sparkles `chart-3` com opacidade de 30–50%, só em estados vazios, onboarding e no card de destaque. Sempre em SVG (`<Icone nome="marca" />` ou `<MotivoMarca />`), nunca o caractere ✦.
+
+**Ícones** — conjunto próprio em `componentes/ui/icones.ts`, um ícone por conceito. Regras de desenho, nomes e o mapa de conceitos em [COMPONENTES.md](COMPONENTES.md), seção 4.
  
 ---
  

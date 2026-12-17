@@ -111,6 +111,7 @@ Antes de criar qualquer página, componente ou alterar qualquer elemento visual 
 - Identidade visual (fonte da verdade de marca): `docs/identidade-visual/` — logos, símbolo ✦ e paleta aivo. Fonte de títulos: Jost (substitui a Montreal Serial).
 - Referência de layout: `docs/design/reference.png` — abra a imagem antes de criar ou reestruturar uma tela. Use só estrutura, espaçamento, formas e hierarquia; NUNCA as cores dela.
 - Style guide vivo: rota `/design`. Todo componente novo ou alterado deve aparecer lá.
+- Como construir componentes e ícones (organização, peso, ícones próprios, mobile e paisagem): `docs/design/COMPONENTES.md`. Ícone só do `componentes/ui/icones.ts`, um por conceito.
 
 ### Regras
 1. Use apenas os tokens semânticos do DESIGN.md (`bg-card`, `text-ink`, `bg-primary`, `bg-accent`, `chart-1`…). Nenhum hex, rgb ou cor padrão do Tailwind (`blue-500`, `gray-100` etc.) solto em componentes.
