@@ -57,10 +57,17 @@ O teste [`backend/tests/test_isolamento.py`](../../backend/tests/test_isolamento
 | `professor` | Criar tutores das suas disciplinas, enviar materiais, ver estatísticas e dúvidas das suas disciplinas |
 | `aluno` | Conversar com o tutor das disciplinas em que está matriculado e ver o próprio histórico |
 
-Permissões ficam em código, em duas camadas:
+Permissões ficam em três camadas:
 
 - [`core/permissions.py`](../../backend/app/core/permissions.py): mapa de papel para ações, checado na rota com `Depends(require("material:criar"))`.
 - `policies.py` de cada módulo: checagem que depende do recurso ("este professor dá aula **nesta** disciplina?").
+- **Banco (escrita por papel):** a migration [`0006_politicas_por_papel.py`](../../backend/alembic/versions/0006_politicas_por_papel.py) acrescenta policies RLS `RESTRICTIVE` de INSERT, UPDATE e DELETE, somadas ao `tenant_isolation`. Se uma rota esquecer a checagem, o banco recusa mesmo assim: o aluno não altera tutor, material, trechos, disciplina, membros, convites nem matrícula (nem readmite a si mesmo), e só escreve nas próprias conversas; o professor só escreve nas disciplinas a que foi atribuído; tutor só o professor da disciplina configura. A tabela completa está no docstring da migration.
+
+Na camada do banco o papel **não vem do token**: as funções `rls_papel()`, `rls_professor_da()`, `rls_aluno_de()` e `rls_dono_da_conversa()` (`security definer`) leem `escola_membros`, `disciplina_professores`, `matriculas` e `conversas` para o usuário em `app.usuario_id`. Membro desativado perde a escrita na hora, mesmo com access token válido. Leitura continua só com o isolamento por escola.
+
+**Contexto de sistema:** escola ativa sem usuário (`app.usuario_id` vazio) passa nas policies de papel. É o que usam o worker de materiais e os fluxos públicos que criam o vínculo antes de o usuário pertencer à escola (aceite de convite, entrada com código). Rota autenticada sempre passa por `get_tenant`, que define o usuário; não chame `definir_escola_ativa` sem usuário fora desses casos.
+
+Tabela nova com dados de escola ganha, além do `tenant_isolation`, as policies `papel_insert`, `papel_update` e `papel_delete` e um caso em [`backend/tests/test_politicas_papel.py`](../../backend/tests/test_politicas_papel.py). Lembre que `SELECT ... FOR UPDATE` também passa pelo USING da policy de UPDATE.
 
 Uma tabela de permissões no banco só vale a pena se cada escola precisar criar papéis próprios.
 

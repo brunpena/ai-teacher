@@ -266,13 +266,13 @@ def test_nao_desativa_o_ultimo_admin_ativo(client, dados):
     # Com dois admins ativos, desativar um é permitido
     assert _desativar(client, dados, "admin2-a").status_code == 200
     _definir_ativo(dados, "admin2-a", True)
-    # O papel vem do token, então o admin-a ainda age depois de marcado como inativo no banco.
-    # Com ele inativo, admin2-a é o único admin ativo e não pode sair
+    # Admin desativado com o access token ainda válido: a rota aceita o papel do token, mas as
+    # políticas do banco (migration 0006) leem o vínculo ativo e não deixam ele escrever. Assim
+    # ele não consegue tirar o único admin ativo que sobrou (a trava some antes do ULTIMO_ADMIN).
     _definir_ativo(dados, "admin-a", False)
     try:
         resposta = _desativar(client, dados, "admin2-a", "admin-a")
-        assert resposta.status_code == 409
-        assert resposta.json()["code"] == "ULTIMO_ADMIN"
+        assert resposta.status_code == 404
         assert _ativo(dados, "admin2-a") is True
     finally:
         _definir_ativo(dados, "admin-a", True)
