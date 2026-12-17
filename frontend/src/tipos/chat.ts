@@ -49,7 +49,7 @@ export interface Avaliacao {
 }
 
 /** Nomes dos eventos SSE de `POST .../mensagens` (o corpo de cada um é JSON numa linha). */
-export type EventoChat = 'inicio' | 'token' | 'fontes' | 'fim' | 'erro';
+export type EventoChat = 'inicio' | 'token' | 'substituir' | 'fontes' | 'fim' | 'erro';
 
 /** `inicio`: `mensagem_id` é a pergunta salva; `restantes`, as mensagens que ainda cabem no dia (null na área de teste). */
 export interface EventoInicio {
@@ -60,6 +60,14 @@ export interface EventoInicio {
 
 /** `token`: um pedaço do texto da resposta (RF-30). */
 export interface EventoToken {
+	texto: string;
+}
+
+/**
+ * `substituir`: o texto já mostrado deve ser trocado por este. O servidor parou a resposta
+ * porque ela começou a revelar as regras do tutor ou as instruções do professor.
+ */
+export interface EventoSubstituir {
 	texto: string;
 }
 

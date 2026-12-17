@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.ai.protecao import limpar_invisiveis
+
 
 class ConversaOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -53,7 +55,9 @@ class MensagemEnviar(BaseModel):
     @field_validator("conteudo", mode="before")
     @classmethod
     def _limpar(cls, valor: object) -> object:
-        return valor.strip() if isinstance(valor, str) else valor
+        # Invisíveis (zero-width, bidi) escondem instruções e driblam filtros; uma mensagem
+        # feita só deles fica vazia e cai no min_length
+        return limpar_invisiveis(valor).strip() if isinstance(valor, str) else valor
 
 
 class AvaliacaoEnviar(BaseModel):

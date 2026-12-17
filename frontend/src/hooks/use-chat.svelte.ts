@@ -1,11 +1,13 @@
 import { ErroApi, MENSAGEM_REDE, erroDaResposta } from '#lib/api-client.ts';
 import { chatApi } from '#lib/api/chat.ts';
+import { chavesCache, gravarCache, invalidarCache, lerComCache } from '#lib/cache-sessao.ts';
 import type {
 	Conversa,
 	EventoErro,
 	EventoFim,
 	EventoFontes,
 	EventoInicio,
+	EventoSubstituir,
 	EventoToken,
 	Mensagem
 } from '#tipos/index.ts';
@@ -15,8 +17,13 @@ import type {
  *
  * Enviar e tentar de novo são POST que respondem em SSE, então o stream é lido com
  * `fetch` + `ReadableStream` (o EventSource só faz GET). Eventos do backend
- * (`backend/app/modules/chat/controller.py`): `inicio`, `token`, `fontes`, `fim` e `erro`.
+ * (`backend/app/modules/chat/controller.py`): `inicio`, `token`, `substituir`, `fontes`, `fim`
+ * e `erro`.
  * Recusas antes do stream (limite diário, disciplina arquivada...) chegam como JSON de erro.
+ *
+ * A lista de conversas e as mensagens de cada conversa ficam no cache da sessão
+ * (`lib/cache-sessao.ts`): voltar ao chat ou reabrir uma conversa não chama a API de novo.
+ * O que muda aqui (pergunta, resposta, avaliação, conversa nova) é gravado no cache.
  */
 
 export type StatusMensagem = 'pronta' | 'gerando' | 'falhou';
@@ -115,10 +122,26 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 	// Evita que a resposta de uma conversa antiga sobrescreva a que está aberta
 	let pedidoMensagens = 0;
 
+	const chaveConversas = chavesCache.conversas(disciplinaId, teste, materialId);
+
+	/** Troca a lista na tela e no cache. */
+	function definirConversas(lista: Conversa[]): void {
+		conversas = lista;
+		gravarCache(chaveConversas, $state.snapshot(lista));
+	}
+
+	/** Guarda as mensagens prontas da conversa aberta; a que ainda está chegando fica de fora. */
+	function guardarMensagens(conversaId: string): void {
+		const prontas = $state.snapshot(mensagens).filter((m) => m.status !== 'gerando');
+		gravarCache(chavesCache.mensagens(disciplinaId, conversaId), prontas);
+	}
+
 	async function carregarConversas(): Promise<void> {
 		carregandoConversas = true;
 		try {
-			conversas = await chatApi.listarConversas(disciplinaId, teste, materialId);
+			conversas = await lerComCache(chaveConversas, () =>
+				chatApi.listarConversas(disciplinaId, teste, materialId)
+			);
 		} catch (e) {
 			erro = mensagemDeErro(e);
 		} finally {
@@ -134,8 +157,11 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 		carregandoMensagens = true;
 		const pedido = ++pedidoMensagens;
 		try {
-			const lista = await chatApi.listarMensagens(disciplinaId, id, teste);
-			if (pedido === pedidoMensagens) mensagens = lista.map(daApi);
+			const lista = await lerComCache(chavesCache.mensagens(disciplinaId, id), async () =>
+				(await chatApi.listarMensagens(disciplinaId, id, teste)).map(daApi)
+			);
+			// Cópia: a tela altera as mensagens (avaliação, stream) e o cache só muda por gravarCache
+			if (pedido === pedidoMensagens) mensagens = structuredClone(lista);
 		} catch (e) {
 			if (pedido === pedidoMensagens) erro = mensagemDeErro(e);
 		} finally {
@@ -241,6 +267,9 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 					case 'token':
 						resposta.conteudo += (dados as EventoToken).texto;
 						break;
+					case 'substituir':
+						resposta.conteudo = (dados as EventoSubstituir).texto;
+						break;
 					case 'fontes':
 						resposta.fontes = (dados as EventoFontes).fontes;
 						break;
@@ -285,6 +314,11 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 		} finally {
 			gerando = false;
 			controlador = null;
+			if (conversaDoPedido) {
+				// Trocou de conversa no meio: a lista guardada daquela ficou velha e sai do cache
+				if (conversaAtualId === conversaDoPedido) guardarMensagens(conversaDoPedido);
+				else invalidarCache(chavesCache.mensagens(disciplinaId, conversaDoPedido));
+			}
 		}
 	}
 
@@ -311,7 +345,7 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 		if (!conversaId) {
 			try {
 				const conversa = await chatApi.criarConversa(disciplinaId, teste, materialId);
-				conversas = [conversa, ...conversas];
+				definirConversas([conversa, ...conversas]);
 				conversaId = conversa.id;
 				conversaAtualId = conversa.id;
 				pedidoMensagens++;
@@ -335,9 +369,17 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 		const pergunta = mensagens[mensagens.length - 1];
 
 		await transmitir(chatApi.urlMensagens(disciplinaId, conversaId, teste), { conteudo }, pergunta);
-		// O título da conversa vem da primeira pergunta (o backend corta no tamanho dele)
-		void atualizarListaEmSilencio();
-		return pergunta.id > 0;
+		const enviada = pergunta.id > 0;
+		const conversa = conversas.find((c) => c.id === conversaId);
+		if (enviada && conversa && !conversa.titulo) {
+			// O título vem da primeira pergunta (o backend corta no tamanho dele): só aí a lista recarrega
+			void atualizarListaEmSilencio();
+		} else if (enviada && conversa) {
+			// Nas outras, basta subir a conversa para o topo, sem chamar a API
+			const atualizada = { ...conversa, atualizado_em: agoraIso() };
+			definirConversas([atualizada, ...conversas.filter((c) => c.id !== conversaId)]);
+		}
+		return enviada;
 	}
 
 	/** UC-18: gera de novo a resposta de uma pergunta que ficou sem resposta (não conta no limite). */
@@ -364,17 +406,19 @@ export function useChat(opcoes: { disciplinaId: string; teste?: boolean; materia
 		if (!mensagem) return;
 		const anterior = mensagem.avaliacao;
 		mensagem.avaliacao = valor; // otimista
+		const conversaId = conversaAtualId;
 		try {
-			await chatApi.avaliar(disciplinaId, conversaAtualId, mensagemId, { valor });
+			await chatApi.avaliar(disciplinaId, conversaId, mensagemId, { valor });
 		} catch (e) {
 			mensagem.avaliacao = anterior;
 			erro = mensagemDeErro(e);
 		}
+		if (conversaAtualId === conversaId && !gerando) guardarMensagens(conversaId);
 	}
 
 	async function atualizarListaEmSilencio(): Promise<void> {
 		try {
-			conversas = await chatApi.listarConversas(disciplinaId, teste, materialId);
+			definirConversas(await chatApi.listarConversas(disciplinaId, teste, materialId));
 		} catch {
 			// A lista antiga continua valendo
 		}

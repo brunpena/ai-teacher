@@ -57,6 +57,14 @@ class Limits(BaseSettings):
     max_tokens_reescrita: int = Field(default=300, gt=0)
     # Título da conversa (a primeira pergunta, cortada) e rótulo de assunto de reserva
     max_caracteres_titulo_conversa: int = Field(default=80, gt=0)
+    # Checagem de escopo (UC-18 "fora do tema", RN-04): chamada curta, em paralelo com a busca
+    max_tokens_checagem_escopo: int = Field(default=200, gt=0)
+    # Vazamento do prompt: resposta que copia esta quantidade de palavras seguidas das regras
+    # ou das instruções do professor é cortada no meio do stream e trocada pela recusa
+    palavras_seguidas_vazamento: int = Field(default=10, ge=6)
+    # Uma resposta por conversa de cada vez: segura "tentar de novo" em paralelo, que geraria
+    # respostas sem contar no limite diário. Expira sozinha se o stream morrer no meio
+    trava_resposta_segundos: int = Field(default=180, gt=0)
 
     # ---------- Tutor (UC-12) ----------
     max_caracteres_instrucoes_tutor: int = Field(default=4000, gt=0)

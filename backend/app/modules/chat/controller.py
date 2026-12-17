@@ -6,8 +6,10 @@
   antes de o tutor ser liberado e ficam fora do limite diário e do painel.
 
 Enviar a mensagem e tentar de novo respondem em SSE (`text/event-stream`), com os
-eventos `inicio`, `token`, `fontes`, `fim` e `erro`. Recusas antes do stream
-(matrícula, disciplina arquivada, limite diário...) voltam como JSON comum.
+eventos `inicio`, `token`, `substituir`, `fontes`, `fim` e `erro`. `substituir` troca o
+texto já mostrado (a resposta começou a revelar o prompt e foi cortada). Recusas antes do
+stream (matrícula, disciplina arquivada, limite diário, resposta em andamento na mesma
+conversa...) voltam como JSON comum.
 """
 
 import json
