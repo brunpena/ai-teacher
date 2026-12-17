@@ -176,13 +176,13 @@ docker compose -f infra/docker-compose.yml up -d --build
 
 | Serviço | Endereço no host |
 | --- | --- |
-| API (via Nginx) | `http://localhost:8000` |
+| API (via Nginx) | `http://localhost:8001` |
 | Postgres | `localhost:5433` (5433 para não conflitar com um Postgres instalado na máquina) |
 | Redis | `localhost:6379` |
 | Storage S3 | `http://localhost:9000`, painel em `http://localhost:9001` (`aivo` / `aivo12345`) |
 | E-mail (Mailpit) | SMTP em `localhost:1025`, caixa de entrada em `http://localhost:8025` |
 
-O SvelteKit roda fora do Docker com `npm run dev`, apontando `API_URL` para `http://localhost:8000`. Para ver o balanceamento, rode `docker compose -f infra/docker-compose.yml logs -f lb` e faça algumas requisições: o `upstream=` alterna entre as réplicas. Para testar com mais instâncias: `--scale api=3` (o Nginx reconsulta o DNS a cada 10 s e inclui a nova réplica sozinho).
+O SvelteKit roda fora do Docker com `npm run dev`, apontando `API_URL` para `http://localhost:8001`. Para ver o balanceamento, rode `docker compose -f infra/docker-compose.yml logs -f lb` e faça algumas requisições: o `upstream=` alterna entre as réplicas. Para testar com mais instâncias: `--scale api=3` (o Nginx reconsulta o DNS a cada 10 s e inclui a nova réplica sozinho).
 
 Arquivos:
 

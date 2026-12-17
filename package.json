@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "concurrently -k -n back,worker,front -c blue,yellow,magenta \"npm:dev:back\" \"npm:dev:worker\" \"npm:dev:front\"",
-    "dev:back": "cd backend && .venv\\Scripts\\python -m uvicorn app.main:app --reload",
+    "dev:back": "cd backend && .venv\\Scripts\\python -m uvicorn app.main:app --reload --port 8001",
     "dev:worker": "cd backend && .venv\\Scripts\\python -m arq app.worker.WorkerSettings",
     "dev:front": "npm --prefix frontend run dev"
   },

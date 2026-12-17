@@ -5,7 +5,7 @@ const opcional = (valor: string | undefined) => valor || undefined;
 export const variables = defineEnvVars({
 	API_URL: {
 		description: 'URL do FastAPI (ou do Nginx local). Só o servidor do SvelteKit usa.',
-		schema: (valor) => (valor || 'http://localhost:8000').replace(/\/+$/, '')
+		schema: (valor) => (valor || 'http://localhost:8001').replace(/\/+$/, '')
 	},
 	INTERNAL_KEY: {
 		description:

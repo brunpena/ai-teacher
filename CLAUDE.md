@@ -49,7 +49,7 @@ Se uma mudança precisar fugir dessa estrutura, pergunte antes e, se aprovada, a
 
 ## Ambiente local
 
-- `docker compose -f infra/docker-compose.yml up -d --build` sobe tudo (API em `localhost:8000`, Postgres em `localhost:5433`).
+- `docker compose -f infra/docker-compose.yml up -d --build` sobe tudo (API em `localhost:8001`, Postgres em `localhost:5433`).
 - Testes: `cd backend && .venv\Scripts\python -m pytest` com o Postgres do Docker rodando.
 - No Windows, código async que acessa o banco fora do uvicorn precisa de `asyncio.run(..., loop_factory=asyncio.SelectorEventLoop)`.
 

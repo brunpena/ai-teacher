@@ -152,7 +152,7 @@ Detalhes e modelos de código: [backend](docs/arquitetura/backend.md) e [fronten
 docker compose -f infra/docker-compose.yml up -d --build
 ```
 
-Sobe Postgres + pgvector (porta 5433), Redis, storage S3 (RustFS), roda as migrations e coloca duas réplicas da API atrás do Nginx em `http://localhost:8000`, além do worker. Detalhes em [docs/arquitetura/multi-escola.md](docs/arquitetura/multi-escola.md#ambiente-local-completo).
+Sobe Postgres + pgvector (porta 5433), Redis, storage S3 (RustFS), roda as migrations e coloca duas réplicas da API atrás do Nginx em `http://localhost:8001`, além do worker. Detalhes em [docs/arquitetura/multi-escola.md](docs/arquitetura/multi-escola.md#ambiente-local-completo).
 
 ### 2. Front-end
 
@@ -178,7 +178,7 @@ cp .env.example .env
 cd .. && npm run dev:back       # ou npm run dev para API, worker e front juntos
 ```
 
-Antes, pare as réplicas do Docker para liberar a porta 8000: `docker compose -f infra/docker-compose.yml stop lb api`.
+Antes, pare as réplicas do Docker para liberar a porta 8001: `docker compose -f infra/docker-compose.yml stop lb api`.
 
 ### Testes
 
@@ -454,7 +454,7 @@ Details and code templates (in Portuguese): [backend](docs/arquitetura/backend.m
 docker compose -f infra/docker-compose.yml up -d --build
 ```
 
-Starts Postgres + pgvector (port 5433), Redis and S3 storage (RustFS), runs the migrations and puts two API replicas behind Nginx at `http://localhost:8000`, plus the worker.
+Starts Postgres + pgvector (port 5433), Redis and S3 storage (RustFS), runs the migrations and puts two API replicas behind Nginx at `http://localhost:8001`, plus the worker.
 
 ### 2. Front end
 
