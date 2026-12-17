@@ -9,7 +9,6 @@ import ipaddress
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from functools import lru_cache
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +29,7 @@ from app.core.security import (
     AccessClaims,
     criar_access_token,
     gerar_token_opaco,
+    hash_ficticio,
     hash_senha,
     hash_token,
     senha_precisa_rehash,
@@ -93,12 +93,6 @@ class Origem:
     user_agent: str | None
 
 
-@lru_cache
-def _hash_ficticio() -> str:
-    # Conta inexistente também passa pelo Argon2: o tempo de resposta não revela se o e-mail existe
-    return hash_senha("senha-ficticia-para-igualar-o-tempo")
-
-
 def _ip_valido(ip: str | None) -> str | None:
     try:
         return str(ipaddress.ip_address(ip)) if ip else None
@@ -126,7 +120,7 @@ class AuthService:
         escola = await self._escola_do_subdominio(origem.escola_slug)
 
         usuario = await self.repository.obter_usuario_por_email(email)
-        senha_hash = usuario.senha_hash if usuario else _hash_ficticio()
+        senha_hash = usuario.senha_hash if usuario else hash_ficticio()
         senha_confere = await asyncio.to_thread(verificar_senha, senha, senha_hash)
 
         papel: str | None = None
@@ -350,7 +344,7 @@ class AuthService:
                 "Muitas tentativas de login. Aguarde um minuto e tente de novo.", code="LOGIN_BLOQUEADO"
             )
         usuario = await self.repository.obter_usuario_por_email(dados.email)
-        senha_hash = usuario.senha_hash if usuario else _hash_ficticio()
+        senha_hash = usuario.senha_hash if usuario else hash_ficticio()
         senha_confere = await asyncio.to_thread(verificar_senha, dados.senha, senha_hash)
         if not credenciais_validas(usuario, senha_confere):
             await registrar_falha(ESCOPO_LOGIN, chave, limits.janela_tentativas_segundos)

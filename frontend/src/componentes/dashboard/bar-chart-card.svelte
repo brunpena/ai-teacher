@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Card from '#componentes/ui/card.svelte';
-	import { formatarNumero } from '#lib/formatar.ts';
+	import { formatarNumero } from '#lib/formatadores.ts';
 
 	/**
 	 * Gráfico de barras em SVG próprio (DESIGN.md, seção 7). Barras em `chart-base`; a barra em

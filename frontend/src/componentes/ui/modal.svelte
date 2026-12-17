@@ -1,18 +1,35 @@
+<script lang="ts" module>
+	/** Ação principal do rodapé padrão: um botão comum (`onclick`) ou o envio de um formulário (`form`). */
+	export interface AcaoModal {
+		rotulo: string;
+		onclick?: () => void;
+		/** Id do `<form>` dentro do modal: o botão vira `type="submit"` dele. */
+		form?: string;
+		carregando?: boolean;
+		desabilitado?: boolean;
+		variante?: 'primario' | 'perigo';
+	}
+</script>
+
 <script lang="ts">
 	import { cn } from '#lib/classes.ts';
 	import type { Snippet } from 'svelte';
+	import Botao from './botao.svelte';
 	import BotaoIcone from './botao-icone.svelte';
 
 	/**
 	 * Modal sobre o `<dialog>` nativo: foco preso dentro dele, Esc fecha, o foco volta ao
 	 * elemento que abriu e o fundo fica inerte. Clique no fundo escurecido também fecha.
 	 * No mobile vira uma folha que sobe de baixo (docs/design/MOBILE.md, seção 5). Use `bind:aberto`.
+	 * Com `acao`, o rodapé padrão é "Cancelar" + a ação; `rodape` substitui esse rodapé inteiro.
 	 */
 	let {
 		aberto = $bindable(false),
 		titulo,
 		descricao = null,
 		onfechar = undefined,
+		acao = undefined,
+		rotuloCancelar = 'Cancelar',
 		class: classe = '',
 		children,
 		rodape
@@ -21,6 +38,8 @@
 		titulo: string;
 		descricao?: string | null;
 		onfechar?: () => void;
+		acao?: AcaoModal;
+		rotuloCancelar?: string;
 		class?: string;
 		children?: Snippet;
 		rodape?: Snippet;
@@ -78,10 +97,26 @@
 		{#if children}
 			<div>{@render children()}</div>
 		{/if}
-		{#if rodape}
+		{#if rodape || acao}
 			<!-- no mobile as ações empilham em largura total, com a principal (a última) em cima -->
 			<footer class="flex flex-wrap justify-end gap-2 max-md:flex-col-reverse max-md:*:w-full">
-				{@render rodape()}
+				{#if rodape}
+					{@render rodape()}
+				{:else if acao}
+					<Botao variante="ghost" disabled={acao.carregando} onclick={() => dialogo?.close()}>
+						{rotuloCancelar}
+					</Botao>
+					<Botao
+						type={acao.form ? 'submit' : 'button'}
+						form={acao.form}
+						variante={acao.variante ?? 'primario'}
+						carregando={acao.carregando}
+						disabled={acao.desabilitado}
+						onclick={acao.onclick}
+					>
+						{acao.rotulo}
+					</Botao>
+				{/if}
 			</footer>
 		{/if}
 	</div>

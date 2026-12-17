@@ -10,7 +10,6 @@ Outros módulos (materiais, chat, estatisticas) usam os métodos da seção
 import asyncio
 import uuid
 from datetime import UTC, datetime
-from functools import lru_cache
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +23,7 @@ from app.core.exceptions import (
     TooManyRequestsError,
 )
 from app.core.rate_limit import limpar_falhas, registrar_falha, tentativas_esgotadas
-from app.core.security import hash_senha, verificar_senha
+from app.core.security import hash_ficticio, hash_senha, verificar_senha
 from app.core.tenancy import Tenant
 from app.modules.disciplinas.models import Disciplina, DisciplinaProfessor, Matricula, Tutor
 from app.modules.disciplinas.policies import (
@@ -63,12 +62,6 @@ AVISO_TUTOR_SEM_MATERIAL = (
     "Configuração salva. O tutor só será liberado aos alunos quando a disciplina tiver"
     " ao menos um material pronto."
 )
-
-
-@lru_cache
-def _hash_ficticio() -> str:
-    # Código inexistente também passa pelo Argon2: o tempo não revela se o código existe
-    return hash_senha("senha-ficticia-de-disciplina")
 
 
 class DisciplinaService:
@@ -346,7 +339,7 @@ class DisciplinaService:
             )
         disciplina = await self.repository.obter_por_codigo_acesso(normalizar_codigo_acesso(codigo))
         senha_hash = disciplina.senha_acesso_hash if disciplina else None
-        confere = await asyncio.to_thread(verificar_senha, senha, senha_hash or _hash_ficticio())
+        confere = await asyncio.to_thread(verificar_senha, senha, senha_hash or hash_ficticio())
         if disciplina is None or senha_hash is None or not confere:
             await registrar_falha(ESCOPO_CODIGO, chave, limits.janela_tentativas_segundos)
             raise AppError(MSG_CODIGO_INVALIDO, code="CODIGO_INVALIDO")

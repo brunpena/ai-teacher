@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Aviso, Botao, Campo, Modal } from '#componentes/ui/index.ts';
+	import { Aviso, Campo, Modal } from '#componentes/ui/index.ts';
 
 	/**
 	 * Modal para o aluno já logado entrar em outra disciplina com código e senha (UC-24).
@@ -35,6 +35,11 @@
 	bind:aberto
 	titulo="Entrar em uma disciplina"
 	descricao="Digite o código e a senha que o professor passou."
+	acao={{
+		rotulo: carregando ? 'Entrando…' : 'Entrar na disciplina',
+		form: 'form-entrar-disciplina',
+		carregando
+	}}
 >
 	<form
 		id="form-entrar-disciplina"
@@ -86,10 +91,4 @@
 			required
 		/>
 	</form>
-	{#snippet rodape()}
-		<Botao variante="ghost" onclick={() => (aberto = false)}>Cancelar</Botao>
-		<Botao type="submit" form="form-entrar-disciplina" variante="primario" {carregando}>
-			{carregando ? 'Entrando…' : 'Entrar na disciplina'}
-		</Botao>
-	{/snippet}
 </Modal>

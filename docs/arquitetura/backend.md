@@ -131,16 +131,18 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.validadores import Texto, TextoOpcional
+
 
 class DisciplinaCriar(BaseModel):
-    nome: str = Field(min_length=2, max_length=120)
-    codigo: str | None = None
-    periodo: str | None = None
+    nome: Texto = Field(min_length=2, max_length=120)  # aparado antes de conferir o tamanho
+    codigo: TextoOpcional = None  # aparado; vazio vira None
+    periodo: TextoOpcional = None
 
 
 class DisciplinaAtualizar(BaseModel):
-    nome: str | None = Field(default=None, min_length=2, max_length=120)
-    descricao: str | None = None
+    nome: TextoOpcional = Field(default=None, min_length=2, max_length=120)
+    descricao: TextoOpcional = None
 
 
 class DisciplinaOut(BaseModel):
@@ -153,20 +155,21 @@ class DisciplinaOut(BaseModel):
     arquivada: bool
 ```
 
+Limpeza que se repete em vários campos não vira `field_validator` em cada schema: use os tipos de `app/core/validadores.py` (`Texto`, `TextoOpcional`, `Email`, `EmailDigitado`) ou crie um tipo `Annotated` novo lá.
+
 ### `repository.py`
 
 ```python
 import uuid
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.database.repository import RepositorioBase
 from app.modules.disciplinas.models import Disciplina
 
 
-class DisciplinaRepository:
-    def __init__(self, db: AsyncSession):
-        self.db = db
+class DisciplinaRepository(RepositorioBase):
+    # RepositorioBase guarda a sessão em self.db e dá commit() e rollback() ao service
 
     async def obter(self, disciplina_id: uuid.UUID) -> Disciplina | None:
         return await self.db.get(Disciplina, disciplina_id)
@@ -183,9 +186,6 @@ class DisciplinaRepository:
         await self.db.flush()
         await self.db.refresh(disciplina)
         return disciplina
-
-    async def commit(self) -> None:
-        await self.db.commit()
 ```
 
 ### `policies.py`

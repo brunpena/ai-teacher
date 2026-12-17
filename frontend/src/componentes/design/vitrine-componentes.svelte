@@ -49,6 +49,7 @@
 	import AvatarAivo from '#componentes/chat/avatar-aivo.svelte';
 	import {
 		Abas,
+		type ItemAba,
 		AlternarTema,
 		AreaTexto,
 		Aviso,
@@ -57,18 +58,23 @@
 		BotaoIcone,
 		CaixaMarcacao,
 		Campo,
+		CabecalhoCard,
 		Card,
+		CardLink,
 		Carregando,
 		EstadoVazio,
 		Icone,
+		LinhaGerenciavel,
 		LinhaLista,
+		MensagemErro,
+		TileIcone,
 		ListCard,
 		Modal,
 		Selecao,
 		StatCard,
 		Toast
 	} from '#componentes/ui/index.ts';
-	import { CAMINHOS, type NomeIcone } from '#componentes/ui/icones.ts';
+	import { GRUPOS_ICONES } from '#componentes/ui/icones.ts';
 	import { ITENS_POR_PAPEL } from '#lib/navegacao.ts';
 	import { storeToast } from '#store/store-toast.svelte.ts';
 	import type { EscolaNaLista, MaterialPublicado, UsoPorEscola } from '#tipos/index.ts';
@@ -77,6 +83,7 @@
 	let { titulo, escuro = false }: { titulo: string; escuro?: boolean } = $props();
 
 	let modalAberto = $state(false);
+	let filtroDemo = $state('ativos');
 
 	const tutorExemplo = {
 		disciplina_id: 'exemplo',
@@ -320,7 +327,6 @@
 		}
 	];
 	const nada = async () => true;
-	const icones = Object.keys(CAMINHOS) as NomeIcone[];
 	const barrasExemplo = [3, 8, 5, 12, 9, 4, 7].map((valor, i) => ({
 		rotulo: `${String(8 + i).padStart(2, '0')}/12`,
 		valor
@@ -387,10 +393,11 @@
 	];
 	let conversaDemo = $state<string | null>('c1');
 
-	const abas = [
-		{ rotulo: 'Painel', href: '#painel' },
-		{ rotulo: 'Materiais', href: '#materiais' },
-		{ rotulo: 'Tutor', href: '#tutor' }
+	const abas: ItemAba[] = [
+		{ rotulo: 'Painel', href: '#painel', icone: 'painel' },
+		{ rotulo: 'Materiais', href: '#materiais', icone: 'material' },
+		{ rotulo: 'Listas', href: '#listas', icone: 'lista' },
+		{ rotulo: 'Tutor', href: '#tutor', icone: 'tutor' }
 	];
 </script>
 
@@ -555,7 +562,7 @@
 			<StatCard
 				titulo="Perguntas respondidas"
 				valor="1.284"
-				icone="chat"
+				icone="conversa"
 				variacao={{ texto: '6,8%', positiva: true }}
 				meta="vs. semana anterior"
 			/>
@@ -566,7 +573,7 @@
 				tom="lavender"
 				variacao={{ texto: '2,1%', positiva: false }}
 			/>
-			<StatCard titulo="Materiais" valor="12" icone="documento" tom="accent" meta="2 pendentes" />
+			<StatCard titulo="Materiais" valor="12" icone="material" tom="accent" meta="2 pendentes" />
 			<Card interativo>
 				<p class="text-[15px] font-semibold text-ink">Card interativo</p>
 				<p class="mt-1 text-sm text-ink-2">A sombra aumenta no hover.</p>
@@ -587,23 +594,86 @@
 	<div class="flex flex-col gap-3">
 		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">ListCard e abas</p>
 		<ListCard titulo="Materiais recentes" subtitulo="Últimos envios" verTudoHref="#materiais">
-			<LinhaLista
-				titulo="Aula 3 - Lógica de Programação"
-				descricao="PDF · 2,4 MB"
-				icone="documento"
-			>
+			<LinhaLista titulo="Aula 3 - Lógica de Programação" descricao="PDF · 2,4 MB" icone="material">
 				{#snippet fim()}
 					<Badge variante="accent">Pronto</Badge>
 				{/snippet}
 			</LinhaLista>
-			<LinhaLista titulo="Lista de exercícios 2" descricao="PDF · 640 KB" icone="documento">
+			<LinhaLista titulo="Lista de exercícios 2" descricao="PDF · 640 KB" icone="material">
 				{#snippet fim()}
 					<Badge variante="primary">Indexando</Badge>
 				{/snippet}
 			</LinhaLista>
-			<LinhaLista titulo="Plano de ensino" icone="documento" href="#plano" />
+			<LinhaLista titulo="Plano de ensino" icone="material" href="#plano" />
 		</ListCard>
 		<Abas itens={abas} ativo="#painel" rotulo="Exemplo de abas" />
+		<Abas
+			itens={[
+				{ rotulo: 'Ativos (12)', valor: 'ativos' },
+				{ rotulo: 'Removidos (2)', valor: 'removidos' }
+			]}
+			ativo={filtroDemo}
+			onselecionar={(v) => (filtroDemo = v)}
+			rotulo="Abas como filtro"
+			fundo="muted"
+		/>
+		<ListCard contagem="2 membros">
+			<LinhaGerenciavel>
+				{#snippet principal()}
+					<p class="truncate text-sm font-medium text-ink">Ana Souza</p>
+					<p class="truncate text-xs text-ink-2">ana@escola.edu.br</p>
+				{/snippet}
+				{#snippet selos()}
+					<Badge variante="primary">Professor</Badge>
+					<Badge variante="accent">Ativo</Badge>
+				{/snippet}
+				{#snippet acao()}
+					<Botao variante="secundario" class="h-11 px-4 sm:h-9">Desativar</Botao>
+				{/snippet}
+			</LinhaGerenciavel>
+			<LinhaGerenciavel>
+				{#snippet principal()}
+					<p class="truncate text-sm font-medium text-ink">Bruno Lima</p>
+					<p class="truncate text-xs text-ink-2">bruno@escola.edu.br</p>
+				{/snippet}
+				{#snippet selos()}
+					<Badge variante="primary">Aluno</Badge>
+					<Badge>Inativo</Badge>
+				{/snippet}
+				{#snippet acao()}
+					<Botao variante="secundario" class="h-11 px-4 sm:h-9">Reativar</Botao>
+				{/snippet}
+			</LinhaGerenciavel>
+		</ListCard>
+	</div>
+
+	<div class="flex flex-col gap-3">
+		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">
+			Tiles, cabeçalho de card, card-link e erro
+		</p>
+		<div class="flex flex-wrap items-center gap-3">
+			<TileIcone icone="material" tamanho="sm" />
+			<TileIcone icone="disciplina" tom="primary" />
+			<TileIcone icone="convite" tom="lavender" />
+			<TileIcone icone="painel" tom="accent" tamanho="lg" />
+		</div>
+		<div class="grid gap-4 sm:grid-cols-2">
+			<Card>
+				<CabecalhoCard titulo="Professores" subtitulo="2 atribuídos">
+					{#snippet acoes()}
+						<Badge variante="accent">Ativa</Badge>
+					{/snippet}
+				</CabecalhoCard>
+			</Card>
+			<CardLink href="#card-link" class="flex items-start gap-4">
+				<TileIcone icone="usuarios" tom="primary" />
+				<span class="min-w-0 flex-1">
+					<span class="block text-[15px] font-semibold text-ink">Membros</span>
+					<span class="mt-0.5 block text-sm text-ink-2">O card inteiro é o link.</span>
+				</span>
+			</CardLink>
+		</div>
+		<MensagemErro>O convite foi criado, mas o e-mail não saiu.</MensagemErro>
 	</div>
 
 	<div class="flex flex-col gap-3">
@@ -618,12 +688,9 @@
 			bind:aberto={modalAberto}
 			titulo="Arquivar disciplina?"
 			descricao="Os alunos deixam de ver o tutor."
+			acao={{ rotulo: 'Arquivar', onclick: () => (modalAberto = false) }}
 		>
 			<p class="text-sm text-ink-2">Você pode desarquivar depois.</p>
-			{#snippet rodape()}
-				<Botao variante="ghost" onclick={() => (modalAberto = false)}>Cancelar</Botao>
-				<Botao onclick={() => (modalAberto = false)}>Arquivar</Botao>
-			{/snippet}
 		</Modal>
 		<div class="flex flex-col gap-2">
 			<Toast tipo="sucesso" mensagem="Tutor criado com sucesso!" onfechar={() => {}} />
@@ -638,51 +705,21 @@
 
 	<div class="flex flex-col gap-3">
 		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Ícones</p>
-		<ul class="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-2">
-			{#each icones as nome (nome)}
-				<li class="flex flex-col items-center gap-1.5 rounded-tile bg-muted p-3 text-ink">
-					<Icone {nome} tamanho={20} />
-					<span class="text-[11px] text-ink-3">{nome}</span>
-				</li>
-			{/each}
-		</ul>
-	</div>
-
-	<div class="flex flex-col gap-3">
-		<p class="text-xs font-medium tracking-wide text-ink-3 uppercase">Acesso</p>
-		<MarcaAivo />
-		<PainelMarca class="min-h-[420px]" />
-		<p class="text-xs text-ink-2">CabecalhoAcesso: selo, ícone e título do card de acesso.</p>
-		<div class="grid gap-4 sm:grid-cols-2">
-			<div class="rounded-card border border-line bg-card p-6">
-				<CabecalhoAcesso titulo="Entrar" selo="Escola Alfa">
-					Use o e-mail e a senha da sua escola.
-				</CabecalhoAcesso>
-			</div>
-			<div class="rounded-card border border-line bg-card p-6">
-				<CabecalhoAcesso titulo="Conta criada!" icone="sucesso" selo="Aluno" tomSelo="neutra">
-					Você já pode entrar na disciplina.
-				</CabecalhoAcesso>
-			</div>
-			<div class="rounded-card border border-line bg-card p-6">
-				<CabecalhoAcesso titulo="Verifique seu e-mail" icone="marca" />
-			</div>
-		</div>
 		<p class="text-xs text-ink-2">
-			MolduraAcesso: moldura das telas de acesso (painel de marca do lg para cima; tela cheia no
-			mobile). Exemplo dentro de uma janela com rolagem.
+			Desenhados para o aivo (docs/design/COMPONENTES.md, seção 4). Uso:
+			<code class="rounded bg-muted px-1">&lt;Icone nome="disciplina" /&gt;</code>
 		</p>
-		<div class="h-[640px] overflow-auto rounded-card border border-line">
-			<MolduraAcesso exemplo>
-				<CabecalhoAcesso titulo="Entrar" selo="Escola Alfa">
-					Use o e-mail e a senha da sua escola.
-				</CabecalhoAcesso>
-				<Campo id="demo-moldura-email{sfx}" rotulo="E-mail" placeholder="voce@escola.edu.br" />
-				{#snippet rodape()}
-					Ao entrar você aceita o termo de uso.
-				{/snippet}
-			</MolduraAcesso>
-		</div>
+		{#each GRUPOS_ICONES as grupo (grupo.titulo)}
+			<p class="mt-1 text-xs font-medium text-ink-2">{grupo.titulo}</p>
+			<ul class="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-2">
+				{#each grupo.nomes as nome (nome)}
+					<li class="flex flex-col items-center gap-1.5 rounded-tile bg-muted p-3 text-ink">
+						<Icone {nome} tamanho={20} />
+						<span class="text-[11px] text-ink-3 select-all">{nome}</span>
+					</li>
+				{/each}
+			</ul>
+		{/each}
 	</div>
 
 	<div class="flex flex-col gap-3">

@@ -1,21 +1,21 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { page } from '$app/state';
-	import { Abas } from '#componentes/ui/index.ts';
+	import { Abas, type ItemAba } from '#componentes/ui/index.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	const base = $derived(`/disciplinas/${page.params.id}`);
-	const itens = $derived([
-		{ rotulo: 'Painel', href: `${base}/painel` },
-		{ rotulo: 'Material do tutor', href: `${base}/materiais` },
-		{ rotulo: 'Listas', href: `${base}/listas` },
-		{ rotulo: 'Acompanhamento', href: `${base}/acompanhamento` },
-		{ rotulo: 'Provas antigas', href: `${base}/provas-antigas` },
-		{ rotulo: 'Tutor', href: `${base}/tutor` },
-		{ rotulo: 'Testar tutor', href: `${base}/testar` },
-		{ rotulo: 'Acesso e alunos', href: `${base}/acesso` }
+	const itens: ItemAba[] = $derived([
+		{ rotulo: 'Painel', href: `${base}/painel`, icone: 'painel' },
+		{ rotulo: 'Material do tutor', href: `${base}/materiais`, icone: 'material' },
+		{ rotulo: 'Listas', href: `${base}/listas`, icone: 'lista' },
+		{ rotulo: 'Acompanhamento', href: `${base}/acompanhamento`, icone: 'acompanhamento' },
+		{ rotulo: 'Provas antigas', href: `${base}/provas-antigas`, icone: 'prova' },
+		{ rotulo: 'Tutor', href: `${base}/tutor`, icone: 'tutor' },
+		{ rotulo: 'Testar tutor', href: `${base}/testar`, icone: 'testar' },
+		{ rotulo: 'Acesso e alunos', href: `${base}/acesso`, icone: 'acesso' }
 	]);
 
 	// No mobile as abas rolam na horizontal: a aba aberta é trazida para dentro da tela.
@@ -39,7 +39,7 @@
 	<Abas
 		{itens}
 		rotulo="Seções da disciplina"
-		class="px-4 [scrollbar-width:none] min-[400px]:px-5 md:px-0 [&::-webkit-scrollbar]:hidden"
+		class="px-4 min-[400px]:px-5 md:px-0"
 	/>
 </div>
 

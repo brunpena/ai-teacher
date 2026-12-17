@@ -69,7 +69,7 @@
 		<span
 			class="grid size-9 shrink-0 place-items-center rounded-tile bg-primary-soft text-primary-soft-ink"
 		>
-			<Icone nome="documento" tamanho={18} />
+			<Icone nome="material" tamanho={18} />
 		</span>
 		<h2 class="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">{arquivo.titulo}</h2>
 		{#if url}
@@ -82,7 +82,7 @@
 				download
 				class="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-ink-2 transition-colors duration-150 ease-out hover:bg-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:outline-none"
 			>
-				<Icone nome="upload" tamanho={18} class="rotate-180" />
+				<Icone nome="baixar" tamanho={18} />
 				Baixar
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->

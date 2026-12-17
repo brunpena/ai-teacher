@@ -5,7 +5,7 @@
 	import PageHeader from '#componentes/layout/page-header.svelte';
 	import { useChat } from '#hooks/use-chat.svelte.ts';
 	import { materiaisApi } from '#lib/api/materiais.ts';
-	import { ErroApi } from '#lib/api-client.ts';
+	import { mensagemDoErro } from '#lib/formatadores.ts';
 	import { storeToast } from '#store/store-toast.svelte.ts';
 	import type { Fonte } from '#tipos/index.ts';
 	import type { PageProps } from './$types';
@@ -37,7 +37,7 @@
 			else window.location.assign(destino);
 		} catch (e) {
 			aba?.close();
-			storeToast.erro(e instanceof ErroApi ? e.mensagem : 'Não foi possível abrir o material.');
+			storeToast.erro(mensagemDoErro(e, 'Não foi possível abrir o material.'));
 		}
 	}
 

@@ -5,15 +5,12 @@ from datetime import UTC, datetime
 
 from sqlalchemy import literal_column
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.database.repository import RepositorioBase
 from app.modules.auth.models import Usuario
 
 
-class SuperadminRepository:
-    def __init__(self, db_admin: AsyncSession):
-        self.db = db_admin
-
+class SuperadminRepository(RepositorioBase):
     async def garantir_superadmin(self, email: str, nome: str, senha_hash: str) -> bool:
         """Cria o superadmin ou, se o e-mail já existe, marca como superadmin e reativa.
 

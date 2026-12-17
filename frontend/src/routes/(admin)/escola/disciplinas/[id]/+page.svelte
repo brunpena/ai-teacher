@@ -4,7 +4,7 @@
 	import FormularioDisciplina from '#componentes/escola/formulario-disciplina.svelte';
 	import ProfessoresDaDisciplina from '#componentes/escola/professores-da-disciplina.svelte';
 	import PageHeader from '#componentes/layout/page-header.svelte';
-	import { Aviso, Badge, Botao, Card } from '#componentes/ui/index.ts';
+	import { Aviso, Badge, Botao, CabecalhoCard, Card } from '#componentes/ui/index.ts';
 	import { useDisciplinaAdmin } from '#hooks/use-disciplinas-admin.svelte.ts';
 	import type { DisciplinaCriar } from '#tipos/index.ts';
 	import type { PageProps } from './$types';
@@ -45,7 +45,7 @@
 
 <div class="grid items-start gap-3 md:gap-4 lg:grid-cols-2">
 	<Card class="flex flex-col gap-4 max-sm:p-4">
-		<h2 class="text-[15px] font-semibold text-ink">Dados da disciplina</h2>
+		<CabecalhoCard titulo="Dados da disciplina" />
 		{#key d.id + d.arquivada}
 			<FormularioDisciplina
 				inicial={d}
@@ -69,7 +69,10 @@
 </div>
 
 <section class="mt-2 flex flex-col gap-3 md:mt-4 md:gap-4" aria-labelledby="titulo-acesso-e-alunos">
-	<h2 id="titulo-acesso-e-alunos" class="font-display text-xl font-bold tracking-[-0.02em] text-ink">
+	<h2
+		id="titulo-acesso-e-alunos"
+		class="font-display text-xl font-bold tracking-[-0.02em] text-ink"
+	>
 		Acesso e alunos
 	</h2>
 	{#key params.id}

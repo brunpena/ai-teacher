@@ -1,5 +1,16 @@
 <script lang="ts">
-	import { Aviso, Badge, Botao, Card, EstadoVazio, Modal } from '#componentes/ui/index.ts';
+	import {
+		Abas,
+		Aviso,
+		Badge,
+		Botao,
+		CabecalhoCard,
+		Card,
+		EstadoVazio,
+		Modal
+	} from '#componentes/ui/index.ts';
+	import type { FiltroAlunos } from '#hooks/use-alunos-disciplina.svelte.ts';
+	import { formatarData } from '#lib/formatadores.ts';
 	import { useAlunosDisciplina } from '#hooks/use-alunos-disciplina.svelte.ts';
 	import type { AlunoDisciplina } from '#tipos/index.ts';
 
@@ -26,42 +37,34 @@
 		modalAberto = false;
 	}
 
-	const data = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 	const quando = (aluno: AlunoDisciplina) =>
 		aluno.ativa
-			? `Entrou em ${data(aluno.entrou_em)}`
-			: `Removido em ${data(aluno.removida_em ?? aluno.entrou_em)}`;
+			? `Entrou em ${formatarData(aluno.entrou_em)}`
+			: `Removido em ${formatarData(aluno.removida_em ?? aluno.entrou_em)}`;
 	const filtros = $derived([
-		{ valor: 'ativos' as const, rotulo: `Ativos (${l.totalAtivos})` },
-		{ valor: 'removidos' as const, rotulo: `Removidos (${l.totalRemovidos})` }
+		{ valor: 'ativos', rotulo: `Ativos (${l.totalAtivos})` },
+		{ valor: 'removidos', rotulo: `Removidos (${l.totalRemovidos})` }
 	]);
 </script>
 
 <Card semPadding>
-	<header class="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
-		<div class="min-w-0">
-			<h2 class="text-[15px] font-semibold text-ink">Alunos</h2>
-			<p class="mt-0.5 text-xs text-ink-2">
-				Quem foi removido perde o acesso ao tutor; as conversas ficam guardadas.
-			</p>
-		</div>
-		<div role="group" aria-label="Filtrar alunos" class="flex gap-1 rounded-full bg-muted p-1 max-sm:w-full">
-			{#each filtros as f (f.valor)}
-				<button
-					type="button"
-					aria-pressed={l.filtro === f.valor}
-					onclick={() => (l.filtro = f.valor)}
-					class={[
-						'inline-flex h-11 items-center justify-center rounded-full px-4 text-sm font-medium whitespace-nowrap tabular-nums transition-colors duration-150 ease-out max-sm:flex-1 sm:h-8 sm:px-3.5 sm:text-xs',
-						'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
-						l.filtro === f.valor ? 'bg-strong text-strong-ink' : 'text-ink-2 hover:text-ink'
-					]}
-				>
-					{f.rotulo}
-				</button>
-			{/each}
-		</div>
-	</header>
+	<CabecalhoCard
+		titulo="Alunos"
+		subtitulo="Quem foi removido perde o acesso ao tutor; as conversas ficam guardadas."
+		class="items-center px-4 pt-4 pb-3 sm:px-6 sm:pt-6"
+	>
+		{#snippet acoes()}
+			<Abas
+				itens={filtros}
+				ativo={l.filtro}
+				onselecionar={(v) => (l.filtro = v as FiltroAlunos)}
+				rotulo="Filtrar alunos"
+				fundo="muted"
+				cheia
+				class="max-sm:w-full"
+			/>
+		{/snippet}
+	</CabecalhoCard>
 
 	{#if l.erro}
 		<div class="px-4 pb-3 sm:px-6"><Aviso>{l.erro}</Aviso></div>
@@ -120,12 +123,9 @@
 	bind:aberto={modalAberto}
 	titulo="Remover aluno?"
 	descricao={confirmando ? `${confirmando.nome} deixa de acessar o tutor desta disciplina.` : null}
+	acao={{ rotulo: 'Remover aluno', carregando: l.ocupado !== null, onclick: confirmarRemocao }}
 >
 	<p class="text-sm text-ink-2">
 		As conversas continuam guardadas. Você pode readmitir o aluno depois.
 	</p>
-	{#snippet rodape()}
-		<Botao variante="ghost" onclick={() => (modalAberto = false)}>Cancelar</Botao>
-		<Botao carregando={l.ocupado !== null} onclick={confirmarRemocao}>Remover aluno</Botao>
-	{/snippet}
 </Modal>

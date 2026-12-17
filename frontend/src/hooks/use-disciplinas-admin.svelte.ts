@@ -1,6 +1,5 @@
 import { disciplinasApi } from '#lib/api/disciplinas.ts';
-import { mensagemDoErro } from '#lib/formatadores.ts';
-import { storeToast } from '#store/store-toast.svelte.ts';
+import { executar } from '#lib/executar.ts';
 import type {
 	Disciplina,
 	DisciplinaAtualizar,
@@ -9,133 +8,120 @@ import type {
 	DisciplinaDetalhe
 } from '#tipos/index.ts';
 
+const avisoArquivo = (arquivar: boolean) =>
+	arquivar ? 'Disciplina arquivada.' : 'Disciplina desarquivada.';
+
 /** Lista de disciplinas do admin: criar e arquivar/desarquivar (UC-09, RF-13). */
-export function useDisciplinasAdmin(inicial: () => Disciplina[]) {
-	let disciplinas = $state<Disciplina[]>(inicial());
-	let salvando = $state(false);
-	let ocupado = $state<string | null>(null);
+class DisciplinasAdmin {
+	disciplinas = $state<Disciplina[]>([]);
+	salvando = $state(false);
+	/** Id da disciplina sendo arquivada ou desarquivada. */
+	ocupado = $state<string | null>(null);
 
-	async function recarregar() {
-		disciplinas = await disciplinasApi.listar();
+	constructor(inicial: Disciplina[]) {
+		this.disciplinas = inicial;
 	}
 
-	async function criar(dados: DisciplinaCriar): Promise<DisciplinaCriada | null> {
-		salvando = true;
-		try {
-			const criada = await disciplinasApi.criar(dados);
-			await recarregar();
-			return criada;
-		} catch (e) {
-			storeToast.erro(mensagemDoErro(e));
-			return null;
-		} finally {
-			salvando = false;
-		}
+	/** A API devolve a disciplina criada ou alterada: a lista muda aqui, sem buscar tudo de novo. */
+	private colocar(disciplina: Disciplina) {
+		this.disciplinas = [...this.disciplinas.filter((d) => d.id !== disciplina.id), disciplina].sort(
+			(a, b) =>
+				a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }) ||
+				(a.periodo ?? '').localeCompare(b.periodo ?? '', 'pt-BR')
+		);
 	}
 
-	async function alterarArquivo(id: string, arquivar: boolean) {
-		ocupado = id;
-		try {
-			if (arquivar) await disciplinasApi.arquivar(id);
-			else await disciplinasApi.desarquivar(id);
-			await recarregar();
-			storeToast.sucesso(arquivar ? 'Disciplina arquivada.' : 'Disciplina desarquivada.');
-		} catch (e) {
-			storeToast.erro(mensagemDoErro(e));
-		} finally {
-			ocupado = null;
-		}
-	}
-
-	return {
-		get disciplinas() {
-			return disciplinas;
-		},
-		get salvando() {
-			return salvando;
-		},
-		get ocupado() {
-			return ocupado;
-		},
-		criar,
-		arquivar: (id: string) => alterarArquivo(id, true),
-		desarquivar: (id: string) => alterarArquivo(id, false)
+	criar = async (dados: DisciplinaCriar): Promise<DisciplinaCriada | null> => {
+		this.salvando = true;
+		let criada: DisciplinaCriada | null = null;
+		await executar(async () => {
+			const nova = await disciplinasApi.criar(dados);
+			criada = nova;
+			// A senha de acesso só aparece no aviso de criação: não fica na lista
+			const linha: Disciplina & { senha_acesso?: string } = { ...nova };
+			delete linha.senha_acesso;
+			this.colocar(linha);
+		});
+		this.salvando = false;
+		return criada;
 	};
+
+	private async alterarArquivo(id: string, arquivar: boolean) {
+		this.ocupado = id;
+		await executar(
+			async () => {
+				this.colocar(
+					await (arquivar ? disciplinasApi.arquivar(id) : disciplinasApi.desarquivar(id))
+				);
+			},
+			{ sucesso: avisoArquivo(arquivar) }
+		);
+		this.ocupado = null;
+	}
+
+	arquivar = (id: string) => this.alterarArquivo(id, true);
+	desarquivar = (id: string) => this.alterarArquivo(id, false);
 }
+
+export const useDisciplinasAdmin = (inicial: () => Disciplina[]) => new DisciplinasAdmin(inicial());
 
 /** Detalhe de uma disciplina: editar, arquivar e atribuir ou remover professores (RF-13, RF-14). */
-export function useDisciplinaAdmin(inicial: () => DisciplinaDetalhe) {
-	let disciplina = $state<DisciplinaDetalhe>(inicial());
-	let salvando = $state(false);
-	let ocupado = $state(false);
+class DisciplinaAdmin {
+	disciplina = $state<DisciplinaDetalhe>() as DisciplinaDetalhe;
+	salvando = $state(false);
+	ocupado = $state(false);
 
-	async function atualizar(dados: DisciplinaAtualizar): Promise<boolean> {
-		salvando = true;
-		try {
-			disciplina = await disciplinasApi.atualizar(disciplina.id, dados);
-			storeToast.sucesso('Disciplina atualizada.');
-			return true;
-		} catch (e) {
-			storeToast.erro(mensagemDoErro(e));
-			return false;
-		} finally {
-			salvando = false;
-		}
+	constructor(inicial: DisciplinaDetalhe) {
+		this.disciplina = inicial;
 	}
 
-	async function alterarArquivo(arquivar: boolean) {
-		ocupado = true;
-		try {
-			disciplina = arquivar
-				? await disciplinasApi.arquivar(disciplina.id)
-				: await disciplinasApi.desarquivar(disciplina.id);
-			storeToast.sucesso(arquivar ? 'Disciplina arquivada.' : 'Disciplina desarquivada.');
-		} catch (e) {
-			storeToast.erro(mensagemDoErro(e));
-		} finally {
-			ocupado = false;
-		}
-	}
-
-	async function mudarProfessores(
-		operacao: () => Promise<DisciplinaDetalhe['professores']>,
-		mensagem: string
-	): Promise<boolean> {
-		ocupado = true;
-		try {
-			disciplina = { ...disciplina, professores: await operacao() };
-			storeToast.sucesso(mensagem);
-			return true;
-		} catch (e) {
-			storeToast.erro(mensagemDoErro(e));
-			return false;
-		} finally {
-			ocupado = false;
-		}
-	}
-
-	return {
-		get disciplina() {
-			return disciplina;
-		},
-		get salvando() {
-			return salvando;
-		},
-		get ocupado() {
-			return ocupado;
-		},
-		atualizar,
-		arquivar: () => alterarArquivo(true),
-		desarquivar: () => alterarArquivo(false),
-		atribuirProfessor: (usuarioId: string) =>
-			mudarProfessores(
-				() => disciplinasApi.atribuirProfessor(disciplina.id, { usuario_id: usuarioId }),
-				'Professor atribuído.'
-			),
-		removerProfessor: (usuarioId: string) =>
-			mudarProfessores(
-				() => disciplinasApi.removerProfessor(disciplina.id, usuarioId),
-				'Professor removido da disciplina.'
-			)
+	atualizar = async (dados: DisciplinaAtualizar): Promise<boolean> => {
+		this.salvando = true;
+		const ok = await executar(
+			async () => (this.disciplina = await disciplinasApi.atualizar(this.disciplina.id, dados)),
+			{ sucesso: 'Disciplina atualizada.' }
+		);
+		this.salvando = false;
+		return ok;
 	};
+
+	/** Ações que trocam o detalhe inteiro ou parte dele, com o "ocupado" ligado. */
+	private async mudar(acao: () => Promise<unknown>, sucesso: string): Promise<boolean> {
+		this.ocupado = true;
+		const ok = await executar(acao, { sucesso });
+		this.ocupado = false;
+		return ok;
+	}
+
+	private alterarArquivo = (arquivar: boolean) =>
+		this.mudar(async () => {
+			const id = this.disciplina.id;
+			this.disciplina = await (arquivar
+				? disciplinasApi.arquivar(id)
+				: disciplinasApi.desarquivar(id));
+		}, avisoArquivo(arquivar));
+
+	private mudarProfessores = (
+		operacao: () => Promise<DisciplinaDetalhe['professores']>,
+		sucesso: string
+	) =>
+		this.mudar(async () => {
+			this.disciplina = { ...this.disciplina, professores: await operacao() };
+		}, sucesso);
+
+	arquivar = () => this.alterarArquivo(true);
+	desarquivar = () => this.alterarArquivo(false);
+	atribuirProfessor = (usuarioId: string) =>
+		this.mudarProfessores(
+			() => disciplinasApi.atribuirProfessor(this.disciplina.id, { usuario_id: usuarioId }),
+			'Professor atribuído.'
+		);
+	removerProfessor = (usuarioId: string) =>
+		this.mudarProfessores(
+			() => disciplinasApi.removerProfessor(this.disciplina.id, usuarioId),
+			'Professor removido da disciplina.'
+		);
 }
+
+export const useDisciplinaAdmin = (inicial: () => DisciplinaDetalhe) =>
+	new DisciplinaAdmin(inicial());

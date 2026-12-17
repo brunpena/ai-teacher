@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { Aviso, Botao, Campo, Modal } from '#componentes/ui/index.ts';
+	import { Aviso, Campo, Modal } from '#componentes/ui/index.ts';
 	import { superadminApi } from '#lib/api/superadmin.ts';
 	import { ErroApi } from '#lib/api-client.ts';
+	import { mensagemDoErro } from '#lib/formatadores.ts';
 	import { storeToast } from '#store/store-toast.svelte.ts';
 
 	/**
@@ -83,7 +84,7 @@
 			} else if (erro instanceof ErroApi && erro.status === 422) {
 				avisoGeral = 'Confira os dados informados e tente de novo.';
 			} else {
-				avisoGeral = erro instanceof ErroApi ? erro.mensagem : 'Algo deu errado. Tente de novo.';
+				avisoGeral = mensagemDoErro(erro);
 			}
 		} finally {
 			carregando = false;
@@ -96,6 +97,7 @@
 	onfechar={aoFechar}
 	titulo="Cadastrar escola"
 	descricao="Cria a escola e envia o convite para o primeiro admin."
+	acao={{ rotulo: 'Cadastrar', form: `${uid}-form`, carregando }}
 >
 	<form id="{uid}-form" class="flex flex-col gap-5" novalidate onsubmit={enviar}>
 		{#if avisoGeral}
@@ -148,16 +150,4 @@
 			placeholder="admin@escola.edu.br"
 		/>
 	</form>
-
-	{#snippet rodape()}
-		<Botao
-			variante="ghost"
-			class="max-sm:flex-1"
-			onclick={() => (aberto = false)}
-			disabled={carregando}
-		>
-			Cancelar
-		</Botao>
-		<Botao type="submit" form="{uid}-form" class="max-sm:flex-1" {carregando}>Cadastrar</Botao>
-	{/snippet}
 </Modal>

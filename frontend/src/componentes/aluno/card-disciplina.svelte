@@ -19,7 +19,7 @@
 		<span
 			class="grid size-10 place-items-center rounded-tile bg-primary-soft text-primary-soft-ink"
 		>
-			<Icone nome="livro" tamanho={20} />
+			<Icone nome="disciplina" tamanho={20} />
 		</span>
 		{#if !disciplina.tutor_liberado}
 			<Badge>Tutor em preparação</Badge>

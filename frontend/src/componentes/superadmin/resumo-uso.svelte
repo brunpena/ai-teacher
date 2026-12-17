@@ -23,7 +23,7 @@
 		class="col-span-2 max-sm:p-4 xl:col-span-1"
 		titulo="Tokens de IA"
 		valor={formatarNumero(tokensTotal)}
-		icone="chat"
+		icone="uso"
 		meta="entrada e saída, todas as escolas"
 	/>
 	<StatCard
@@ -38,7 +38,7 @@
 		class="max-sm:p-4"
 		titulo="Tokens por aluno"
 		valor={formatarNumero(porAluno)}
-		icone="grafico"
+		icone="painel"
 		tom="accent"
 		meta="média no período"
 	/>

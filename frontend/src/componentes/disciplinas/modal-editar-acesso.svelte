@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Aviso, Botao, Campo, Modal } from '#componentes/ui/index.ts';
+	import { Aviso, Campo, Modal } from '#componentes/ui/index.ts';
 
 	/**
 	 * Modal para o professor ou o admin escolher o código ou a senha de acesso da
@@ -66,7 +66,12 @@
 	}
 </script>
 
-<Modal bind:aberto {titulo} {descricao}>
+<Modal
+	bind:aberto
+	{titulo}
+	{descricao}
+	acao={{ rotulo: rotuloSalvar, form: `form-${id}`, carregando: salvando }}
+>
 	<form id="form-{id}" class="flex flex-col gap-4" onsubmit={salvar} novalidate>
 		<Campo
 			{id}
@@ -89,8 +94,4 @@
 			Quem já entrou na disciplina continua. A mudança vale para as próximas entradas.
 		</Aviso>
 	</form>
-	{#snippet rodape()}
-		<Botao variante="ghost" onclick={() => (aberto = false)}>Cancelar</Botao>
-		<Botao type="submit" form="form-{id}" carregando={salvando}>{rotuloSalvar}</Botao>
-	{/snippet}
 </Modal>

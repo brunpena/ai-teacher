@@ -10,6 +10,7 @@ from app.config import get_limits
 from app.core.email import Email, agendar_email, link_da_escola
 from app.core.exceptions import AppError, ConflictError, ForbiddenError, GoneError, NotFoundError
 from app.core.security import gerar_token_opaco, hash_token
+from app.core.validadores import normalizar_email
 from app.database import definir_escola_ativa
 from app.modules.escolas.models import Convite, Escola, EscolaMembro
 from app.modules.escolas.policies import (
@@ -20,7 +21,6 @@ from app.modules.escolas.policies import (
     vinculo_permite_entrar,
 )
 from app.modules.escolas.repository import EscolaRepository
-from app.modules.escolas.schemas import normalizar_email
 
 logger = logging.getLogger(__name__)
 

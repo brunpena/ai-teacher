@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { AreaTexto, Botao, Campo, Modal } from '#componentes/ui/index.ts';
+	import { AreaTexto, Campo, Modal } from '#componentes/ui/index.ts';
 
 	/**
 	 * Colar texto em vez de enviar arquivo (UC-13): o texto vira um arquivo `.txt` e segue o
@@ -55,6 +55,7 @@
 	descricao="O texto entra como material da disciplina, igual a um arquivo enviado."
 	onfechar={limpar}
 	class="sm:max-w-2xl"
+	acao={{ rotulo: 'Enviar texto', form: `${uid}-form` }}
 >
 	<form id="{uid}-form" class="flex flex-col gap-4" onsubmit={confirmar} novalidate>
 		<Campo
@@ -74,8 +75,4 @@
 			class="[&_textarea]:min-h-40 md:[&_textarea]:min-h-64"
 		/>
 	</form>
-	{#snippet rodape()}
-		<Botao variante="ghost" onclick={() => (aberto = false)}>Cancelar</Botao>
-		<Botao type="submit" form="{uid}-form">Enviar texto</Botao>
-	{/snippet}
 </Modal>

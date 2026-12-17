@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Aviso, Botao, CaixaMarcacao, Campo } from '#componentes/ui/index.ts';
+	import { Abas, Aviso, Botao, CaixaMarcacao, Campo } from '#componentes/ui/index.ts';
 
 	/**
 	 * Entrar na disciplina com código e senha (UC-24, RF-44). Quem já tem conta confirma
@@ -25,32 +25,21 @@
 	const uid = $props.id();
 	let carregando = $state(false);
 	const nova = $derived(modo === 'nova');
-	const abas = $derived([
-		{ rotulo: 'Já tenho conta', href: '?modo=conta', ativo: !nova },
-		{ rotulo: 'Criar conta', href: '?modo=nova', ativo: nova }
-	]);
+	const abas = [
+		{ rotulo: 'Já tenho conta', href: '?modo=conta' },
+		{ rotulo: 'Criar conta', href: '?modo=nova' }
+	];
 </script>
 
-<nav
-	aria-label="Tipo de acesso"
-	class="mb-6 grid grid-cols-2 gap-1 rounded-full bg-muted p-1 text-sm font-medium"
->
-	{#each abas as aba (aba.href)}
-		<a
-			href={aba.href}
-			aria-current={aba.ativo ? 'page' : undefined}
-			data-sveltekit-replacestate
-			data-sveltekit-noscroll
-			class={[
-				'flex min-h-11 items-center justify-center rounded-full px-3 text-center leading-tight transition-colors duration-150 ease-out',
-				'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
-				aba.ativo ? 'bg-strong text-strong-ink' : 'text-ink-2 hover:text-ink'
-			]}
-		>
-			{aba.rotulo}
-		</a>
-	{/each}
-</nav>
+<Abas
+	itens={abas}
+	ativo={nova ? '?modo=nova' : '?modo=conta'}
+	rotulo="Tipo de acesso"
+	fundo="muted"
+	cheia
+	substituirHistorico
+	class="mb-6"
+/>
 
 <form
 	method="POST"

@@ -1,5 +1,14 @@
 <script lang="ts">
-	import { Badge, Botao, Card, EstadoVazio, Icone, Selecao } from '#componentes/ui/index.ts';
+	import {
+		Badge,
+		Botao,
+		EstadoVazio,
+		Icone,
+		LinhaGerenciavel,
+		ListCard,
+		Selecao
+	} from '#componentes/ui/index.ts';
+	import { contar, resumoDisciplina } from '#lib/formatadores.ts';
 	import type { Disciplina } from '#tipos/index.ts';
 
 	/** Disciplinas da escola para o admin (UC-09): filtro de arquivadas e arquivar/desarquivar. */
@@ -46,16 +55,10 @@
 				: 'Nenhuma disciplina nesta situação. Troque o filtro para ver as outras.'}
 		/>
 	{:else}
-		<Card semPadding>
-			<p class="px-4 pt-4 text-xs text-ink-2 tabular-nums sm:px-6" aria-live="polite">
-				{filtradas.length}
-				{filtradas.length === 1 ? 'disciplina' : 'disciplinas'}
-			</p>
-			<ul class="divide-y divide-line px-4 pb-2 sm:px-6">
-				{#each filtradas as d (d.id)}
-					<li
-						class="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-					>
+		<ListCard contagem={contar(filtradas.length, 'disciplina', 'disciplinas')}>
+			{#each filtradas as d (d.id)}
+				<LinhaGerenciavel>
+					{#snippet principal()}
 						<!-- A área do nome é o link para o detalhe: alvo de toque com no mínimo 44px. -->
 						<a
 							href="/escola/disciplinas/{d.id}"
@@ -66,38 +69,40 @@
 									{d.nome}
 								</span>
 								<span class="block truncate text-xs text-ink-2">
-									{[d.codigo, d.periodo].filter(Boolean).join(' · ') || 'Sem código ou período'}
+									{resumoDisciplina(d)}
 								</span>
 							</span>
 							<Icone nome="seta-direita" tamanho={18} class="shrink-0 text-ink-3 sm:hidden" />
 						</a>
-						<div class="flex items-center justify-between gap-2 sm:shrink-0 sm:justify-end">
-							<Badge variante={d.arquivada ? 'neutra' : 'accent'}>
-								{d.arquivada ? 'Arquivada' : 'Ativa'}
-							</Badge>
-							<div class="flex items-center gap-2">
-								<Botao
-									href="/escola/disciplinas/{d.id}"
-									variante="ghost"
-									class="h-9 px-4 max-sm:hidden"
-								>
-									Abrir
-								</Botao>
-								<Botao
-									variante="secundario"
-									class="h-11 px-4 sm:h-9"
-									aria-label="{d.arquivada ? 'Desarquivar' : 'Arquivar'} {d.nome}"
-									carregando={ocupado === d.id}
-									disabled={ocupado !== null && ocupado !== d.id}
-									onclick={() => (d.arquivada ? ondesarquivar(d.id) : onarquivar(d.id))}
-								>
-									{d.arquivada ? 'Desarquivar' : 'Arquivar'}
-								</Botao>
-							</div>
+					{/snippet}
+					{#snippet selos()}
+						<Badge variante={d.arquivada ? 'neutra' : 'accent'}>
+							{d.arquivada ? 'Arquivada' : 'Ativa'}
+						</Badge>
+					{/snippet}
+					{#snippet acao()}
+						<div class="flex items-center gap-2">
+							<Botao
+								href="/escola/disciplinas/{d.id}"
+								variante="ghost"
+								class="h-9 px-4 max-sm:hidden"
+							>
+								Abrir
+							</Botao>
+							<Botao
+								variante="secundario"
+								class="h-11 px-4 sm:h-9"
+								aria-label="{d.arquivada ? 'Desarquivar' : 'Arquivar'} {d.nome}"
+								carregando={ocupado === d.id}
+								disabled={ocupado !== null && ocupado !== d.id}
+								onclick={() => (d.arquivada ? ondesarquivar(d.id) : onarquivar(d.id))}
+							>
+								{d.arquivada ? 'Desarquivar' : 'Arquivar'}
+							</Botao>
 						</div>
-					</li>
-				{/each}
-			</ul>
-		</Card>
+					{/snippet}
+				</LinhaGerenciavel>
+			{/each}
+		</ListCard>
 	{/if}
 </div>

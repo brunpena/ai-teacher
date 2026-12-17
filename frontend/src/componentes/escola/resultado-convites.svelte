@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Badge, Botao, Card, Icone } from '#componentes/ui/index.ts';
+	import { Badge, Botao, CabecalhoCard, Card, MensagemErro } from '#componentes/ui/index.ts';
+	import { contar } from '#lib/formatadores.ts';
 	import type { ConvitesCriados, MotivoRecusa } from '#tipos/index.ts';
 
 	/**
@@ -19,10 +20,9 @@
 	const naoSairam = $derived(resultado.convidados.length - enviados);
 	const resumo = $derived(
 		[
-			`${enviados} ${enviados === 1 ? 'enviado' : 'enviados'}`,
+			contar(enviados, 'enviado', 'enviados'),
 			naoSairam > 0 && `${naoSairam} sem e-mail`,
-			resultado.recusados.length > 0 &&
-				`${resultado.recusados.length} ${resultado.recusados.length === 1 ? 'recusado' : 'recusados'}`
+			resultado.recusados.length > 0 && contar(resultado.recusados.length, 'recusado', 'recusados')
 		]
 			.filter(Boolean)
 			.join(' · ')
@@ -31,13 +31,12 @@
 
 <Card class="max-sm:p-4">
 	<div class="flex flex-col gap-3">
-		<div class="flex items-start justify-between gap-3">
-			<div class="min-w-0">
-				<h2 class="text-[15px] font-semibold text-ink">Resultado do envio</h2>
-				<p class="mt-0.5 text-xs text-ink-2 tabular-nums" role="status">{resumo}</p>
-			</div>
-			<Botao variante="ghost" class="h-11 shrink-0 px-4 sm:h-9" onclick={onfechar}>Fechar</Botao>
-		</div>
+		<CabecalhoCard titulo="Resultado do envio" subtitulo={resumo}>
+			{#snippet acoes()}
+				<Botao variante="ghost" class="h-11 shrink-0 px-4 sm:h-9" onclick={onfechar}>Fechar</Botao>
+			{/snippet}
+		</CabecalhoCard>
+		<p class="sr-only" role="status">{resumo}</p>
 		<ul class="divide-y divide-line" aria-label="Resultado por e-mail">
 			{#each resultado.convidados as c (c.id)}
 				<li class="flex flex-col gap-1.5 py-3">
@@ -50,10 +49,9 @@
 						{/if}
 					</div>
 					{#if !c.enviado}
-						<p class="flex items-start gap-1.5 text-xs text-ink-2">
-							<Icone nome="alerta" tamanho={14} class="mt-px shrink-0 text-danger" />
+						<MensagemErro class="text-ink-2">
 							O convite foi criado, mas o e-mail não saiu. Reenvie pela lista.
-						</p>
+						</MensagemErro>
 					{/if}
 				</li>
 			{/each}

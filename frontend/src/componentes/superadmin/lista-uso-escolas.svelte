@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { EstadoVazio, Icone, ListCard } from '#componentes/ui/index.ts';
-	import { formatarDataCurta, formatarNumero } from '#lib/formatadores.ts';
+	import { EstadoVazio, ListCard, TileIcone } from '#componentes/ui/index.ts';
+	import { formatarData, formatarNumero } from '#lib/formatadores.ts';
 	import type { UsoDaEscola, UsoPorEscola } from '#tipos/index.ts';
 
 	/**
@@ -22,15 +22,11 @@
 {:else}
 	<ListCard
 		titulo="Uso por escola"
-		subtitulo="De {formatarDataCurta(uso.desde)} a {formatarDataCurta(uso.ate)}"
+		subtitulo="De {formatarData(uso.desde)} a {formatarData(uso.ate)}"
 	>
 		{#each ordenadas as escola (escola.escola_id)}
 			<li class="flex min-h-14 items-center gap-3 py-3">
-				<span
-					class="grid size-9 shrink-0 place-items-center rounded-tile bg-muted text-ink-2 max-[359px]:hidden"
-				>
-					<Icone nome="escola" tamanho={18} />
-				</span>
+				<TileIcone icone="escola" tamanho="sm" class="max-[359px]:hidden" />
 				<span class="min-w-0 flex-1">
 					<span class="block truncate text-sm font-medium text-ink">{escola.nome}</span>
 					<span class="block truncate text-xs text-ink-2">{escola.slug}</span>

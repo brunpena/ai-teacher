@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Botao, Card, Selecao } from '#componentes/ui/index.ts';
+	import { Botao, CabecalhoCard, Card, Selecao } from '#componentes/ui/index.ts';
 	import type { Membro, Professor } from '#tipos/index.ts';
 
 	/**
@@ -43,7 +43,7 @@
 </script>
 
 <Card class="flex flex-col gap-4 max-sm:p-4">
-	<h2 class="text-[15px] font-semibold text-ink">Professores</h2>
+	<CabecalhoCard titulo="Professores" />
 
 	{#if professores.length === 0}
 		<p class="text-sm text-ink-2">Nenhum professor atribuído ainda.</p>

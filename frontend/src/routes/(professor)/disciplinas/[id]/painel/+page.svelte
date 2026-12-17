@@ -4,9 +4,9 @@
 	import BarChartCard from '#componentes/dashboard/bar-chart-card.svelte';
 	import DonutCard from '#componentes/dashboard/donut-card.svelte';
 	import PageHeader from '#componentes/layout/page-header.svelte';
-	import { LinhaLista, ListCard, StatCard } from '#componentes/ui/index.ts';
-	import { formatarDataCurta, formatarDiaCurto, formatarNumero } from '#lib/formatar.ts';
-	import { PERIODOS_PAINEL_DIAS } from '#lib/painel.ts';
+	import { Abas, LinhaLista, ListCard, StatCard } from '#componentes/ui/index.ts';
+	import { formatarData, formatarDiaMes, formatarNumero } from '#lib/formatadores.ts';
+	import { PERIODOS_PAINEL_DIAS } from '#lib/periodos.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -14,12 +14,17 @@
 
 	const barras = $derived(
 		painel.perguntas_por_dia.map((d) => ({
-			rotulo: formatarDiaCurto(d.data),
-			detalhe: `${formatarDiaCurto(d.data)}/${d.data.slice(0, 4)}`,
+			rotulo: formatarDiaMes(d.data),
+			detalhe: formatarData(d.data),
 			valor: d.perguntas
 		}))
 	);
 	const fatias = $derived(painel.assuntos.map((a) => ({ rotulo: a.assunto, valor: a.perguntas })));
+	const hrefPeriodo = (dias: number) =>
+		`${resolve('/(professor)/disciplinas/[id]/painel', { id: page.params.id ?? '' })}?dias=${dias}`;
+	const periodos = $derived(
+		PERIODOS_PAINEL_DIAS.map((dias) => ({ rotulo: `${dias} dias`, href: hrefPeriodo(dias) }))
+	);
 	const avaliacoes = $derived(painel.avaliacoes_positivas + painel.avaliacoes_negativas);
 </script>
 
@@ -29,23 +34,7 @@
 		subtitulo="Perguntas e dúvidas da turma nos últimos {painel.dias} dias, sem identificar alunos."
 	>
 		{#snippet acoes()}
-			<nav aria-label="Período do painel" class="flex rounded-full bg-muted p-1">
-				{#each PERIODOS_PAINEL_DIAS as dias (dias)}
-					<a
-						href="{resolve('/(professor)/disciplinas/[id]/painel', {
-							id: page.params.id ?? ''
-						})}?dias={dias}"
-						aria-current={painel.dias === dias ? 'page' : undefined}
-						class={[
-							'inline-flex h-11 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap tabular-nums transition-colors duration-150 ease-out md:h-8 md:px-3.5 md:text-xs',
-							'focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none',
-							painel.dias === dias ? 'bg-strong text-strong-ink' : 'text-ink-2 hover:text-ink'
-						]}
-					>
-						{dias} dias
-					</a>
-				{/each}
-			</nav>
+			<Abas itens={periodos} ativo={hrefPeriodo(painel.dias)} rotulo="Período do painel" />
 		{/snippet}
 	</PageHeader>
 
@@ -61,7 +50,7 @@
 			class="max-sm:p-4"
 			titulo="Perguntas"
 			valor={formatarNumero(painel.perguntas)}
-			icone="chat"
+			icone="conversa"
 			tom="lavender"
 			meta="feitas ao tutor"
 		/>
@@ -69,14 +58,14 @@
 			class="max-sm:p-4"
 			titulo="Respostas sem fonte"
 			valor={formatarNumero(painel.respostas_sem_fonte)}
-			icone="documento"
+			icone="sem-fonte"
 			meta="o material não cobriu"
 		/>
 		<StatCard
 			class="max-sm:p-4"
 			titulo="Avaliações úteis"
 			valor={formatarNumero(painel.avaliacoes_positivas)}
-			icone="check"
+			icone="polegar-cima"
 			tom="accent"
 			meta="de {formatarNumero(avaliacoes)} avaliações"
 		/>
@@ -106,7 +95,7 @@
 					descricao={p.assunto ?? p.pergunta_reescrita}
 					icone="alerta"
 				>
-					{#snippet fim()}{formatarDataCurta(p.data)}{/snippet}
+					{#snippet fim()}{formatarDiaMes(p.data)}{/snippet}
 				</LinhaLista>
 			{:else}
 				<li class="py-6 text-sm text-ink-2">Nenhuma pergunta ficou sem fonte no período.</li>
@@ -121,9 +110,9 @@
 				<LinhaLista
 					titulo={r.pergunta ?? r.resposta}
 					descricao={r.pergunta ? r.resposta : null}
-					icone="chat"
+					icone="conversa"
 				>
-					{#snippet fim()}{formatarDataCurta(r.data)}{/snippet}
+					{#snippet fim()}{formatarDiaMes(r.data)}{/snippet}
 				</LinhaLista>
 			{:else}
 				<li class="py-6 text-sm text-ink-2">Nenhuma resposta foi avaliada como não útil.</li>

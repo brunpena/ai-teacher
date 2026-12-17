@@ -2,17 +2,14 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Row, func, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ordenacao import por_nome
+from app.database.repository import RepositorioBase
 from app.modules.auth.models import Sessao, Usuario
 from app.modules.escolas.models import Convite, Escola, EscolaMembro
 
 
-class EscolaRepository:
-    def __init__(self, db: AsyncSession):
-        self.db = db
-
+class EscolaRepository(RepositorioBase):
     async def obter_por_slug(self, slug: str) -> Escola | None:
         return await self.db.scalar(select(Escola).where(Escola.slug == slug.lower()))
 
@@ -164,9 +161,3 @@ class EscolaRepository:
         self.db.add(objeto)
         await self.db.flush()
         await self.db.refresh(objeto)
-
-    async def commit(self) -> None:
-        await self.db.commit()
-
-    async def rollback(self) -> None:
-        await self.db.rollback()

@@ -9,17 +9,14 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Row, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.ordenacao import por_nome
+from app.database.repository import RepositorioBase
 from app.modules.auth.models import Usuario
 from app.modules.disciplinas.models import Disciplina, DisciplinaProfessor, Matricula, Tutor
 
 
-class DisciplinaRepository:
-    def __init__(self, db: AsyncSession):
-        self.db = db
-
+class DisciplinaRepository(RepositorioBase):
     # ---------- Disciplinas ----------
 
     async def obter(self, disciplina_id: uuid.UUID, travar: bool = False) -> Disciplina | None:
@@ -167,9 +164,3 @@ class DisciplinaRepository:
 
     async def flush(self) -> None:
         await self.db.flush()
-
-    async def commit(self) -> None:
-        await self.db.commit()
-
-    async def rollback(self) -> None:
-        await self.db.rollback()

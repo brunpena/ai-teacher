@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Aviso, Botao, CaixaMarcacao, Modal } from '#componentes/ui/index.ts';
+	import { Aviso, CaixaMarcacao, Modal } from '#componentes/ui/index.ts';
 	import { DESTINOS, ORDEM_DESTINOS } from '#lib/materiais.ts';
 	import type { Destinos, Material } from '#tipos/materiais.ts';
 
@@ -61,6 +61,12 @@
 	titulo="Onde este arquivo aparece"
 	descricao={material ? `"${material.titulo}"` : null}
 	onfechar={oncancelar}
+	acao={{
+		rotulo: 'Salvar',
+		form: `${uid}-form`,
+		carregando: salvando,
+		desabilitado: !algumDestino
+	}}
 >
 	<form id="{uid}-form" class="flex flex-col gap-4" onsubmit={salvar} novalidate>
 		<fieldset class="flex flex-col gap-3">
@@ -96,10 +102,4 @@
 			</Aviso>
 		{/if}
 	</form>
-	{#snippet rodape()}
-		<Botao variante="ghost" onclick={() => (aberto = false)}>Cancelar</Botao>
-		<Botao type="submit" form="{uid}-form" carregando={salvando} disabled={!algumDestino}>
-			Salvar
-		</Botao>
-	{/snippet}
 </Modal>

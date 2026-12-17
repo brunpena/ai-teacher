@@ -4,10 +4,10 @@
 	ROTULO_STATUS,
 	ROTULO_TIPO,
 	estaNoDestino,
-	formatarData,
 	formatarTamanho,
 	ORDEM_DESTINOS
 } from '#lib/materiais.ts';
+	import { formatarDataComMes } from '#lib/formatadores.ts';
 	import type { Destino, Material } from '#tipos/materiais.ts';
 	import DestinosMaterial from './destinos-material.svelte';
 
@@ -36,7 +36,7 @@
 		[
 			ROTULO_TIPO[material.tipo],
 			formatarTamanho(material.tamanho_bytes),
-			formatarData(material.criado_em)
+			formatarDataComMes(material.criado_em)
 		].join(' · ')
 	);
 	// Mesmo critério do DestinosMaterial, para não deixar uma linha vazia no celular
@@ -58,7 +58,7 @@
 	<span
 		class="grid size-9 shrink-0 place-items-center self-start rounded-tile bg-muted text-ink-2 max-md:mt-0.5 md:self-center"
 	>
-		<Icone nome="documento" tamanho={18} />
+		<Icone nome="material" tamanho={18} />
 	</span>
 	<div class="min-w-0 flex-1">
 		<p class="truncate text-sm font-medium text-ink" title={material.titulo}>{material.titulo}</p>
@@ -83,14 +83,14 @@
 	<div class="flex shrink-0 items-center gap-1 md:gap-2">
 		{#if onconfigurar}
 			<BotaoIcone
-				icone="configuracoes"
+				icone="destinos"
 				rotulo="Onde {material.titulo} aparece"
 				class="max-md:size-11"
 				onclick={() => onconfigurar(material)}
 			/>
 		{/if}
 		<BotaoIcone
-			icone="fechar"
+			icone="remover"
 			rotulo="Remover {material.titulo}"
 			class="max-md:size-11"
 			onclick={() => onremover(material)}

@@ -50,7 +50,7 @@
 	const uid = $props.id();
 	// O id e a aba não mudam sem recarregar a página: o hook é criado uma vez
 	// svelte-ignore state_referenced_locally
-	const m = useMateriais(disciplinaId, iniciais, destino);
+	const m = useMateriais(disciplinaId, iniciais, destino, falhou);
 	// svelte-ignore state_referenced_locally
 	let tipo = $state<TipoMaterial>(DESTINOS[destino].tipoPadrao);
 	let ligarAoTutor = $state(true);

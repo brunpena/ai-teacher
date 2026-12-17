@@ -134,8 +134,15 @@
 		bind:aberto={modalAberto}
 		titulo="Excluir sua conta?"
 		descricao="Você vai perder o acesso a todas as escolas e disciplinas."
+		acao={{
+			rotulo: enviandoExclusao ? 'Excluindo…' : 'Excluir conta',
+			form: 'form-excluir-conta',
+			variante: 'perigo',
+			carregando: enviandoExclusao
+		}}
 	>
 		<form
+			id="form-excluir-conta"
 			method="POST"
 			action="?/excluir"
 			class="flex flex-col gap-5"
@@ -168,15 +175,6 @@
 				erro={form?.erros?.senha ?? null}
 				required
 			/>
-
-			<div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-				<Botao variante="ghost" onclick={() => (modalAberto = false)} class="max-sm:w-full">
-					Cancelar
-				</Botao>
-				<Botao type="submit" variante="perigo" carregando={enviandoExclusao} class="max-sm:w-full">
-					{enviandoExclusao ? 'Excluindo…' : 'Excluir conta'}
-				</Botao>
-			</div>
 		</form>
 	</Modal>
 {/if}

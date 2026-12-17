@@ -43,20 +43,20 @@ export function itemAtivo(caminho: string, href: string): boolean {
 
 /** Itens do rail de cada papel (caminhos fixos: as telas de cada área dependem deles). */
 export const ITENS_POR_PAPEL: Record<Papel, ItemNavegacao[]> = {
-	aluno: [{ rotulo: 'Minhas disciplinas', href: '/minhas-disciplinas', icone: 'livro' }],
-	professor: [{ rotulo: 'Disciplinas', href: '/disciplinas', icone: 'livro' }],
+	aluno: [{ rotulo: 'Minhas disciplinas', href: '/minhas-disciplinas', icone: 'disciplina' }],
+	professor: [{ rotulo: 'Disciplinas', href: '/disciplinas', icone: 'disciplina' }],
 	admin: [
-		{ rotulo: 'Painel da escola', href: '/painel', icone: 'grafico' },
+		{ rotulo: 'Painel da escola', href: '/painel', icone: 'painel' },
 		{ rotulo: 'Membros', href: '/escola/membros', icone: 'usuarios' },
-		{ rotulo: 'Convites', href: '/escola/convites', icone: 'envelope' },
-		{ rotulo: 'Disciplinas', href: '/escola/disciplinas', icone: 'livro' }
+		{ rotulo: 'Convites', href: '/escola/convites', icone: 'convite' },
+		{ rotulo: 'Disciplinas', href: '/escola/disciplinas', icone: 'disciplina' }
 	]
 };
 
 /** Itens do rail do superadmin (painel global). */
 export const ITENS_SUPERADMIN: ItemNavegacao[] = [
 	{ rotulo: 'Escolas', href: '/escolas', icone: 'escola' },
-	{ rotulo: 'Uso e custo', href: '/uso', icone: 'grafico' }
+	{ rotulo: 'Uso e custo', href: '/uso', icone: 'uso' }
 ];
 
 /** Conta do usuário: aparece no rodapé do rail para todos os papéis. */

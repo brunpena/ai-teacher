@@ -1,19 +1,15 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
-from app.modules.escolas.schemas import EscolaResumo, normalizar_email
+from app.core.validadores import Email, EmailDigitado, Texto, TextoOpcional
+from app.modules.escolas.schemas import EscolaResumo
 
 
 class LoginEntrada(BaseModel):
-    email: str = Field(min_length=3, max_length=254)
+    email: EmailDigitado = Field(min_length=3, max_length=254)
     senha: str = Field(min_length=1, max_length=200)
-
-    @field_validator("email")
-    @classmethod
-    def _normalizar_email(cls, valor: str) -> str:
-        return valor.strip().lower()
 
 
 class RefreshEntrada(BaseModel):
@@ -29,14 +25,9 @@ class ConviteToken(BaseModel):
 class AceitarConvite(ConviteToken):
     """UC-01. Conta nova: nome, senha e aceite do termo. Conta existente: só a senha atual."""
 
-    nome: str | None = Field(default=None, max_length=120)
+    nome: TextoOpcional = Field(default=None, max_length=120)
     senha: str = Field(min_length=1, max_length=200)
     aceite_termos: bool = False
-
-    @field_validator("nome")
-    @classmethod
-    def _limpar_nome(cls, valor: str | None) -> str | None:
-        return valor.strip() if valor else valor
 
 
 class ConviteInfo(BaseModel):
@@ -77,12 +68,7 @@ class TokensOut(BaseModel):
 
 
 class EsqueciSenha(BaseModel):
-    email: str = Field(min_length=3, max_length=254)
-
-    @field_validator("email")
-    @classmethod
-    def _normalizar_email(cls, valor: str) -> str:
-        return valor.strip().lower()
+    email: EmailDigitado = Field(min_length=3, max_length=254)
 
 
 class TokenEmailEntrada(BaseModel):
@@ -112,7 +98,7 @@ class ReenvioOut(BaseModel):
 class _CodigoDisciplina(BaseModel):
     codigo: str = Field(min_length=1, max_length=40)
     senha_disciplina: str = Field(min_length=1, max_length=100)
-    email: str = Field(min_length=3, max_length=254)
+    email: EmailDigitado = Field(min_length=3, max_length=254)
     # O mínimo vem de `senha_min_caracteres` e é conferido no service (RNF-16)
     senha: str = Field(min_length=1, max_length=200)
     aceite_termos: bool = False
@@ -121,26 +107,12 @@ class _CodigoDisciplina(BaseModel):
 class CadastroPorCodigo(_CodigoDisciplina):
     """Visitante sem conta: cria a conta de aluno, entra na escola e na disciplina de uma vez."""
 
-    nome: str = Field(min_length=2, max_length=120)
-
-    @field_validator("nome", mode="before")
-    @classmethod
-    def _limpar_nome(cls, valor: object) -> object:
-        return valor.strip() if isinstance(valor, str) else valor
-
-    @field_validator("email")
-    @classmethod
-    def _normalizar_email(cls, valor: str) -> str:
-        return normalizar_email(valor)
+    nome: Texto = Field(min_length=2, max_length=120)
+    email: Email = Field(min_length=3, max_length=254)
 
 
 class EntradaPorCodigo(_CodigoDisciplina):
     """Quem já tem conta (de outra escola, por exemplo): confirma com a senha da conta."""
-
-    @field_validator("email")
-    @classmethod
-    def _normalizar_email(cls, valor: str) -> str:
-        return valor.strip().lower()
 
 
 class TokensComDisciplina(TokensOut):

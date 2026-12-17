@@ -1,5 +1,6 @@
 <script lang="ts">
 	import simbolo from '#lib/assets/brand/aivo-simbolo.svg';
+	import { Icone } from '#componentes/ui/index.ts';
 	import MarcaAivo from './marca-aivo.svelte';
 
 	/**
@@ -22,13 +23,9 @@
 		aria-hidden="true"
 		class="bg-brand-gradient pointer-events-none absolute -right-24 -bottom-28 size-[420px] rounded-full opacity-35 blur-3xl"
 	></div>
-	<span aria-hidden="true" class="absolute top-24 right-16 text-2xl text-chart-3 opacity-40">
-		✦
-	</span>
-	<span aria-hidden="true" class="absolute top-44 right-36 text-sm text-chart-3 opacity-30">✦</span>
-	<span aria-hidden="true" class="absolute bottom-40 left-10 text-lg text-chart-3 opacity-30">
-		✦
-	</span>
+	<Icone nome="marca" tamanho={22} class="absolute top-24 right-16 text-chart-3 opacity-40" />
+	<Icone nome="marca" tamanho={12} class="absolute top-44 right-36 text-chart-3 opacity-30" />
+	<Icone nome="marca" tamanho={18} class="absolute bottom-40 left-10 text-chart-3 opacity-30" />
 
 	<MarcaAivo tamanho={34} />
 

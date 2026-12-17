@@ -4,8 +4,8 @@ import uuid
 from collections.abc import Iterable
 
 from sqlalchemy import and_, delete, func, insert, or_, select
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.database.repository import RepositorioBase
 from app.modules.materiais.models import Chunk, Material
 
 
@@ -17,10 +17,7 @@ _PUBLICADO = or_(
 )
 
 
-class MaterialRepository:
-    def __init__(self, db: AsyncSession):
-        self.db = db
-
+class MaterialRepository(RepositorioBase):
     # ---------- Materiais ----------
 
     async def obter(self, material_id: uuid.UUID, travar: bool = False) -> Material | None:
@@ -115,9 +112,3 @@ class MaterialRepository:
 
     async def flush(self) -> None:
         await self.db.flush()
-
-    async def commit(self) -> None:
-        await self.db.commit()
-
-    async def rollback(self) -> None:
-        await self.db.rollback()

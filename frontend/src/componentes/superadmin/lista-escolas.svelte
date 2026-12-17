@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Badge, EstadoVazio, Icone, ListCard } from '#componentes/ui/index.ts';
+	import { Badge, EstadoVazio, ListCard, TileIcone } from '#componentes/ui/index.ts';
 	import { formatarData } from '#lib/formatadores.ts';
 	import type { EscolaNaLista } from '#tipos/index.ts';
 
@@ -35,11 +35,7 @@
 		{#each escolas as escola (escola.id)}
 			{@const admin = situacaoAdmin(escola)}
 			<li class="flex items-start gap-3 py-3.5">
-				<span
-					class="grid size-9 shrink-0 place-items-center rounded-tile bg-muted text-ink-2 max-[359px]:hidden"
-				>
-					<Icone nome="escola" tamanho={18} />
-				</span>
+				<TileIcone icone="escola" tamanho="sm" class="max-[359px]:hidden" />
 				<div class="flex min-w-0 flex-1 flex-col gap-2">
 					<div class="flex items-start justify-between gap-3">
 						<div class="min-w-0">

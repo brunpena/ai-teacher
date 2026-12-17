@@ -45,7 +45,7 @@
 				aria-label="Copiar código de acesso"
 				onclick={() => copiarTexto(a.acesso.codigo_acesso, 'Código')}
 			>
-				<Icone nome="documento" tamanho={18} /> Copiar
+				<Icone nome="copiar" tamanho={18} /> Copiar
 			</Botao>
 		</div>
 		<div>
@@ -72,7 +72,7 @@
 					aria-label="Copiar senha"
 					onclick={() => copiarTexto(a.senhaNova ?? '', 'Senha')}
 				>
-					<Icone nome="documento" tamanho={18} /> Copiar
+					<Icone nome="copiar" tamanho={18} /> Copiar
 				</Botao>
 			</div>
 			<div>

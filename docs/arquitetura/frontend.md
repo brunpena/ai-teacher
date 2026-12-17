@@ -86,6 +86,22 @@ componente / página
 | `lib/api/` | Uma função por endpoint do módulo, tipada com `tipos/` | Estado, UI |
 | `lib/` (raiz) | Utilitários puros: formatadores, constantes, validações | Componentes |
 
+## Peças compartilhadas (use antes de escrever de novo)
+
+| Precisa de | Use |
+|---|---|
+| Número, data, plural ("3 membros"), mensagem de erro da API, resumo "código · período" | `lib/formatadores.ts` |
+| Chamar a API com toast de sucesso e de erro | `lib/executar.ts` |
+| Rótulo + controle + dica + erro de formulário | `MolduraCampo` (já usada por `Campo`, `Selecao`, `AreaTexto`, `CaixaMarcacao`) |
+| Linha de erro curta (ícone `danger` + texto) | `MensagemErro` |
+| Ícone em quadrado tintado | `TileIcone` (`tom`: neutro, primary, lavender, accent) |
+| Título de card com subtítulo e ações | `CabecalhoCard` |
+| Card inteiro clicável | `CardLink` |
+| Lista em card com contagem ("3 convites") | `ListCard` com `contagem` |
+| Linha de lista com selos e um botão de ação | `LinhaGerenciavel` |
+| Abas ou filtro em pílula | `Abas` (com `href`: navegação; sem: botões com `onselecionar`) |
+| Modal com "Cancelar" + ação | `Modal` com `acao={{ rotulo, onclick ou form, carregando, variante }}` |
+
 ## Convenções
 
 1. **Nomes em português, arquivos em kebab-case**: `caixa-mensagem.svelte`, `use-disciplinas.svelte.ts`, `formatadores.ts`. O componente é importado em PascalCase: `import CaixaMensagem from '#componentes/chat/caixa-mensagem.svelte'`.
@@ -126,33 +142,35 @@ export const disciplinasApi = {
 
 ### Hook (`hooks/use-disciplinas.svelte.ts`)
 
+O hook é uma classe com campos `$state`/`$derived` (como os stores), devolvida por uma função `useX`. Os métodos são arrow functions, para continuarem funcionando quando passados como callback (`onclick={d.arquivar}`). Chamadas à API que avisam por toast passam por `executar` (`lib/executar.ts`), e mensagens de erro por `mensagemDoErro` (`lib/formatadores.ts`).
+
 ```ts
 import { disciplinasApi } from '#lib/api/disciplinas.ts';
+import { executar } from '#lib/executar.ts';
 import type { Disciplina } from '#tipos/disciplina.ts';
 
-export function useDisciplinas() {
-	let itens = $state<Disciplina[]>([]);
-	let carregando = $state(false);
+class Disciplinas {
+	itens = $state<Disciplina[]>([]);
+	ocupado = $state<string | null>(null);
 
-	async function carregar() {
-		carregando = true;
-		try {
-			itens = await disciplinasApi.listar();
-		} finally {
-			carregando = false;
-		}
+	constructor(inicial: Disciplina[]) {
+		this.itens = inicial;
 	}
 
-	return {
-		get itens() {
-			return itens;
-		},
-		get carregando() {
-			return carregando;
-		},
-		carregar
+	arquivar = async (id: string) => {
+		this.ocupado = id;
+		await executar(
+			async () => {
+				const atualizada = await disciplinasApi.arquivar(id);
+				this.itens = this.itens.map((d) => (d.id === id ? atualizada : d));
+			},
+			{ sucesso: 'Disciplina arquivada.' }
+		);
+		this.ocupado = null;
 	};
 }
+
+export const useDisciplinas = (inicial: () => Disciplina[]) => new Disciplinas(inicial());
 ```
 
 ### Store (`store/store-toast.svelte.ts`)

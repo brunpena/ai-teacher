@@ -68,7 +68,7 @@
 		<span
 			class="grid size-12 place-items-center rounded-tile bg-primary-soft text-primary-soft-ink"
 		>
-			<Icone nome="upload" tamanho={22} />
+			<Icone nome="enviar-arquivo" tamanho={22} />
 		</span>
 		<div>
 			<p class="text-[15px] font-semibold text-ink">
@@ -94,11 +94,11 @@
 		/>
 		<div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:justify-center">
 			<Botao variante="secundario" disabled={desabilitado} onclick={() => entrada?.click()}>
-				<Icone nome="upload" tamanho={18} />
+				<Icone nome="enviar-arquivo" tamanho={18} />
 				Escolher arquivos
 			</Botao>
 			<Botao variante="ghost" disabled={desabilitado} onclick={() => (colandoTexto = true)}>
-				<Icone nome="documento" tamanho={18} />
+				<Icone nome="material" tamanho={18} />
 				Colar texto
 			</Botao>
 		</div>

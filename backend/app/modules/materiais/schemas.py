@@ -1,20 +1,18 @@
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+
+from app.core.validadores import TextoOpcional, aparar, aparar_ou_nulo, minusculo
 
 TipoMaterialLiteral = Literal["slide", "apostila", "lista", "prova", "codigo", "outro"]
 StatusMaterialLiteral = Literal["pendente", "processando", "pronto", "erro"]
 
 _SHA256 = r"^[0-9a-fA-F]{64}$"
 
-
-def _sha_minusculo(valor: object) -> object:
-    if isinstance(valor, str):
-        valor = valor.strip().lower()
-        return valor or None
-    return valor
+# Hash em minúsculas; vazio vira None
+Sha256 = Annotated[str | None, BeforeValidator(lambda v: aparar_ou_nulo(minusculo(v)))]
 
 
 # ---------- Destinos no acervo (UC-25, RN-18 a RN-21) ----------
@@ -42,11 +40,9 @@ class UploadUrlPedido(BaseModel):
     tamanho_bytes: int = Field(gt=0)
     content_type: str = Field(min_length=1, max_length=120)
     # Hash do arquivo calculado no navegador: avisa de arquivo repetido antes do envio
-    sha256: str | None = Field(default=None, pattern=_SHA256)
+    sha256: Sha256 = Field(default=None, pattern=_SHA256)
     # Material que este arquivo vai substituir (resposta "sim" ao aviso de repetido)
     substituir_id: uuid.UUID | None = None
-
-    _sha = field_validator("sha256", mode="before")(_sha_minusculo)
 
 
 class UploadUrlOut(BaseModel):
@@ -62,37 +58,26 @@ class MaterialConfirmar(Destinos):
     tutor, começa o processamento. Os destinos dizem em que abas ele aparece (UC-25)."""
 
     material_id: uuid.UUID
-    titulo: str | None = Field(default=None, max_length=200)  # vazio: nome do arquivo sem extensão
+    titulo: TextoOpcional = Field(default=None, max_length=200)  # vazio: nome do arquivo sem extensão
     tipo: TipoMaterialLiteral
     nome_arquivo: str = Field(min_length=1, max_length=255)
-    sha256: str | None = Field(default=None, pattern=_SHA256)
+    sha256: Sha256 = Field(default=None, pattern=_SHA256)
     substituir_id: uuid.UUID | None = None
-
-    _sha = field_validator("sha256", mode="before")(_sha_minusculo)
-
-    @field_validator("titulo", mode="before")
-    @classmethod
-    def _limpar_titulo(cls, valor: object) -> object:
-        if isinstance(valor, str):
-            return valor.strip() or None
-        return valor
 
 
 class MaterialAtualizar(BaseModel):
     """Liga ou desliga destinos e corrige título e tipo (UC-25). Só os campos enviados mudam."""
 
-    titulo: str | None = Field(default=None, min_length=1, max_length=200)
+    # Aparado, mas vazio continua vazio e cai no min_length (o título não pode ser apagado)
+    titulo: Annotated[str | None, BeforeValidator(aparar)] = Field(
+        default=None, min_length=1, max_length=200
+    )
     tipo: TipoMaterialLiteral | None = None
     no_tutor: bool | None = None
     em_listas: bool | None = None
     em_acompanhamento: bool | None = None
     em_provas_antigas: bool | None = None
     prova_visivel_aluno: bool | None = None
-
-    @field_validator("titulo", mode="before")
-    @classmethod
-    def _limpar_titulo(cls, valor: object) -> object:
-        return valor.strip() if isinstance(valor, str) else valor
 
     @model_validator(mode="after")
     def _algo_para_mudar(self) -> "MaterialAtualizar":

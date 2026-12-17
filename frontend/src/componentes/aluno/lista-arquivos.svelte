@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Aviso, Badge, EstadoVazio, LinhaLista, ListCard } from '#componentes/ui/index.ts';
-	import { ROTA_SECAO_ALUNO, SECOES_ALUNO, formatarData, formatarTamanho } from '#lib/materiais.ts';
+	import { ROTA_SECAO_ALUNO, SECOES_ALUNO, formatarTamanho } from '#lib/materiais.ts';
+	import { formatarDataComMes } from '#lib/formatadores.ts';
 	import type { MaterialPublicado, SecaoAluno } from '#tipos/materiais.ts';
 
 	/**
@@ -25,7 +26,7 @@
 		const paginas = arquivo.paginas
 			? `${arquivo.paginas} ${arquivo.paginas === 1 ? 'página' : 'páginas'}`
 			: null;
-		return [paginas, formatarTamanho(arquivo.tamanho_bytes), formatarData(arquivo.criado_em)]
+		return [paginas, formatarTamanho(arquivo.tamanho_bytes), formatarDataComMes(arquivo.criado_em)]
 			.filter(Boolean)
 			.join(' · ');
 	}
@@ -44,7 +45,7 @@
 			<LinhaLista
 				titulo={arquivo.titulo}
 				descricao={descricao(arquivo)}
-				icone="documento"
+				icone="material"
 				href="/minhas-disciplinas/{disciplinaId}/arquivos/{arquivo.id}?de={ROTA_SECAO_ALUNO[secao]}"
 			>
 				{#snippet fim()}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Botao, CaixaMarcacao, EstadoVazio, Modal } from '#componentes/ui/index.ts';
+	import { CaixaMarcacao, EstadoVazio, Modal } from '#componentes/ui/index.ts';
 	import { ROTULO_TIPO } from '#lib/materiais.ts';
 	import type { Destino, Material } from '#tipos/materiais.ts';
 	import DestinosMaterial from './destinos-material.svelte';
@@ -51,6 +51,14 @@
 	descricao="Arquivos que você já enviou para outras abas. Eles passam a aparecer em {rotuloDestino}."
 	onfechar={limpar}
 	class="sm:max-w-xl"
+	acao={materiais.length
+		? {
+				rotulo: escolhidos.length ? `Adicionar (${escolhidos.length})` : 'Adicionar',
+				form: `${uid}-form`,
+				carregando: salvando,
+				desabilitado: !escolhidos.length
+			}
+		: undefined}
 >
 	{#if materiais.length}
 		<form id="{uid}-form" onsubmit={confirmar} novalidate>
@@ -83,12 +91,4 @@
 			descricao="Todos os arquivos do acervo já aparecem nesta aba."
 		/>
 	{/if}
-	{#snippet rodape()}
-		<Botao variante="ghost" onclick={() => (aberto = false)}>Cancelar</Botao>
-		{#if materiais.length}
-			<Botao type="submit" form="{uid}-form" carregando={salvando} disabled={!escolhidos.length}>
-				Adicionar {escolhidos.length ? `(${escolhidos.length})` : ''}
-			</Botao>
-		{/if}
-	{/snippet}
 </Modal>

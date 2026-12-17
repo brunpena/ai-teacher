@@ -1,3 +1,4 @@
+import type { NomeIcone } from '#componentes/ui/icones.ts';
 import type { Destino, Destinos, SecaoAluno, StatusMaterial, TipoMaterial } from '#tipos/materiais.ts';
 
 /** Extensões aceitas no envio (TIPOS_ACEITOS do backend) e o tipo de conteúdo de cada uma. */
@@ -46,14 +47,6 @@ export function formatarTamanho(bytes: number): string {
 	const kb = bytes / 1024;
 	if (kb < 1024) return `${kb.toFixed(0)} KB`;
 	return `${(kb / 1024).toFixed(1).replace('.', ',')} MB`;
-}
-
-export function formatarData(iso: string): string {
-	return new Date(iso).toLocaleDateString('pt-BR', {
-		day: '2-digit',
-		month: 'short',
-		year: 'numeric'
-	});
 }
 
 /** SHA-256 em hexadecimal, para o backend avisar de arquivo repetido. */
@@ -123,17 +116,20 @@ export function destinosDoEnvio(
 }
 
 /** Abas do aluno (UC-26), na ordem em que aparecem. */
-export const SECOES_ALUNO: Record<SecaoAluno, { rotulo: string; vazio: string }> = {
+export const SECOES_ALUNO: Record<SecaoAluno, { rotulo: string; vazio: string; icone: NomeIcone }> = {
 	listas: {
 		rotulo: 'Listas de exercícios',
+		icone: 'lista',
 		vazio: 'O professor ainda não publicou nenhuma lista.'
 	},
 	acompanhamento: {
 		rotulo: 'Materiais de acompanhamento',
+		icone: 'acompanhamento',
 		vazio: 'O professor ainda não publicou materiais de acompanhamento.'
 	},
 	provas_antigas: {
 		rotulo: 'Provas antigas',
+		icone: 'prova',
 		vazio: 'O professor ainda não liberou nenhuma prova antiga.'
 	}
 };

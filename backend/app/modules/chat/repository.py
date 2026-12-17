@@ -10,8 +10,8 @@ from collections import Counter
 from dataclasses import dataclass
 
 from sqlalchemy import Text, case, delete, func, select, text, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.database.repository import RepositorioBase
 from app.modules.chat.models import Conversa, Mensagem
 from app.modules.materiais.models import Chunk, Material
 
@@ -27,10 +27,7 @@ class TrechoEncontrado:
     similaridade: float
 
 
-class ChatRepository:
-    def __init__(self, db: AsyncSession):
-        self.db = db
-
+class ChatRepository(RepositorioBase):
     # ---------- Conversas ----------
 
     async def obter_conversa(self, conversa_id: uuid.UUID) -> Conversa | None:

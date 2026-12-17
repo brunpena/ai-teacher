@@ -96,7 +96,7 @@
 <div class="flex flex-col gap-3">
 	<div>
 		<Botao variante="ghost" href={voltar}>
-			<Icone nome="seta-direita" tamanho={18} class="rotate-180" />
+			<Icone nome="seta-esquerda" tamanho={18} />
 			Voltar
 		</Botao>
 	</div>

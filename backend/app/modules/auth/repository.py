@@ -3,18 +3,15 @@ from collections import Counter
 from datetime import datetime
 
 from sqlalchemy import delete, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.database.repository import RepositorioBase
 from app.modules.auth.models import Sessao, TokenEmail, Usuario
 from app.modules.chat.models import Conversa
 from app.modules.disciplinas.models import DisciplinaProfessor, Matricula
 from app.modules.escolas.models import Convite, EscolaMembro
 
 
-class AuthRepository:
-    def __init__(self, db: AsyncSession):
-        self.db = db
-
+class AuthRepository(RepositorioBase):
     # ---------- Usuários ----------
 
     async def obter_usuario(self, usuario_id: uuid.UUID) -> Usuario | None:
@@ -133,6 +130,3 @@ class AuthRepository:
         ):
             apagadas[nome] = (await self.db.execute(comando)).rowcount
         return apagadas
-
-    async def commit(self) -> None:
-        await self.db.commit()

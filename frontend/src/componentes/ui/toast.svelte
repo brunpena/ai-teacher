@@ -25,10 +25,7 @@
 	class="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-tile border border-line bg-card-raised p-3 shadow-card-hover"
 >
 	<span class={['grid size-8 shrink-0 place-items-center rounded-lg', tile[tipo]]}>
-		<Icone
-			nome={tipo === 'sucesso' ? 'check' : tipo === 'erro' ? 'alerta' : 'tutor'}
-			tamanho={16}
-		/>
+		<Icone nome={tipo === 'sucesso' ? 'check' : tipo === 'erro' ? 'alerta' : 'info'} tamanho={16} />
 	</span>
 	<p class="min-w-0 flex-1 text-sm break-words text-ink">{mensagem}</p>
 	{#if onfechar}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import PageHeader from '#componentes/layout/page-header.svelte';
-	import { Abas, Badge } from '#componentes/ui/index.ts';
+	import { Abas, Badge, type ItemAba } from '#componentes/ui/index.ts';
 	import { ROTA_SECAO_ALUNO, SECOES_ALUNO } from '#lib/materiais.ts';
 	import type { SecaoAluno } from '#tipos/materiais.ts';
 	import type { LayoutProps } from './$types';
@@ -17,13 +17,14 @@
 	const abrindoArquivo = $derived(page.url.pathname.startsWith(`${base}/arquivos/`));
 	const temProvas = $derived(data.publicados.some((m) => m.secoes.includes('provas_antigas')));
 
-	const itens = $derived([
-		{ rotulo: 'Tutor', href: base },
+	const itens: ItemAba[] = $derived([
+		{ rotulo: 'Tutor', href: base, icone: 'tutor' },
 		...(['listas', 'acompanhamento', 'provas_antigas'] as SecaoAluno[])
 			.filter((secao) => secao !== 'provas_antigas' || temProvas)
 			.map((secao) => ({
 				rotulo: secao === 'acompanhamento' ? 'Materiais' : SECOES_ALUNO[secao].rotulo,
-				href: `${base}/${ROTA_SECAO_ALUNO[secao]}`
+				href: `${base}/${ROTA_SECAO_ALUNO[secao]}`,
+				icone: SECOES_ALUNO[secao].icone
 			}))
 	]);
 
@@ -62,7 +63,10 @@
 			{/snippet}
 		</PageHeader>
 
-		<Abas {itens} {ativo} rotulo="Seções da disciplina" />
+		<!-- No mobile a faixa vai de borda a borda, como na disciplina do professor -->
+		<div class="-mx-4 min-[400px]:-mx-5 md:mx-0">
+			<Abas {itens} {ativo} rotulo="Seções da disciplina" class="px-4 min-[400px]:px-5 md:px-0" />
+		</div>
 
 		{@render children()}
 	</div>

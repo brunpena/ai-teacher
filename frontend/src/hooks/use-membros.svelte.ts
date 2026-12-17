@@ -1,42 +1,34 @@
 import { escolasApi } from '#lib/api/escolas.ts';
-import { mensagemDoErro } from '#lib/formatadores.ts';
-import { storeToast } from '#store/store-toast.svelte.ts';
+import { executar } from '#lib/executar.ts';
 import type { Membro } from '#tipos/index.ts';
 
 /** Lista de membros da escola com desativar e reativar (UC-08, RF-16). */
-export function useMembros(inicial: () => Membro[]) {
-	let membros = $state<Membro[]>(inicial());
-	let ocupado = $state<string | null>(null);
+class Membros {
+	membros = $state<Membro[]>([]);
+	/** Id do membro com ação em andamento. */
+	ocupado = $state<string | null>(null);
 
-	function substituir(atualizado: Membro) {
-		membros = membros.map((m) => (m.usuario_id === atualizado.usuario_id ? atualizado : m));
+	constructor(inicial: Membro[]) {
+		this.membros = inicial;
 	}
 
-	async function alterar(usuarioId: string, ativar: boolean): Promise<boolean> {
-		ocupado = usuarioId;
-		try {
-			const atualizado = ativar
-				? await escolasApi.reativarMembro(usuarioId)
-				: await escolasApi.desativarMembro(usuarioId);
-			substituir(atualizado);
-			storeToast.sucesso(ativar ? 'Membro reativado.' : 'Membro desativado.');
-			return true;
-		} catch (e) {
-			storeToast.erro(mensagemDoErro(e));
-			return false;
-		} finally {
-			ocupado = null;
-		}
+	private async alterar(usuarioId: string, ativar: boolean): Promise<boolean> {
+		this.ocupado = usuarioId;
+		const ok = await executar(
+			async () => {
+				const novo = ativar
+					? await escolasApi.reativarMembro(usuarioId)
+					: await escolasApi.desativarMembro(usuarioId);
+				this.membros = this.membros.map((m) => (m.usuario_id === novo.usuario_id ? novo : m));
+			},
+			{ sucesso: ativar ? 'Membro reativado.' : 'Membro desativado.' }
+		);
+		this.ocupado = null;
+		return ok;
 	}
 
-	return {
-		get membros() {
-			return membros;
-		},
-		get ocupado() {
-			return ocupado;
-		},
-		desativar: (id: string) => alterar(id, false),
-		reativar: (id: string) => alterar(id, true)
-	};
+	desativar = (id: string) => this.alterar(id, false);
+	reativar = (id: string) => this.alterar(id, true);
 }
+
+export const useMembros = (inicial: () => Membro[]) => new Membros(inicial());

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import Icone from './icone.svelte';
+	import TileIcone from './tile-icone.svelte';
 	import type { NomeIcone } from './icones.ts';
 
 	/**
@@ -27,9 +27,7 @@
 
 {#snippet conteudo()}
 	{#if icone}
-		<span class="grid size-9 shrink-0 place-items-center rounded-tile bg-muted text-ink-2">
-			<Icone nome={icone} tamanho={18} />
-		</span>
+		<TileIcone {icone} tamanho="sm" />
 	{/if}
 	<span class="min-w-0 flex-1">
 		<span class="block truncate text-sm font-medium text-ink">{titulo}</span>

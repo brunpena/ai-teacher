@@ -32,3 +32,9 @@ export function idsDescricao(...ids: (string | null | undefined | false)[]): str
 	const validos = ids.filter(Boolean);
 	return validos.length ? validos.join(' ') : undefined;
 }
+
+/** Atributos de acessibilidade que a MolduraCampo entrega ao controle dentro dela. */
+export interface DescricaoCampo {
+	describedby: string | undefined;
+	invalido: true | undefined;
+}

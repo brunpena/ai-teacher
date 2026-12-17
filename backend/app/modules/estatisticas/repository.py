@@ -13,9 +13,9 @@ import uuid
 from datetime import date, datetime
 
 from sqlalchemy import Row, and_, distinct, func, select, true
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.database.repository import RepositorioBase
 from app.modules.chat.models import Conversa, Mensagem
 from app.modules.escolas.models import Escola
 
@@ -23,10 +23,7 @@ _E_PERGUNTA = and_(Mensagem.autor == "aluno", Mensagem.pergunta_nova.is_not(Fals
 _SEM_FONTE = and_(Mensagem.autor == "tutor", func.jsonb_array_length(Mensagem.fontes) == 0)
 
 
-class EstatisticaRepository:
-    def __init__(self, db: AsyncSession):
-        self.db = db
-
+class EstatisticaRepository(RepositorioBase):
     @staticmethod
     def _da_disciplina(consulta, escola_id: uuid.UUID, disciplina_id: uuid.UUID, inicio: datetime):
         return consulta.join(Conversa, Conversa.id == Mensagem.conversa_id).where(

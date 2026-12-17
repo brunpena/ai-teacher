@@ -50,7 +50,7 @@
 								aria-label="Copiar {c.rotulo.toLowerCase()}"
 								onclick={() => copiarTexto(c.valor ?? '', c.nome)}
 							>
-								<Icone nome="documento" tamanho={18} />
+								<Icone nome="copiar" tamanho={18} />
 								<span class="max-[359px]:sr-only">Copiar</span>
 							</Botao>
 						{/if}

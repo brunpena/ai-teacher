@@ -4,6 +4,7 @@ import hashlib
 import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from uuid import UUID
 
 import jwt
@@ -32,6 +33,13 @@ def verificar_senha(senha: str, senha_hash: str) -> bool:
 
 def senha_precisa_rehash(senha_hash: str) -> bool:
     return _hasher.check_needs_rehash(senha_hash)
+
+
+@lru_cache
+def hash_ficticio() -> str:
+    """Hash para conferir quando a conta ou o código não existe: a resposta leva o mesmo tempo
+    do Argon2 e não revela se o e-mail ou o código existe."""
+    return hash_senha("senha-ficticia-para-igualar-o-tempo")
 
 
 # ---------- Access token (JWT) ----------

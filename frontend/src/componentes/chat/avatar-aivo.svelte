@@ -1,5 +1,6 @@
 <script lang="ts">
 	import simbolo from '#lib/assets/brand/aivo-simbolo.svg';
+	import Icone from '#componentes/ui/icone.svelte';
 
 	/**
 	 * Rosto do aivo no painel ao lado das listas (UC-27). Por enquanto é o símbolo da marca
@@ -29,10 +30,10 @@
 		height={Math.round(tamanho * 0.66)}
 	/>
 	{#if pensando}
-		<span
-			class="absolute -top-1 -right-1 text-sm leading-none text-primary motion-safe:animate-pulse"
-		>
-			✦
-		</span>
+		<Icone
+			nome="marca"
+			tamanho={12}
+			class="absolute -top-1 -right-1 text-primary motion-safe:animate-pulse"
+		/>
 	{/if}
 </span>

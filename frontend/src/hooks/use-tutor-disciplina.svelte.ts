@@ -1,102 +1,67 @@
 import { disciplinasApi } from '#lib/api/disciplinas.ts';
 import { ErroApi } from '#lib/api-client.ts';
+import { mensagemDoErro } from '#lib/formatadores.ts';
 import type { NivelAjuda, Tutor } from '#tipos/index.ts';
 import { storeToast } from '#store/store-toast.svelte.ts';
 
 /** Formulário do tutor da disciplina (UC-12, RF-19, RF-20). Os limites vêm do backend. */
-export function useTutorDisciplina(disciplinaId: () => string, inicial: Tutor) {
-	let tutor = $state<Tutor>(inicial);
-	let nome = $state(inicial.nome);
-	let instrucoes = $state(inicial.instrucoes);
-	let nivelAjuda = $state<NivelAjuda>(inicial.nivel_ajuda);
-	let naoResolverProvas = $state(inicial.nao_resolver_provas);
-	let salvando = $state(false);
-	let erroGeral = $state<string | null>(null);
-	let erroNome = $state<string | null>(null);
-	let erroInstrucoes = $state<string | null>(null);
+class TutorDisciplina {
+	tutor = $state<Tutor>() as Tutor;
+	nome = $state('');
+	instrucoes = $state('');
+	nivelAjuda = $state<NivelAjuda>('guiado');
+	naoResolverProvas = $state(true);
+	salvando = $state(false);
+	erroGeral = $state<string | null>(null);
+	erroNome = $state<string | null>(null);
+	erroInstrucoes = $state<string | null>(null);
 
-	const alterado = $derived(
-		nome !== tutor.nome ||
-			instrucoes !== tutor.instrucoes ||
-			nivelAjuda !== tutor.nivel_ajuda ||
-			naoResolverProvas !== tutor.nao_resolver_provas
+	alterado = $derived(
+		this.nome !== this.tutor.nome ||
+			this.instrucoes !== this.tutor.instrucoes ||
+			this.nivelAjuda !== this.tutor.nivel_ajuda ||
+			this.naoResolverProvas !== this.tutor.nao_resolver_provas
 	);
 
-	function limparErros() {
-		erroGeral = erroNome = erroInstrucoes = null;
+	constructor(
+		private disciplinaId: () => string,
+		inicial: Tutor
+	) {
+		this.tutor = inicial;
+		this.nome = inicial.nome;
+		this.instrucoes = inicial.instrucoes;
+		this.nivelAjuda = inicial.nivel_ajuda;
+		this.naoResolverProvas = inicial.nao_resolver_provas;
 	}
 
-	async function salvar() {
-		limparErros();
-		const nomeLimpo = nome.trim();
-		if (nomeLimpo.length < 2 || nomeLimpo.length > 80) {
-			erroNome = 'O nome do tutor deve ter de 2 a 80 caracteres.';
+	salvar = async () => {
+		this.erroGeral = this.erroNome = this.erroInstrucoes = null;
+		const nome = this.nome.trim();
+		if (nome.length < 2 || nome.length > 80) {
+			this.erroNome = 'O nome do tutor deve ter de 2 a 80 caracteres.';
 			return;
 		}
-		salvando = true;
+		this.salvando = true;
 		try {
-			tutor = await disciplinasApi.configurarTutor(disciplinaId(), {
-				nome: nomeLimpo,
-				instrucoes: instrucoes.trim(),
-				nivel_ajuda: nivelAjuda,
-				nao_resolver_provas: naoResolverProvas
+			this.tutor = await disciplinasApi.configurarTutor(this.disciplinaId(), {
+				nome,
+				instrucoes: this.instrucoes.trim(),
+				nivel_ajuda: this.nivelAjuda,
+				nao_resolver_provas: this.naoResolverProvas
 			});
-			nome = tutor.nome;
-			instrucoes = tutor.instrucoes;
+			this.nome = this.tutor.nome;
+			this.instrucoes = this.tutor.instrucoes;
 			storeToast.sucesso('Tutor salvo. Vale a partir da próxima mensagem dos alunos.');
 		} catch (e) {
-			const erro = e instanceof ErroApi ? e : null;
-			const mensagem = erro?.mensagem ?? 'Não foi possível salvar o tutor.';
-			if (erro?.codigo === 'INSTRUCOES_LONGAS') erroInstrucoes = mensagem;
-			else erroGeral = mensagem;
+			const mensagem = mensagemDoErro(e, 'Não foi possível salvar o tutor.');
+			// O erro de tamanho das instruções vai para o campo; o resto, para o topo
+			if (e instanceof ErroApi && e.codigo === 'INSTRUCOES_LONGAS') this.erroInstrucoes = mensagem;
+			else this.erroGeral = mensagem;
 		} finally {
-			salvando = false;
+			this.salvando = false;
 		}
-	}
-
-	return {
-		get tutor() {
-			return tutor;
-		},
-		get nome() {
-			return nome;
-		},
-		set nome(v: string) {
-			nome = v;
-		},
-		get instrucoes() {
-			return instrucoes;
-		},
-		set instrucoes(v: string) {
-			instrucoes = v;
-		},
-		get nivelAjuda() {
-			return nivelAjuda;
-		},
-		set nivelAjuda(v: NivelAjuda) {
-			nivelAjuda = v;
-		},
-		get naoResolverProvas() {
-			return naoResolverProvas;
-		},
-		set naoResolverProvas(v: boolean) {
-			naoResolverProvas = v;
-		},
-		get salvando() {
-			return salvando;
-		},
-		get alterado() {
-			return alterado;
-		},
-		get erroGeral() {
-			return erroGeral;
-		},
-		get erroNome() {
-			return erroNome;
-		},
-		get erroInstrucoes() {
-			return erroInstrucoes;
-		},
-		salvar
 	};
 }
+
+export const useTutorDisciplina = (disciplinaId: () => string, inicial: Tutor) =>
+	new TutorDisciplina(disciplinaId, inicial);

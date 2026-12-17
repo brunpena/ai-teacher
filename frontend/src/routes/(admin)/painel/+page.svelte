@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PageHeader from '#componentes/layout/page-header.svelte';
-	import { Card, Icone, StatCard } from '#componentes/ui/index.ts';
+	import { CardLink, Icone, StatCard, TileIcone } from '#componentes/ui/index.ts';
 	import type { NomeIcone } from '#componentes/ui/icones.ts';
 	import type { PageProps } from './$types';
 
@@ -17,13 +17,13 @@
 			titulo: 'Convites',
 			descricao: 'Convide por e-mail e reenvie convites.',
 			href: '/escola/convites',
-			icone: 'envelope'
+			icone: 'convite'
 		},
 		{
 			titulo: 'Disciplinas',
 			descricao: 'Crie disciplinas e atribua professores.',
 			href: '/escola/disciplinas',
-			icone: 'livro'
+			icone: 'disciplina'
 		}
 	];
 </script>
@@ -44,7 +44,7 @@
 		class="max-sm:p-4"
 		titulo="Convites pendentes"
 		valor={data.convitesPendentes}
-		icone="envelope"
+		icone="convite"
 		tom="lavender"
 		meta="aguardando aceite"
 	/>
@@ -52,7 +52,7 @@
 		class="max-sm:p-4"
 		titulo="Disciplinas ativas"
 		valor={data.disciplinasAtivas}
-		icone="livro"
+		icone="disciplina"
 		tom="accent"
 	/>
 </div>
@@ -60,23 +60,14 @@
 <ul class="grid gap-3 md:gap-4 lg:grid-cols-3" aria-label="Atalhos da administração">
 	{#each atalhos as a (a.href)}
 		<li>
-			<a
-				href={a.href}
-				class="block rounded-card focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none"
-			>
-				<Card interativo class="flex h-full items-start gap-4 max-sm:p-4">
-					<span
-						class="grid size-10 shrink-0 place-items-center rounded-tile bg-primary-soft text-primary-soft-ink"
-					>
-						<Icone nome={a.icone} tamanho={20} />
-					</span>
-					<span class="min-w-0 flex-1">
-						<span class="block text-[15px] font-semibold text-ink">{a.titulo}</span>
-						<span class="mt-0.5 block text-sm text-ink-2">{a.descricao}</span>
-					</span>
-					<Icone nome="seta-direita" tamanho={18} class="mt-2 shrink-0 text-ink-3" />
-				</Card>
-			</a>
+			<CardLink href={a.href} class="flex items-start gap-4">
+				<TileIcone icone={a.icone} tom="primary" />
+				<span class="min-w-0 flex-1">
+					<span class="block text-[15px] font-semibold text-ink">{a.titulo}</span>
+					<span class="mt-0.5 block text-sm text-ink-2">{a.descricao}</span>
+				</span>
+				<Icone nome="seta-direita" tamanho={18} class="mt-2 shrink-0 text-ink-3" />
+			</CardLink>
 		</li>
 	{/each}
 </ul>

@@ -2,46 +2,30 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.core.validadores import Texto, TextoOpcional
 
 NivelAjudaLiteral = Literal["dica", "guiado", "completo"]
-
-
-def _limpar(valor: object) -> object:
-    """Tira espaços das pontas; texto vazio vira None (campo opcional não informado)."""
-    if isinstance(valor, str):
-        valor = valor.strip()
-        return valor or None
-    return valor
 
 
 # ---------- Disciplina (UC-09, RF-13) ----------
 
 
 class DisciplinaCriar(BaseModel):
-    nome: str = Field(min_length=2, max_length=120)
-    codigo: str | None = Field(default=None, max_length=40)  # código acadêmico (opcional)
-    periodo: str | None = Field(default=None, max_length=40)
-    descricao: str | None = Field(default=None, max_length=2000)
-
-    @field_validator("nome", "codigo", "periodo", "descricao", mode="before")
-    @classmethod
-    def _limpar_campos(cls, valor: object) -> object:
-        return _limpar(valor)
+    nome: Texto = Field(min_length=2, max_length=120)
+    codigo: TextoOpcional = Field(default=None, max_length=40)  # código acadêmico (opcional)
+    periodo: TextoOpcional = Field(default=None, max_length=40)
+    descricao: TextoOpcional = Field(default=None, max_length=2000)
 
 
 class DisciplinaAtualizar(BaseModel):
     """Só os campos enviados mudam. Para apagar um campo opcional, envie `null`."""
 
-    nome: str | None = Field(default=None, min_length=2, max_length=120)
-    codigo: str | None = Field(default=None, max_length=40)
-    periodo: str | None = Field(default=None, max_length=40)
-    descricao: str | None = Field(default=None, max_length=2000)
-
-    @field_validator("nome", "codigo", "periodo", "descricao", mode="before")
-    @classmethod
-    def _limpar_campos(cls, valor: object) -> object:
-        return _limpar(valor)
+    nome: TextoOpcional = Field(default=None, min_length=2, max_length=120)
+    codigo: TextoOpcional = Field(default=None, max_length=40)
+    periodo: TextoOpcional = Field(default=None, max_length=40)
+    descricao: TextoOpcional = Field(default=None, max_length=2000)
 
 
 class ProfessorOut(BaseModel):
@@ -105,12 +89,7 @@ class AcessoAtualizar(BaseModel):
 class SenhaAcessoTrocar(BaseModel):
     """Sem `senha`: o sistema gera uma. Com `senha`: usa a informada (mínimo do arquivo de limites)."""
 
-    senha: str | None = Field(default=None, max_length=100)
-
-    @field_validator("senha", mode="before")
-    @classmethod
-    def _limpar_senha(cls, valor: object) -> object:
-        return _limpar(valor)
+    senha: TextoOpcional = Field(default=None, max_length=100)
 
 
 class SenhaAcessoOut(AcessoOut):
@@ -141,16 +120,11 @@ class AlunoNaDisciplina(BaseModel):
 
 
 class TutorConfigurar(BaseModel):
-    nome: str = Field(min_length=2, max_length=80)
+    nome: Texto = Field(min_length=2, max_length=80)
     # O máximo vem de `max_caracteres_instrucoes_tutor` e é conferido no service (RNF-16)
-    instrucoes: str = ""
+    instrucoes: Texto = ""
     nivel_ajuda: NivelAjudaLiteral
     nao_resolver_provas: bool = True
-
-    @field_validator("nome", "instrucoes", mode="before")
-    @classmethod
-    def _tirar_espacos(cls, valor: object) -> object:
-        return valor.strip() if isinstance(valor, str) else valor
 
 
 class TutorOut(BaseModel):

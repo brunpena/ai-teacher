@@ -32,7 +32,7 @@
 	<span
 		class="grid size-9 shrink-0 place-items-center self-start rounded-tile bg-muted text-ink-2 max-md:mt-0.5 md:self-center"
 	>
-		<Icone nome="upload" tamanho={18} />
+		<Icone nome="enviar-arquivo" tamanho={18} />
 	</span>
 	<div class="min-w-0 flex-1">
 		<p class="truncate text-sm font-medium text-ink" title={envio.nome}>{envio.nome}</p>

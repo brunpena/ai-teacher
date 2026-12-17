@@ -24,7 +24,7 @@
 	<span
 		class="grid size-6 shrink-0 place-items-center rounded-md bg-primary-soft text-primary-soft-ink"
 	>
-		<Icone nome="documento" tamanho={14} />
+		<Icone nome="fonte" tamanho={14} />
 	</span>
 	<span class="min-w-0">
 		<span class="text-ink-2">Fonte:</span>

@@ -44,9 +44,9 @@
 	{:else if icone === 'marca'}
 		<span
 			aria-hidden="true"
-			class="mb-4 grid size-12 place-items-center rounded-tile bg-lavender-soft text-xl text-primary-soft-ink"
+			class="mb-4 grid size-12 place-items-center rounded-tile bg-lavender-soft text-primary-soft-ink"
 		>
-			✦
+			<Icone nome="marca" tamanho={20} />
 		</span>
 	{/if}
 	<h1
